@@ -1,0 +1,350 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KedgeSpec governance-plan v0.3",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "0.3"
+    },
+    "kind": {
+      "const": "governance_plan"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "workspace": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "config_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "environment": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "config_digest",
+        "unit",
+        "environment",
+        "owner"
+      ],
+      "additionalProperties": false
+    },
+    "declared": {
+      "type": "object",
+      "properties": {
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "semantic_profile": {
+          "enum": [
+            "0.1",
+            "0.2"
+          ]
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "unit",
+        "revision",
+        "digest",
+        "semantic_profile",
+        "owner"
+      ],
+      "additionalProperties": false
+    },
+    "provider_config_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "compiler_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "compilation": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "manifest": {
+      "type": "object"
+    },
+    "expected_generation": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "expected_observed": {
+      "type": "object",
+      "properties": {
+        "pointer_status": {
+          "enum": [
+            "ACTIVE",
+            "MISSING",
+            "UNKNOWN"
+          ]
+        },
+        "pointer": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "workspace": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "generation": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "release": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}$"
+                },
+                "plan": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "compilation": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              },
+              "required": [
+                "workspace",
+                "generation",
+                "release",
+                "plan",
+                "compilation"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "pointer_evidence": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          ]
+        },
+        "providers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "plane": {
+                "enum": [
+                  "cedar",
+                  "harness"
+                ]
+              },
+              "target": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "enum": [
+                  "LOADED",
+                  "MISSING",
+                  "INVALID",
+                  "UNKNOWN"
+                ]
+              },
+              "revision": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                ]
+              },
+              "source_digest": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  }
+                ]
+              },
+              "capability": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                ]
+              },
+              "artifacts": {
+                "type": "object",
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^sha256:[0-9a-f]{64}$"
+                    }
+                  ]
+                }
+              },
+              "diagnostic": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                ]
+              }
+            },
+            "required": [
+              "plane",
+              "target",
+              "status",
+              "revision",
+              "source_digest",
+              "capability",
+              "artifacts",
+              "diagnostic"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "pointer_status",
+        "pointer",
+        "pointer_evidence",
+        "providers"
+      ],
+      "additionalProperties": false
+    },
+    "changes": {
+      "type": "object"
+    },
+    "drift": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "unsupported": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "activation": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "READY",
+            "BLOCKED"
+          ]
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "revalidation": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "status",
+        "operations",
+        "revalidation"
+      ],
+      "additionalProperties": false
+    },
+    "approval": {
+      "type": "object",
+      "properties": {
+        "mechanism": {
+          "const": "local_explicit"
+        },
+        "status": {
+          "const": "REQUIRES_LOCAL_APPROVAL"
+        }
+      },
+      "required": [
+        "mechanism",
+        "status"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "version",
+    "kind",
+    "id",
+    "workspace",
+    "declared",
+    "provider_config_digest",
+    "compiler_version",
+    "compilation",
+    "manifest",
+    "expected_generation",
+    "expected_observed",
+    "changes",
+    "drift",
+    "unsupported",
+    "activation",
+    "approval"
+  ],
+  "additionalProperties": false
+}

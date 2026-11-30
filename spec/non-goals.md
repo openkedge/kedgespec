@@ -9,3 +9,7 @@ KedgeSpec uses a vendor-neutral abstraction and existing enforcement technologie
 ## Milestone 2 additions and remaining boundaries
 
 The compiler generates a stateless Cedar projection and an advisory harness bundle. Native control-plane decisions, content-bound judgments, and rule-level coverage are implemented. Production gateway deployment, authenticated execution evidence, operational approvals and shared reservation, durable monitoring, specialized reasoning storage, and target-side revocation protocols remain future work. See the supported fragment and criteria for stateless readiness. [Compiler contract](compiler.md)
+
+## Milestone 3 deployment scope
+
+The lifecycle operates on one local POSIX workspace with two built-in reference consumers. Remote rollout, external approval authorities, production target fencing, distributed reservations, remote evidence trust, and distributed duty monitoring remain separate work. Brownfield analysis supports explicit finite mappings and does not infer governance from prompt text.

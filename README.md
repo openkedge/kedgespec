@@ -80,6 +80,28 @@ The harness reports a preference for local restart. Cedar independently permits 
 
 Use `kedgespec plan OLD NEW --providers CONFIG` to compare structural changes and generated artifact digests. A successful build indicates the declared rules fit the stateless profile. The original SRE example's shared reservations and durable obligations exceed that profile, so compilation emits analysis artifacts and exits 3. Current evidence is caller-supplied. Production deployment, operational reservations, and atomic effect admission remain future work. [Compiler contract](spec/compiler.md) · [Evidence migration](spec/evidence-identity.md) · [Profile boundaries](spec/non-goals.md)
 
+## Local governance lifecycle
+
+Use a workspace to plan approved changes and observe the active Cedar and harness artifacts. Initialize a fresh workspace, then put the desired declaration at its configured source path.
+
+```sh
+kedgespec init --workspace ./sre-workspace
+cp examples/cross-plane-sre/governance.yaml ./sre-workspace/governance.yaml
+kedgespec validate ./sre-workspace/governance.yaml
+kedgespec plan --workspace ./sre-workspace --out governance.plan.json
+# Set REVIEWED_PLAN_ID to the full ID after reviewing the plan.
+kedgespec approve governance.plan.json --workspace ./sre-workspace --plan-id "$REVIEWED_PLAN_ID"
+kedgespec apply governance.plan.json --workspace ./sre-workspace
+kedgespec refresh --workspace ./sre-workspace
+kedgespec drift --workspace ./sre-workspace
+kedgespec records --workspace ./sre-workspace > lifecycle-records.json
+kedgespec explain lifecycle-records.json
+```
+
+The plan identifies the compiled artifacts and expected generation, so a newer deployment or changed observations invalidate an older plan. Approval belongs to the exact reviewed ID. Apply stages both projections, switches a single local pointer, and verifies the actual consumers. If observed bytes change, refresh records the new observation separately from the last verified deployment. [Lifecycle and recovery](spec/governance-lifecycle.md)
+
+`authorize` revalidates a proposal against active native Cedar. `import` and `analyze` compare a restricted Cedar fragment with scoped harness visibility. The [lifecycle example](examples/governance-lifecycle/README.md) runs both workflows. The current deployment profile is co-located and stateless. Production provisioning, remote adoption guarantees, and effect consistency remain future work. [Brownfield profile](spec/brownfield.md)
+
 ## Repository guide
 
 | Path | Contents |
@@ -88,7 +110,7 @@ Use `kedgespec plan OLD NEW --providers CONFIG` to compare structural changes an
 | `schemas/` | Versioned NIR, case, judgment, provider, harness and compilation schemas |
 | `src/kedgespec/` | Typed records, reference evaluator, compiler, adapters, SDK, and CLI |
 | `examples/` | Reference SRE scenarios and native Cedar cross-plane demonstration |
-| `tests/` | Reference regression, compiler, CLI, and native Cedar differential tests |
+| `tests/` | Reference regression, compiler, lifecycle, brownfield, and native Cedar differential tests |
 | `docs/decisions/` | Architecture decision records |
 | `.github/workflows/` | CI conformance and example runs |
 

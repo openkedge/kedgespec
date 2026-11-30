@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KedgeSpec lifecycle-record v0.3",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "0.3"
+    },
+    "kind": {
+      "const": "lifecycle_record"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "event": {
+      "enum": [
+        "PLAN_CREATED",
+        "PLAN_APPROVED",
+        "PROVIDER_PREPARED",
+        "GOVERNANCE_ACTIVATED",
+        "PROVIDER_VERIFIED",
+        "DRIFT_DETECTED",
+        "STALE_PLAN_REJECTED",
+        "ACTIVATION_FAILED",
+        "RECOVERY_REQUIRED",
+        "RECOVERY_RESOLVED",
+        "PROPOSAL_REVALIDATED",
+        "DEPLOYMENT_VERIFIED",
+        "APPLY_REJECTED",
+        "STATE_OBSERVED"
+      ]
+    },
+    "workspace": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "governance": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            },
+            "revision": {
+              "type": "string",
+              "minLength": 1
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "semantic_profile": {
+              "enum": [
+                "0.1",
+                "0.2"
+              ]
+            },
+            "owner": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "unit",
+            "revision",
+            "digest",
+            "semantic_profile",
+            "owner"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "plan": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      ]
+    },
+    "provider": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ]
+    },
+    "transaction": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ]
+    },
+    "issuer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assurance": {
+      "enum": [
+        "LOCAL_OPERATOR",
+        "STRUCTURAL_ANALYSIS",
+        "OBSERVED_LOCAL",
+        "INCOMPLETE",
+        "PROVIDER_EVALUATED"
+      ]
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      }
+    },
+    "detail": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "version",
+    "kind",
+    "id",
+    "event",
+    "workspace",
+    "generation",
+    "governance",
+    "plan",
+    "provider",
+    "transaction",
+    "issuer",
+    "assurance",
+    "at",
+    "artifacts",
+    "evidence",
+    "dependencies",
+    "detail"
+  ],
+  "additionalProperties": false
+}

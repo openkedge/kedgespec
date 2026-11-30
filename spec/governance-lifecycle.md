@@ -1,0 +1,46 @@
+# Declarative governance lifecycle v0.3
+
+KedgeSpec uses four related identities in a local workspace.
+
+| State | Source of the state | Identity and scope |
+| --- | --- | --- |
+| Declared | Source file configured by the workspace | Governance unit, revision, canonical source digest, NIR semantic version, and declared owner |
+| Compiled | Compiler's validated projections | Compiler and provider profiles, manifest digest, artifact byte digests, rule mappings, coverage, and assurance |
+| Deployed | SQLite's last successfully verified activation | Generation, transaction and plan IDs, approved manifest, declaration, provider identities, and last verified observations |
+| Observed | Fresh inspection of the active pointer and artifacts | Reported revision, measured artifact bytes, provider/runtime profile, and local load status |
+
+Effective runtime governance is separate. Evidence expiry, authority changes, and shared budget consumption can change an individual decision without changing an active configuration. Runtime evaluation continues to derive authorization from validated evidence and local active policy. The local profile covers stateless policy evaluation.
+
+## Workspace, plans and approval
+
+`init` creates a POSIX local workspace with separate source and provider files, a declared owner, a governance unit and environment, target instances, and a state location. The unit and environment derive a stable workspace identity. Use a distinct pair for each independent workspace. The workspace configuration digest also covers ownership and deployment paths. Reinitialization with the same settings preserves existing files.
+
+A workspace plan compares the desired declaration, the recorded deployment, freshly observed state, and a newly compiled manifest. Its deterministic ID covers the workspace configuration, source and provider identities, all generated artifact digests, expected generation and observations, findings, activation operations, and revalidation requirements. Journal times and release transaction IDs are assigned separately. The transition logic reuses source-to-source planning and adopts the last verified artifact identities as its deployment baseline. Unavailable prior source leaves semantic relationships `UNDETERMINED`.
+
+`approve` requires the full plan ID as an explicit confirmation and records the action in the workspace SQLite journal. The saved plan describes the requirement for approval. The journal carries approval for that exact ID and compilation. Recomputing a digest after an edit establishes a different plan identity. Local filesystem permissions are the trust boundary. The operator label is attribution supplied under that trust model. An approval record conveys no enterprise identity authentication or cryptographic signature. An approval-verifier interface allows a later implementation to use a different trust model.
+
+## Prepare, activate, verify
+
+A POSIX writer lock coordinates cooperating local commands. SQLite uses transactional compare-and-swap and durable operation intent. The writer revalidates the source digest, provider configuration, compiled manifest, generation, and relevant current observations against the approved plan. Any unresolved mandatory coverage prevents preparation. Verified inputs are retained as immutable-by-convention release directories.
+
+The local provider lifecycle contract supports inspection, preparation, and verification of exact artifact identities. Cedar loads and validates the real native policy and schema. The harness validates and loads the actual governance bundle and exposes its SDK through the active consumer. Both providers form one activation group. The coordinator stages and synchronizes the complete release and atomically replaces one active-generation pointer. The coordinator owns activation and discards incomplete staging directories. Previously published releases are retained for diagnosis and history.
+
+Verification resolves the new pointer and loads both provider artifacts. The verified deployment and its observations are then committed together. A caller pins one pointer for one authorization or harness load. The consumer checks that the pointer corresponds to the recorded verified deployment and checks the approved artifact contents. During an unresolved switch the consumer can fail closed. Previously started evaluations can finish against their pinned verified generation. This arrangement establishes local configuration coherence for the reference consumers. Independent process adoption, remote atomicity, target-side revocation and coordination of effects are outside this profile.
+
+## Recovery
+
+An interrupted or uncertain operation leaves durable intent. Inspect the state with `refresh` and the journal with `records`. Run `recover` with the workspace explicitly selected.
+
+- If the pointer exactly matches the known prior observation, recovery records an aborted transition. The recorded deployed generation remains the last verified one.
+- If the pointer refers to the approved intended generation, recovery reloads both providers and completes the recorded deployment only after successful verification.
+- If the pointer is unfamiliar or verification still fails, recovery reports `RECOVERY_REQUIRED`. Investigate the recorded observations and artifact digests. Repair the already-approved intended generation from trusted exact artifacts and inspect again before recovery. Treat selection of a different policy as a separate reviewed transition.
+
+Recovery only observes and records the pointer. It performs no automatic rollback. External state changes can invalidate the assumptions of an in-progress operation. Filesystem guarantees require a local POSIX filesystem with atomic same-directory replacement and usable synchronization.
+
+## Refresh, drift, and proposal revision
+
+`refresh` persists new observations and findings while retaining the last verified deployment. `drift` reports fresh observations and comparison without replacing the recorded deployment. Findings distinguish artifact byte changes, unexpected generations or revisions, missing artifacts, capability mismatches, unknown state, and supported structural normative changes. Each finding names a provider and includes available expected and observed grounds. A changed harness bundle can yield a structural normative finding if its own source still validates. Digest comparison alone cannot establish semantic equivalence or intent.
+
+`authorize` evaluates against the independently loaded current Cedar generation. A historical planning revision is optional audit context. The result attributes the planning revision, current authoritative revision, evidence content, and native control-plane judgment separately. A historical proposal can be allowed when still permitted under the current revision. Current prohibition yields native denial. Unresolved applicable mandatory evidence yields execution rejection.
+
+The v0.3 lifecycle records are separate from the versioned normative judgment schemas and can be explained independently or alongside them. Their dependencies tie preparation, verification, recovery, and revalidation to actual plan, artifact and evidence identities.

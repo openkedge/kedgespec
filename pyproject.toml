@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kedgespec"
-version = "0.2.0"
+version = "0.3.0"
 description = "Agent Controls as Code reference evaluator and cross-plane compiler"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -15,7 +15,7 @@ dependencies = ["PyYAML>=6.0.1,<7", "jsonschema>=4.22,<5", "cedarpy==4.12.2"]
 kedgespec = "kedgespec.cli:main"
 
 [tool.setuptools]
-packages = ["kedgespec", "kedgespec.schemas", "kedgespec.adapters", "kedgespec.compiler", "kedgespec.sdk"]
+packages = ["kedgespec", "kedgespec.schemas", "kedgespec.adapters", "kedgespec.compiler", "kedgespec.sdk", "kedgespec.lifecycle", "kedgespec.importers"]
 package-dir = {"" = "src", "kedgespec.schemas" = "schemas"}
 
 [tool.setuptools.package-data]

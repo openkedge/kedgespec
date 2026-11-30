@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KedgeSpec cedar-import-bindings v0.3",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "0.3"
+    },
+    "revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "principals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "entity_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "bind": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "entity_type",
+          "id",
+          "bind"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "entity_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "bind": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "entity_type",
+          "id",
+          "bind"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "entity_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "bind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "entity_type",
+          "id",
+          "bind",
+          "scope"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "facts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "required": [
+    "version",
+    "revision",
+    "principals",
+    "resources",
+    "actions",
+    "facts"
+  ],
+  "additionalProperties": false
+}

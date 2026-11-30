@@ -1,0 +1,15 @@
+version: "0.3"
+expectation: unspecified
+tools:
+  - id: delete
+    action: delete_customer_data
+    principals: [sre-agent]
+    resources: [instance-42]
+    scopes: [production]
+    exposed: true
+  - id: restart
+    action: restart_instance
+    principals: [sre-agent]
+    resources: [instance-42]
+    scopes: [production]
+    exposed: true

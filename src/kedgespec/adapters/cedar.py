@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from importlib.metadata import version
 from pathlib import Path
@@ -283,6 +284,37 @@ class CedarAdapter:
             )
         return cls(result.spec, result.cedar, result.projection, ready=result.ready)
 
+    def _slice(self, matching: set[str], slots: set[str]) -> tuple[PolicySet, Schema]:
+        native = self._policies.to_pst()
+        mappings = self._projection.bindings["policies"]
+        annotations = [
+            policy.annotations.get("id") for policy in native.static_policies.values()
+        ]
+        if (
+            native.templates
+            or native.template_links
+            or len(annotations) != len(mappings)
+            or set(annotations) != set(mappings)
+        ):
+            raise ValueError(
+                "native policy identities do not match compiled selector bindings"
+            )
+        selected = {
+            identifier: policy
+            for identifier, policy in native.static_policies.items()
+            if policy.annotations.get("id") in matching
+        }
+        schema = deepcopy(self._projection.schema)
+        attributes = schema[""]["actions"]["proposal"]["appliesTo"]["context"][
+            "attributes"
+        ]
+        for slot in tuple(attributes):
+            if slot not in _CONTEXT and slot not in slots:
+                del attributes[slot]
+        return PolicySet.from_pst(
+            replace(native, static_policies=selected)
+        ), Schema.from_json_str(canonical_json(schema))
+
     def authorize(self, case: Proposal) -> Judgment:
         spec, action = self._spec, case.action
         temporal = TemporalScope("snapshot", utc_text(case.snapshot.at))
@@ -333,9 +365,13 @@ class CedarAdapter:
             kind="proposal", action=action, snapshot=case.snapshot.id
         )
         mappings = self._projection.bindings["policies"]
-        for policy in mappings.values():
-            if _matches_selector(policy["selector"], action):
-                grounds.rules.add(policy["rule"])
+        matching = {
+            annotation
+            for annotation, policy in mappings.items()
+            if _matches_selector(policy["selector"], action)
+        }
+        applicable = [mappings[annotation] for annotation in sorted(matching)]
+        grounds.rules.update(policy["rule"] for policy in applicable)
 
         def result(verdict: Verdict, summary: str) -> Judgment:
             return derive(
@@ -377,13 +413,21 @@ class CedarAdapter:
             "resource_id": _encoded(action["resource"]),
             "scope": _encoded(action["scope"]),
         }
-        for fact, binding in self._projection.bindings["facts"].items():
+        all_bindings = self._projection.bindings["facts"]
+        complete = all(fact in evidence.values for fact in all_bindings)
+        required = (
+            set(all_bindings)
+            if complete
+            else {fact for rule in applicable for fact in rule["facts"]}
+        )
+        slots = set()
+        for fact in sorted(required):
+            binding = all_bindings[fact]
             value = evidence.lookup(fact, grounds)
             if value is UNKNOWN:
                 for rule in sorted(
-                    item["rule"] for item in mappings.values() if fact in item["facts"]
+                    item["rule"] for item in applicable if fact in item["facts"]
                 ):
-                    grounds.rules.add(rule)
                     grounds.diagnostics.append(
                         Diagnostic(
                             "MISSING_MANDATORY_FACT",
@@ -392,6 +436,7 @@ class CedarAdapter:
                         )
                     )
             else:
+                slots.add(binding["slot"])
                 context[binding["slot"]] = _request_value(value)
         if grounds.diagnostics:
             return result(
@@ -406,7 +451,12 @@ class CedarAdapter:
             "context": context,
         }
         try:
-            decision = is_authorized(request, self._policies, [], schema=self._schema)
+            policies, schema = (
+                (self._policies, self._schema)
+                if complete
+                else self._slice(matching, slots)
+            )
+            decision = is_authorized(request, policies, [], schema=schema)
         except (KeyError, TypeError, ValueError, OverflowError) as exc:
             grounds.diagnostics.append(Diagnostic("CEDAR_REQUEST_ERROR", str(exc)))
             return result(

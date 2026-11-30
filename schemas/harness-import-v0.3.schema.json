@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KedgeSpec harness-import v0.3",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "0.3"
+    },
+    "expectation": {
+      "enum": [
+        "mirror_gateway",
+        "narrower_scope",
+        "unspecified"
+      ]
+    },
+    "tools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "action": {
+            "type": "string",
+            "minLength": 1
+          },
+          "principals": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "exposed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "principals",
+          "resources",
+          "scopes",
+          "exposed"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "version",
+    "expectation",
+    "tools"
+  ],
+  "additionalProperties": false
+}

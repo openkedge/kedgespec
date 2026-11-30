@@ -1,0 +1,63 @@
+"""Replaceable approval contract and the local exact-plan approval journal."""
+
+from typing import Protocol
+
+from ..serialization import ValidationError
+from .plan import verify_plan
+from .records import record, verify_record
+from .state import StateStore
+from .workspace import Workspace
+
+
+class ApprovalVerifier(Protocol):
+    def verify(self, workspace: Workspace, plan: dict) -> dict: ...
+
+
+class LocalApproval:
+    def approve(
+        self,
+        workspace: Workspace,
+        plan: dict,
+        confirmed: str,
+        *,
+        operator: str | None = None,
+    ) -> dict:
+        verify_plan(plan)
+        if plan["workspace"] != workspace.identity or confirmed != plan["id"]:
+            raise ValidationError(
+                "approval must explicitly identify this workspace and exact saved plan"
+            )
+        store = StateStore(workspace)
+        with store.locked():
+            if store.approval(plan["id"]) is not None:
+                return self.verify(workspace, plan)
+            state = store.read()
+            item = record(
+                workspace,
+                "PLAN_APPROVED",
+                state["generation"],
+                plan=plan,
+                artifacts=(plan["compilation"],),
+                assurance="LOCAL_OPERATOR",
+                issuer=operator or workspace.config["owner"],
+                detail={"mechanism": "local_explicit"},
+            )
+            store.approve(item)
+            return self.verify(workspace, plan)
+
+    def verify(self, workspace: Workspace, plan: dict) -> dict:
+        item = StateStore(workspace).approval(plan["id"])
+        if item is None:
+            raise ValidationError("exact saved plan has no recorded local approval")
+        verify_record(item)
+        if (
+            item["plan"] != plan["id"]
+            or item["workspace"] != workspace.id
+            or item["event"] != "PLAN_APPROVED"
+            or item["governance"] != plan["declared"]
+            or item["artifacts"] != [plan["compilation"]]
+        ):
+            raise ValidationError(
+                "local approval does not bind this plan and compilation"
+            )
+        return item

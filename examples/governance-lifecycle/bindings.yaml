@@ -1,0 +1,11 @@
+version: "0.3"
+revision: brownfield-gateway
+principals:
+  - {entity_type: User, id: sre, bind: sre-agent}
+resources:
+  - {entity_type: Instance, id: primary, bind: instance-42}
+actions:
+  - {entity_type: Action, id: restart, bind: restart_instance, scope: production}
+  - {entity_type: Action, id: failover, bind: failover_zone, scope: production}
+  - {entity_type: Action, id: delete, bind: delete_customer_data, scope: production}
+facts: {unhealthy: unhealthy}

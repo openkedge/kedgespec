@@ -89,12 +89,16 @@ def check_json(value: Any) -> None:
 
 
 def read_document(path: Path) -> Any:
+    return decode_document(path.read_bytes(), source=str(path))
+
+
+def decode_document(content: bytes, *, source: str) -> Any:
     try:
-        value = yaml.load(path.read_text(encoding="utf-8"), Loader=DocumentLoader)
+        value = yaml.load(content.decode("utf-8"), Loader=DocumentLoader)
         check_json(value)
         return value
     except (yaml.YAMLError, UnicodeError, RecursionError, ValueError) as exc:
-        raise ValidationError(f"{path}: {exc}") from exc
+        raise ValidationError(f"{source}: {exc}") from exc
 
 
 FORMATS = FormatChecker()
@@ -109,15 +113,17 @@ def _is_date_time(value: Any) -> bool:
 
 @lru_cache
 def validator(schema: str, version: str = "0.1") -> Draft202012Validator:
-    if version not in ("0.1", "0.2"):
+    if version not in ("0.1", "0.2", "0.3"):
         raise ValidationError(f"unsupported {schema} version {version!r}")
     resource = files("kedgespec.schemas").joinpath(f"{schema}-v{version}.schema.json")
+    if not resource.is_file():
+        raise ValidationError(f"unsupported {schema} version {version!r}")
     document = json.loads(resource.read_text(encoding="utf-8"))
     return Draft202012Validator(document, format_checker=FORMATS)
 
 
 def validate_structure(schema: str, value: Any, version: str = "0.1") -> None:
-    if not isinstance(version, str) or version not in ("0.1", "0.2"):
+    if not isinstance(version, str) or version not in ("0.1", "0.2", "0.3"):
         raise ValidationError(f"unsupported {schema} version {version!r}")
     error = next(validator(schema, version).iter_errors(value), None)
     if error is not None:

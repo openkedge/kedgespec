@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -11,6 +12,17 @@ from .case import load_case
 from .compiler.pipeline import compile_governance
 from .compiler.planning import transition
 from .evaluation import evaluate
+from .importers import cedar as import_cedar
+from .importers import harness as import_harness
+from .importers.consistency import analyze
+from .lifecycle.apply import apply
+from .lifecycle.approval import LocalApproval
+from .lifecycle.plan import create
+from .lifecycle.records import verify_record
+from .lifecycle.recovery import recover
+from .lifecycle.runtime import authorize, observe
+from .lifecycle.state import StateStore
+from .lifecycle.workspace import Workspace, initialize, write_json
 from .nir import load_governance
 from .serialization import (
     ValidationError,
@@ -103,6 +115,175 @@ def _explain(document: dict, identifier: str | None) -> None:
         print(f"  Issuer {item['issuer']['id']}{plane}")
 
 
+def _explain_any(value: dict, identifier: str | None) -> None:
+    if not isinstance(value, dict) or (
+        "records" not in value and value.get("kind") != "lifecycle_record"
+    ):
+        _explain(value, identifier)
+        return
+    records = value.get("records", [value])
+    judgments = value.get("judgments", [])
+    if judgments:
+        _report({"judgments": judgments})
+    if not isinstance(records, list):
+        raise ValidationError("lifecycle records must be an array")
+    for item in records:
+        verify_record(item)
+    selected = [
+        item for item in records if identifier is None or item["id"] == identifier
+    ]
+    if identifier is not None and any(item["id"] == identifier for item in judgments):
+        _explain({"judgments": judgments}, identifier)
+        return
+    if identifier is not None and not selected:
+        raise ValidationError(f"unknown judgment or lifecycle record {identifier}")
+    if identifier is None and judgments:
+        _explain({"judgments": judgments}, None)
+    for item in selected:
+        print(f"{item['event']} [{item['assurance']}]")
+        print(f"  Record {item['id']} at {item['at']}")
+        print(f"  Workspace {item['workspace']} generation {item['generation']}")
+        if item["governance"]:
+            print(
+                f"  Governance {item['governance']['revision']} ({item['governance']['digest']})"
+            )
+        if item["plan"]:
+            print(f"  Plan {item['plan']}")
+        if item["provider"]:
+            print(f"  Provider {item['provider']}")
+        for key, label in (
+            ("artifacts", "Artifact"),
+            ("evidence", "Evidence"),
+            ("dependencies", "Depends on"),
+        ):
+            for ref in item[key]:
+                print(f"  {label} {ref}")
+        print(f"  Grounds {canonical_json(item['detail'])}")
+        print(f"  Issuer {item['issuer']}")
+
+
+def _json(value: dict) -> None:
+    print(json.dumps(value, indent=2, sort_keys=True))
+
+
+def _lifecycle_args(commands) -> None:
+    init = commands.add_parser("init", help="initialize a local governance workspace")
+    init.add_argument("--workspace", type=Path, default=Path("."))
+    init.add_argument("--unit", default="sre")
+    init.add_argument("--environment", default="local")
+    init.add_argument("--owner", default="local-operator")
+    for name, help_text in (
+        ("approve", "record local approval for one exact saved plan"),
+        ("apply", "apply a verified and approved local deployment plan"),
+        ("refresh", "inspect and persist actual provider observations"),
+        ("drift", "compare observed provider state with the recorded deployment"),
+        ("recover", "resolve an incomplete local deployment"),
+        (
+            "authorize",
+            "evaluate a proposal under the currently active Cedar generation",
+        ),
+        ("records", "export the durable lifecycle reasoning journal"),
+    ):
+        subparser = commands.add_parser(name, help=help_text)
+        subparser.add_argument("--workspace", type=Path, required=True)
+        if name in {"approve", "apply"}:
+            subparser.add_argument("plan_file", type=Path)
+        if name == "approve":
+            subparser.add_argument("--plan-id", required=True)
+            subparser.add_argument("--operator")
+        if name == "authorize":
+            subparser.add_argument("case", type=Path)
+            subparser.add_argument("--planning-revision")
+    importer = commands.add_parser(
+        "import", help="inspect brownfield governance artifacts"
+    )
+    kinds = importer.add_subparsers(dest="kind", required=True)
+    for kind in ("cedar", "harness"):
+        subtype = kinds.add_parser(kind)
+        subtype.add_argument("source_file", type=Path)
+        if kind == "cedar":
+            subtype.add_argument("--bindings", type=Path, required=True)
+    analyzer = commands.add_parser(
+        "analyze", help="compare Cedar authority and imported harness visibility"
+    )
+    analyzer.add_argument("cedar_import", type=Path)
+    analyzer.add_argument("harness_import", type=Path)
+
+
+def _lifecycle(args) -> int:
+    if args.command == "init":
+        workspace = initialize(
+            args.workspace,
+            unit=args.unit,
+            environment=args.environment,
+            owner=args.owner,
+        )
+        StateStore(workspace).read()
+        _json({"status": "INITIALIZED", "workspace": workspace.identity})
+        return 0
+    if args.command == "import":
+        if args.kind == "cedar":
+            result = import_cedar.read(args.source_file, read_document(args.bindings))
+            _json(result)
+            return 3 if result["status"] == "UNRESOLVED" else 0
+        _json(import_harness.read(args.source_file))
+        return 0
+    if args.command == "analyze":
+        _json(
+            analyze(
+                read_document(args.cedar_import), read_document(args.harness_import)
+            )
+        )
+        return 0
+    workspace = Workspace.load(args.workspace)
+    if args.command == "approve":
+        _json(
+            LocalApproval().approve(
+                workspace,
+                read_document(args.plan_file),
+                args.plan_id,
+                operator=args.operator,
+            )
+        )
+        return 0
+    if args.command == "apply":
+        result = apply(workspace, read_document(args.plan_file))
+        _json(result)
+        status = result["status"]
+        return (
+            0
+            if status in {"DEPLOYED", "ALREADY_APPLIED"}
+            else 3
+            if status == "UNSUPPORTED"
+            else 4
+        )
+    if args.command in {"refresh", "drift"}:
+        result = observe(workspace, persist=args.command == "refresh")
+        _json(result)
+        return (
+            4
+            if result["status"] == "UNKNOWN"
+            or (args.command == "drift" and result["status"] == "DRIFT")
+            else 0
+        )
+    if args.command == "recover":
+        result = recover(workspace)
+        _json(result)
+        return 4 if result["status"] == "RECOVERY_REQUIRED" else 0
+    if args.command == "authorize":
+        case = load_case(read_document(args.case))
+        if case.proposal is None:
+            raise ValidationError("an active authorization request needs a proposal")
+        _json(
+            authorize(
+                workspace, case.proposal, planning_revision=args.planning_revision
+            )
+        )
+        return 0
+    _json({"records": StateStore(workspace).records()})
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="kedgespec")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -122,9 +303,12 @@ def main(argv: list[str] | None = None) -> int:
     compiler.add_argument("--providers", required=True, type=Path)
     compiler.add_argument("--out", required=True, type=Path)
     planner = commands.add_parser("plan", help="compare source and compiled artifacts")
-    planner.add_argument("before", type=Path)
-    planner.add_argument("after", type=Path)
-    planner.add_argument("--providers", required=True, type=Path)
+    planner.add_argument("before", type=Path, nargs="?")
+    planner.add_argument("after", type=Path, nargs="?")
+    planner.add_argument("--providers", type=Path)
+    planner.add_argument("--workspace", type=Path)
+    planner.add_argument("--out", type=Path)
+    _lifecycle_args(commands)
     planner.add_argument("--witness", action="append", type=Path, default=[])
     explain = commands.add_parser(
         "explain", help="explain judgments in a saved evaluation report"
@@ -137,8 +321,21 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.command == "explain":
-            _explain(read_document(args.report), args.identifier)
+            _explain_any(read_document(args.report), args.identifier)
             return 0
+        if args.command in {
+            "init",
+            "approve",
+            "apply",
+            "refresh",
+            "drift",
+            "recover",
+            "authorize",
+            "records",
+            "import",
+            "analyze",
+        }:
+            return _lifecycle(args)
         if args.command == "compile":
             result = compile_governance(
                 read_document(args.spec), read_document(args.providers)
@@ -147,13 +344,31 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(result.manifest, indent=2, sort_keys=True))
             return 0 if result.ready else 3
         if args.command == "plan":
-            plan = transition(
-                read_document(args.before),
-                read_document(args.after),
-                read_document(args.providers),
-                witnesses=tuple(read_document(path) for path in args.witness),
-            )
-            print(json.dumps(plan, indent=2, sort_keys=True))
+            witnesses = tuple(read_document(path) for path in args.witness)
+            if args.workspace:
+                if args.after or args.providers:
+                    planner.error(
+                        "workspace plans use the source and providers configured in the workspace"
+                    )
+                plan = create(
+                    Workspace.load(args.workspace),
+                    source_path=args.before,
+                    witnesses=witnesses,
+                )
+            else:
+                if not (args.before and args.after and args.providers):
+                    planner.error(
+                        "source-to-source planning requires two governance files and --providers"
+                    )
+                plan = transition(
+                    read_document(args.before),
+                    read_document(args.after),
+                    read_document(args.providers),
+                    witnesses=witnesses,
+                )
+            if args.out:
+                write_json(args.out, plan)
+            _json(plan)
             return 0
         document = read_document(args.spec)
         spec = load_governance(document)
@@ -171,7 +386,7 @@ def main(argv: list[str] | None = None) -> int:
                     sort_keys=True,
                 )
             )
-    except (OSError, ValidationError, RecursionError) as exc:
+    except (OSError, ValidationError, RecursionError, sqlite3.Error) as exc:
         print(f"kedgespec: {exc}", file=sys.stderr)
         return 2
     return 0

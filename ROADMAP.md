@@ -2,14 +2,16 @@
 
 ## Milestone 1 — Reference semantics
 
-The v0.1 profile defined mandates, hard policies, tenets, and obligations. Deliverables included the NIR and case schemas, canonical identity, typed reference judgments, the SRE example, and executable conformance checks.
+The v0.1 profile defined mandates, hard policies, tenets, obligations and content-identifiable reference evaluation over supplied cases.
 
 ## Milestone 2 — Cross-plane compiler
 
-The v0.2 profile generates agent governance and a stateless native Cedar policy from one source. It supplies rule-level compatibility and artifact manifests, planning with structural diffs and decision witnesses, typed execution requirements, and content-bound cross-plane judgments. The reference and differential suites exercise the supported fragment.
+The v0.2 compiler generates agent governance and a stateless native Cedar policy from one source. It supplies rule-level compatibility, artifact manifests, planning, typed execution requirements, and content-bound cross-plane judgments.
 
-## Recommended Milestone 3 — Authoritative admission and freshness
+## Milestone 3 — Declarative governance lifecycle
 
-Integrate one target-side admission boundary with governed action binding and authenticated, time-bounded evidence. Verify one `fresh_evidence` requirement end to end, including deployment diagnostics and failure cases for stale or revoked input. Compare admission behavior with reference and provider judgments and make the assumptions explicit in provider manifests.
+The v0.3 lifecycle adds saved workspace plans and exact local approvals, verified co-located activation, durable state and recovery, fresh drift observations, and bounded brownfield import with native witnesses. Control-plane requests use the active verified revision.
 
-Then specify shared-budget reservation ownership and idempotency, and an obligation monitor with durable event identity and replay semantics. Distributed enforcement should follow a documented consistency and failure model.
+## Recommended Milestone 4 — Authoritative target admission
+
+Connect one real effect boundary with governed action binding, trustworthy time-bounded evidence, and a provider adoption contract. Verify one typed freshness requirement before effect admission, including replay, stale revision, revocation, and interrupted-adoption cases. Add a replaceable approval authority and authenticated evidence only where the selected boundary needs them. Specify shared reservations and durable obligation tracking after their fault and consistency models are established.
