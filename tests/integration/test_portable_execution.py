@@ -448,3 +448,51 @@ class PortableExecution(unittest.TestCase):
                 [x for x in traffic if x != "query"],
                 ["publish_policy", "register_descriptor", "install"],
             )
+
+    def test_refused_native_installation_keeps_approval_and_allows_a_new_attempt(self):
+        operations = []
+
+        def send(request):
+            frame = {"profile": PROFILE, "request_id": request["request_id"]}
+            if request["operation"] == "query":
+                return {
+                    **frame,
+                    "operation": "snapshot",
+                    "installation": None,
+                    "acknowledgement": None,
+                }
+            raw = request["record"]
+            signed = json.loads(raw)
+            kind = signed["kind"]
+            operations.append(kind)
+            if kind == "install":
+                return {**frame, "operation": "failure", "code": "control_refused"}
+            return {
+                **frame,
+                "operation": "applied",
+                "kind": kind,
+                "record": raw,
+                "digest": wire_digest("enforcement-record", signed),
+            }
+
+        plan, _, _ = self.adoption_plan(send)
+        with TemporaryDirectory() as temp:
+            journal = Adoption(Path(temp) / "refused.sqlite")
+            state = journal.install(plan, approved=plan["id"], send=send, now_ms=110)
+            self.assertEqual(state["state"], "NATIVE_INSTALLATION_REFUSED")
+            self.assertEqual(state["approval"], plan["id"])
+            self.assertEqual(state["failed_operation"], "install")
+            self.assertEqual(journal.recover(send, now_ms=111), state)
+            newer = journal.install(plan, approved=plan["id"], send=send, now_ms=112)
+            self.assertEqual(newer["state"], state["state"])
+            self.assertEqual(
+                operations, ["publish_policy", "register_descriptor", "install"] * 2
+            )
+
+    def test_invalid_native_identity_mapping_is_rejected(self):
+        for field, value in (
+            ("workload", "unqualified-agent"),
+            ("audience", "http://example.test"),
+        ):
+            with self.subTest(field=field), self.assertRaises(ValidationError):
+                self.compile(config={**self.config, field: value})

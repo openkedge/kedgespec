@@ -324,7 +324,8 @@
               "properties": {
                 "iss": {
                   "type": "string",
-                  "minLength": 1
+                  "format": "uri",
+                  "pattern": "^https://[^/#?]+(?:/[^#]*)?$"
                 },
                 "sub": {
                   "type": "string",
@@ -339,7 +340,8 @@
             },
             "workload": {
               "type": "string",
-              "minLength": 1
+              "format": "uri",
+              "pattern": "^spiffe://[a-z0-9.-]+(?:/[A-Za-z0-9._~!$&'()*+,;=:@%-]+)*$"
             },
             "scope": {
               "type": "string",
@@ -374,7 +376,8 @@
             },
             "audience": {
               "type": "string",
-              "pattern": "^https://[^\u0000- ]+$"
+              "format": "uri",
+              "pattern": "^https://[^/#?]+(?:/[^#]*)?$"
             },
             "conflict_domain": {
               "type": "string",
@@ -430,7 +433,7 @@
                 },
                 "provider_version": {
                   "type": "string",
-                  "pattern": "^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$"
+                  "pattern": "^[0-9]+\\.[0-9]+(?:\\.[0-9]+)?$"
                 },
                 "signer": {
                   "type": "object",
@@ -459,6 +462,7 @@
                     },
                     "schema": {
                       "type": "string",
+                      "format": "uri",
                       "minLength": 1
                     },
                     "digest": {
@@ -482,6 +486,7 @@
                     },
                     "schema": {
                       "type": "string",
+                      "format": "uri",
                       "minLength": 1
                     },
                     "digest": {

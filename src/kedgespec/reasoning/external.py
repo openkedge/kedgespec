@@ -32,6 +32,21 @@ def _bounded(path: Path, limit: int) -> bytes:
     return raw
 
 
+def _archive_record(archive: Path, name: str, content: bytes) -> None:
+    path = archive / f"{name.removeprefix('sha256:')}.json"
+    with NamedTemporaryFile(dir=archive) as staged_file:
+        staged_file.write(content)
+        staged_file.flush()
+        os.fsync(staged_file.fileno())
+        try:
+            os.link(staged_file.name, path)
+        except FileExistsError:
+            if path.read_bytes() != content:
+                raise ValidationError(
+                    "stored history record differs from verified content"
+                )
+
+
 def verify_history(
     compiled: Compilation,
     operation: dict,
@@ -50,16 +65,15 @@ def verify_history(
         raise ValidationError(
             "native historical verifier differs from the independently supplied pin"
         )
-    if bytes_digest(_bounded(trust, 1 << 20)) != trust_pin:
+    trust_data = _bounded(trust, 1 << 20)
+    if bytes_digest(trust_data) != trust_pin:
         raise ValidationError(
             "historical trust differs from the independently supplied pin"
         )
     bundle_data = _bounded(bundle, 16 << 20)
     bundle_pin = bytes_digest(bundle_data)
     native = decode_document(bundle_data, source="historical lineage bundle")
-    trusted = decode_document(
-        _bounded(trust, 1 << 20), source="historical public trust"
-    )
+    trusted = decode_document(trust_data, source="historical public trust")
     wanted = registration["scope"]
     policy = registration["policy"]
     if (
@@ -284,6 +298,7 @@ def verify_history(
         "policy": policy,
         "verifier_pin": verifier_pin,
         "trust_pin": trust_pin,
+        "retained_bundle": bundle_pin,
         "source_rules": sorted(
             {
                 row["rule"]
@@ -296,18 +311,7 @@ def verify_history(
     }
     graph["id"] = identity("external-judgment-graph", graph)
     archive.mkdir(mode=0o700, parents=True, exist_ok=True)
-    path = archive / f"{graph['id'].removeprefix('sha256:')}.json"
-    content = (canonical_json(graph) + "\n").encode()
-    # Publish an entire immutable graph in one filesystem operation.
-    with NamedTemporaryFile(dir=archive) as staged_file:
-        staged_file.write(content)
-        staged_file.flush()
-        os.fsync(staged_file.fileno())
-        try:
-            os.link(staged_file.name, path)
-        except FileExistsError:
-            if path.read_bytes() != content:
-                raise ValidationError(
-                    "stored external judgment graph differs from verified content"
-                )
+    _archive_record(archive, trust_pin, trust_data)
+    _archive_record(archive, bundle_pin, bundle_data)
+    _archive_record(archive, graph["id"], (canonical_json(graph) + "\n").encode())
     return graph

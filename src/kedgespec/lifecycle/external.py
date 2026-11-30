@@ -21,6 +21,20 @@ from ..serialization import ValidationError, canonical_json, decode_document
 PROFILE = "KF-ENFORCEMENT-CONTROL-0.1-draft"
 ACK_COVERAGE = "gateway_control_checks"
 SendControl = Callable[[dict], dict]
+_DEFINITE_REFUSALS = {
+    "control_refused",
+    "forbidden",
+    "invalid_record",
+    "unauthenticated",
+    "unsupported_profile",
+}
+
+
+class _NativeRefusal(ValidationError):
+    def __init__(self, kind: str, code: str):
+        super().__init__(f"KedgeFlow refused {kind}: {code}")
+        self.kind = kind
+        self.code = code
 
 
 def _record(raw: str, kind: str) -> tuple[dict, str]:
@@ -241,6 +255,7 @@ class Adoption:
             "plan": plan["id"],
             "desired": plan["desired"],
             "qualification": plan["qualification"],
+            "approval": plan["id"],
             **detail,
         }
 
@@ -278,6 +293,25 @@ class Adoption:
                     continue
                 self._apply(send, kind, raw)
             self._apply(send, "install", plan["signed"]["install"])
+        except _NativeRefusal as exc:
+            with (
+                closing(sqlite3.connect(self.path, isolation_level="IMMEDIATE")) as db,
+                db,
+            ):
+                db.execute("BEGIN IMMEDIATE")
+                latest = self._latest(db)
+                if (
+                    latest is not None
+                    and latest[0]["id"] == plan["id"]
+                    and latest[1] == "UNRESOLVED"
+                ):
+                    self._append(
+                        db,
+                        plan,
+                        "NATIVE_INSTALLATION_REFUSED",
+                        {"failed_operation": exc.kind, "refusal": exc.code},
+                    )
+            return self.status()
         except (OSError, ValidationError):
             return self.status()
         return self.recover(send, now_ms=now_ms)
@@ -286,6 +320,11 @@ class Adoption:
     def _apply(send: SendControl, kind: str, raw: str) -> None:
         _, pin = _record(raw, kind)
         response = _exchange(send, "apply", record=raw)
+        if (
+            response["operation"] == "failure"
+            and response["code"] in _DEFINITE_REFUSALS
+        ):
+            raise _NativeRefusal(kind, response["code"])
         if (
             response["operation"] != "applied"
             or response["kind"] != kind
@@ -302,7 +341,9 @@ class Adoption:
             latest = self._latest(db)
         if latest is None:
             return self.status()
-        plan, _, _ = latest
+        plan, last_state, _ = latest
+        if last_state == "NATIVE_INSTALLATION_REFUSED":
+            return self.status()
         try:
             observed = inspect(send)
         except (OSError, ValidationError):
