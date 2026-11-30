@@ -16,6 +16,10 @@ The v0.3 lifecycle adds saved workspace plans and exact local approvals, verifie
 
 The v0.4 compiler derives an NEC and checks exact effect-provider capabilities. One SQLite restart target independently verifies current policy, authority, authenticated freshness, operation binding and target state before mutation. Durable receipts, reconciliation, scoped dependency revalidation and approval continuity connect governance to the effect. KedgeFlow has a pinned offline bridge and an explicit qualification gap.
 
-## Recommended Milestone 5 — Qualify an external protected lifecycle
+## Milestone 5 — Portable execution and external provider qualification
 
-Choose a real registered target action with an equivalent normative effect contract. Enroll the upstream policy and evidence roles, pin the authority and provenance mappings, and exercise actual admission, issuance, claim, guarded dispatch, and query reconciliation under failure injection. Establish a provider adoption and revocation contract with a traceable authority boundary. Extend typed requirements only after external behavioral qualification.
+The v0.5 SQL profile compiles a portable action descriptor, NEC and bounded KedgeFlow binding. The disposable qualification runner exercises the native protected lifecycle with a generated policy and captures observed outcomes independently of static compilation. The local restart profile retains its v0.4 artifacts. [Portable execution](spec/portable-execution.md)
+
+## Proposed next milestone — Shared budget accounting
+
+Prove coordinated additive accounting and reconciliation over a declared authority domain. [Budget contract proposal](docs/decisions/0008-shared-additive-budgets.md)

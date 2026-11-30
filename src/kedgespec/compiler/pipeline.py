@@ -49,6 +49,10 @@ class Compilation:
     def effect_ready(self) -> bool:
         return self.manifest["deployment_status"] == "READY_FOR_EFFECT_ADMISSION"
 
+    @property
+    def external_compatible(self) -> bool:
+        return self.manifest["deployment_status"] == "READY_FOR_EXTERNAL_STATIC_PROFILE"
+
     def write(self, directory: Path) -> None:
         directory.mkdir(parents=True, exist_ok=True)
         for name, data in (
@@ -165,10 +169,14 @@ def compile_governance(
     validate_structure("compilation-manifest", manifest, VERSION)
     compiled = Compilation(spec, manifest, files, coverage.cedar, projection)
     if execution is not None:
-        from ..execution.contracts import extend
-
         if not unit:
             raise ValidationError("effect compilation requires a governance unit")
+        if isinstance(execution, dict) and execution.get("version") == "0.5":
+            from ..execution.portable import extend as extend_external
+
+            return extend_external(compiled, execution, unit)
+        from ..execution.contracts import extend
+
         return extend(compiled, execution, unit)
     return compiled
 

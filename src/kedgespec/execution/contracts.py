@@ -21,23 +21,15 @@ from ..serialization import (
     digest,
     validate_structure,
 )
+from .profiles import RESTART_PROFILE, select
 
 if TYPE_CHECKING:
     from ..compiler.pipeline import Compilation
 
 VERSION = "0.4"
 EC_ARTIFACT = "execution.contract.json"
-ACTION = {"type": "restart_instance", "version": "1"}
-FACT = "instance_unhealthy"
-_LOCAL_CAPABILITIES = (
-    "current_native_authorization",
-    "authenticated_fresh_evidence",
-    "exact_operation_binding",
-    "local_authority_revocation",
-    "target_version_precondition",
-    "atomic_local_effect_and_receipt",
-    "idempotent_operation_and_query",
-)
+ACTION = {"type": RESTART_PROFILE.action, "version": RESTART_PROFILE.version}
+FACT = RESTART_PROFILE.fact
 
 
 def identity(domain: str, body: object) -> str:
@@ -66,6 +58,7 @@ def verify_contract(contract: dict) -> None:
 
 def extend(compiled: Compilation, configuration: dict, unit: str) -> Compilation:
     validate_structure("execution-provider-config", configuration, VERSION)
+    profile = select(VERSION, configuration)
     spec = compiled.spec
     manifest = deepcopy(compiled.manifest)
     artifacts = dict(compiled.artifacts)
@@ -90,7 +83,7 @@ def extend(compiled: Compilation, configuration: dict, unit: str) -> Compilation
             "NO_RESTART_MANDATE",
             "No delegated restart action can be installed.",
         )
-    if spec.facts.get(FACT) != "boolean":
+    if spec.facts.get(profile.fact) != "boolean":
         gap(
             "$execution",
             "HEALTH_FACT_UNSUPPORTED",
@@ -99,15 +92,15 @@ def extend(compiled: Compilation, configuration: dict, unit: str) -> Compilation
     for item in rules:
         facts = set(analyze_rule(item).facts)
         restart_matches = (
-            "restart_instance" in item.selector.actions or "*" in item.selector.actions
+            profile.action in item.selector.actions or "*" in item.selector.actions
         )
-        if restart_matches and facts - {FACT}:
+        if restart_matches and facts - {profile.fact}:
             gap(
                 item.id,
                 "UNSUPPORTED_EFFECT_FACT",
                 "Only instance_unhealthy can be established at this target.",
             )
-        if item in spec.mandates and item.selector.actions != {"restart_instance"}:
+        if item in spec.mandates and item.selector.actions != {profile.action}:
             gap(
                 item.id,
                 "ACTION_SCHEMA_UNSUPPORTED",
@@ -128,7 +121,7 @@ def extend(compiled: Compilation, configuration: dict, unit: str) -> Compilation
             supported = False
             if isinstance(payload, FreshEvidence):
                 supported = (
-                    payload.fact == FACT
+                    payload.fact == profile.fact
                     and payload.subject == "action_resource"
                     and payload.source_profile == configuration["evidence_profile"]
                     and restart_matches
@@ -143,7 +136,7 @@ def extend(compiled: Compilation, configuration: dict, unit: str) -> Compilation
                 supported = (
                     payload.scope == "action_resource"
                     and payload.boundary == "before_effect"
-                    and names <= {FACT}
+                    and names <= {profile.fact}
                     and restart_matches
                 )
             if supported and local:
@@ -210,7 +203,7 @@ def extend(compiled: Compilation, configuration: dict, unit: str) -> Compilation
         "resource_binding": "resource_incarnation_and_version",
         "parameter_binding": "restart-v1-closed",
         "required_capabilities": sorted(
-            set(_LOCAL_CAPABILITIES)
+            set(profile.capabilities)
             | {
                 row["capability"]
                 for row in manifest["assignments"]

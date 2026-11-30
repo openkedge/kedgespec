@@ -1,0 +1,80 @@
+name: Disposable KedgeFlow qualification
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/kedgeflow-qualification.yml"
+      - "examples/external-protected-reservation/**"
+      - "src/kedgespec/adapters/kedgeflow/**"
+      - "src/kedgespec/execution/**"
+      - "src/kedgespec/lifecycle/external.py"
+      - "src/kedgespec/reasoning/external.py"
+      - "schemas/*-v0.5.schema.json"
+      - "schemas/kedgeflow-*-pinned.schema.json"
+
+permissions:
+  contents: read
+
+jobs:
+  disposable-sql:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: openkedge/kedgeflow
+          ref: abfe6a403f6bad56c49637b71c64d4ef64d6b69c
+          path: upstream-kedgeflow
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "25.2.1"
+          cache: npm
+          cache-dependency-path: upstream-kedgeflow/tests/sdk/package-lock.json
+      - name: Provision pinned fixture prerequisites
+        run: |
+          python -m pip install .
+          npm ci --prefix upstream-kedgeflow/tests/sdk
+          rustup toolchain install 1.98.0 --profile minimal
+          cd "$RUNNER_TEMP"
+          curl --fail --location --retry 3 https://github.com/etcd-io/etcd/releases/download/v3.6.5/etcd-v3.6.5-linux-amd64.tar.gz -o etcd.tar.gz
+          curl --fail --location --retry 3 https://ftp.postgresql.org/pub/source/v18.3/postgresql-18.3.tar.bz2 -o postgresql-18.3.tar.bz2
+          sha256sum --check <<'HASH'
+          66bad39ed920f6fc15fd74adcb8bfd38ba9a6412f8c7852d09eb11670e88cac3  etcd.tar.gz
+          d95663fbbf3a80f81a9d98d895266bdcb74ba274bcc04ef6d76630a72dee016f  postgresql-18.3.tar.bz2
+          HASH
+          tar -xzf etcd.tar.gz
+          tar -xjf postgresql-18.3.tar.bz2
+          sudo apt-get update
+          sudo apt-get install -y bison flex
+          cd postgresql-18.3
+          ./configure --prefix="$RUNNER_TEMP/kf-postgres" --without-icu --without-readline --without-zlib
+          make -j2
+          make install
+      - name: Require generated policy and protected native execution
+        env:
+          CARGO_PROFILE_DEV_DEBUG: "0"
+          CARGO_INCREMENTAL: "0"
+          CARGO_BUILD_JOBS: "2"
+        run: |
+          python examples/external-protected-reservation/qualify.py             --upstream "$GITHUB_WORKSPACE/upstream-kedgeflow"             --postgres-bindir "$RUNNER_TEMP/kf-postgres/bin"             --etcd "$RUNNER_TEMP/etcd-v3.6.5-linux-amd64/etcd"             --out "$RUNNER_TEMP/kedgeflow-qualification"
+      - name: Record missing prerequisites
+        if: failure()
+        run: |
+          directory="$RUNNER_TEMP/kedgeflow-qualification"
+          mkdir -p "$directory"
+          if [ ! -f "$directory/qualification.json" ]; then
+            printf '%s\n' '{"status":"BLOCKED_ENVIRONMENT","detail":"Pinned fixture provisioning failed. See job logs."}' > "$directory/qualification.json"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: disposable-kedgeflow-qualification
+          path: ${{ runner.temp }}/kedgeflow-qualification/

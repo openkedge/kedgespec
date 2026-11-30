@@ -380,7 +380,7 @@ def main(argv: list[str] | None = None) -> int:
             )
             result.write(args.out)
             print(json.dumps(result.manifest, indent=2, sort_keys=True))
-            return 0 if result.ready else 3
+            return 0 if result.ready or result.external_compatible else 3
         if args.command == "plan":
             witnesses = tuple(read_document(path) for path in args.witness)
             if args.workspace:

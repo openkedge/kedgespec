@@ -113,6 +113,10 @@ kedgespec explain build/governed-execution-demo/reasoning.json
 
 The optional execution profile emits `READY_FOR_EFFECT_ADMISSION` only for the supported local requirements. Stateless compilation retains its own readiness result. The KedgeFlow bridge is pinned and tested against upstream wire fixtures. Qualification of a protected KedgeFlow restart remains open. [Execution contract](spec/execution-contract.md) · [Admission boundary](spec/admission-semantics.md) · [KedgeFlow compatibility](docs/kedgeflow-compatibility.md)
 
+## Portable execution profiles
+
+The v0.5 profile compiles `postgres.reservation.set.v1@1.0` for a bounded KedgeFlow deployment. The compiler emits a portable action descriptor, a source-bound NEC, and a separate provider binding with native Cedar and evidence registration. Static compatibility, disposable integration qualification, and observed external adoption have distinct evidence. [Portable execution](spec/portable-execution.md) · [Protected reservation example](examples/external-protected-reservation/README.md) · [Disposable workflow](.github/workflows/kedgeflow-qualification.yml)
+
 ## Repository guide
 
 | Path | Contents |

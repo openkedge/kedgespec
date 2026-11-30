@@ -1,0 +1,40 @@
+version: "0.2"
+revision: external-reservation-1
+facts:
+  capacity_available: boolean
+  lower_resource_consumption: boolean
+mandates:
+  - id: delegate-reservation
+    modality: MAY
+    selector:
+      principals: [reservation-agent]
+      actions: [postgres.reservation.set.v1]
+      resources: ["*"]
+      scopes: [isolated-reservation]
+    when: {op: fact, name: capacity_available}
+    requirements:
+      - id: current-capacity
+        kind: fresh_evidence
+        payload:
+          fact: capacity_available
+          subject: action_resource
+          max_age_seconds: 60
+          source_profile: external-capacity-v1
+hard_policies:
+  - id: prohibit-production-reservations
+    modality: MUST_NOT
+    selector:
+      principals: ["*"]
+      actions: [postgres.reservation.set.v1]
+      resources: ["*"]
+      scopes: [production]
+    condition: {op: literal, type: boolean, value: true}
+tenets:
+  - id: prefer-lower-consumption
+    modality: SHOULD
+    prefer: {op: fact, name: lower_resource_consumption}
+    over:
+      op: not
+      arg: {op: fact, name: lower_resource_consumption}
+    advisory: Prefer the lower-resource reservation when both satisfy the objective.
+obligations: []
