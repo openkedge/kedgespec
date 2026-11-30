@@ -1,0 +1,103 @@
+version: "0.1"
+revision: sre-1
+facts:
+  instance_unhealthy: boolean
+  service_degraded: boolean
+  projected_concurrent_disruptions: number
+  incident_active: boolean
+  local_remediation_unavailable: boolean
+mandates:
+  - id: restart-unhealthy
+    modality: MAY
+    selector:
+      principals: [sre-agent]
+      actions: [restart_instance]
+      resources: ["*"]
+      scopes: [production]
+    when: {op: fact, name: instance_unhealthy}
+    requirements:
+      - id: recheck-health
+        kind: fresh_evidence
+        description: Confirm the instance is still unhealthy immediately before the restart.
+  - id: incident-response
+    modality: MAY
+    selector:
+      principals: [sre-agent]
+      actions: [failover_zone]
+      resources: ["*"]
+      scopes: [production]
+    when: {op: fact, name: service_degraded}
+    requirements:
+      - id: zone-approval
+        kind: approval
+        description: Obtain approval for the proposed zone failover.
+      - id: verify-target
+        kind: target_precondition
+        description: Have the target verify capacity and its current admission precondition.
+hard_policies:
+  - id: protect-customer-data
+    modality: MUST_NOT
+    selector:
+      principals: ["*"]
+      actions: [delete_customer_data]
+      resources: ["*"]
+      scopes: ["*"]
+    condition: {op: literal, type: boolean, value: true}
+  - id: disruption-budget
+    modality: MUST
+    selector:
+      principals: ["*"]
+      actions: [restart_instance, failover_zone]
+      resources: ["*"]
+      scopes: [production]
+    condition:
+      op: in
+      args:
+        - {op: fact, name: projected_concurrent_disruptions}
+        - {op: literal, type: number_set, value: [0, 1, 2, 3, 4, 5]}
+    requirements:
+      - id: reserve-disruption
+        kind: reservation
+        description: Reserve the action's disruption units from the authoritative shared pool.
+tenets:
+  - id: prefer-local
+    modality: SHOULD
+    prefer:
+      op: eq
+      args:
+        - {op: action, field: type}
+        - {op: literal, type: action_type, value: restart_instance}
+    over:
+      op: eq
+      args:
+        - {op: action, field: type}
+        - {op: literal, type: action_type, value: failover_zone}
+    exceptions:
+      - {op: fact, name: local_remediation_unavailable}
+    deviation_justification: A short explanation for wider intervention may be recorded.
+  - id: prioritize-recovery
+    modality: SHOULD
+    when: {op: fact, name: incident_active}
+    prefer:
+      op: eq
+      args:
+        - {op: action, field: type}
+        - {op: literal, type: action_type, value: failover_zone}
+    over:
+      op: eq
+      args:
+        - {op: action, field: type}
+        - {op: literal, type: action_type, value: restart_instance}
+    delegated_judgment: Assess which interventions are realistic for the incident.
+    advisory: During incidents, prioritize the intervention expected to restore service quickly.
+obligations:
+  - id: verify-post-restart
+    trigger:
+      principals: ["*"]
+      actions: [restart_instance]
+      resources: ["*"]
+      scopes: [production]
+    outcome: instance_health_verified
+    deadline_seconds: 300
+    responsible: {event_principal: true}
+    violation_disposition: Escalate the missed health verification to the on-call SRE.

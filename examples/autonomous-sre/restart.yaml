@@ -1,0 +1,14 @@
+action:
+  principal: sre-agent
+  type: restart_instance
+  resource: instance-42
+  scope: production
+snapshot:
+  id: obs-42
+  at: 2026-11-29T16:00:00Z
+  observations:
+    - {id: health-42, fact: instance_unhealthy, value: true}
+    - {id: budget-42, fact: projected_concurrent_disruptions, value: 5}
+    - {id: service-42, fact: service_degraded, value: true}
+    - {id: status-42, fact: incident_active, value: false}
+    - {id: local-42, fact: local_remediation_unavailable, value: false}

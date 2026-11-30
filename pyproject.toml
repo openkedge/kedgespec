@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kedgespec"
+version = "0.1.0"
+description = "Agent Controls as Code reference specification and evaluator"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "Apache-2.0"}
+dependencies = ["PyYAML>=6.0.1,<7", "jsonschema>=4.22,<5"]
+
+[project.scripts]
+kedgespec = "kedgespec.cli:main"
+
+[tool.setuptools]
+packages = ["kedgespec", "kedgespec.schemas"]
+package-dir = {"" = "src", "kedgespec.schemas" = "schemas"}
+
+[tool.setuptools.package-data]
+"kedgespec.schemas" = ["*.schema.json"]

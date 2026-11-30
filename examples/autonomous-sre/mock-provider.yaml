@@ -1,0 +1,20 @@
+version: "0.1"
+id: stateless-sre-mock
+implementation_version: "0.1.0"
+capabilities:
+  stateless_authorization:
+    assumptions: [The caller supplies a typed snapshot and the applicable governance artifact.]
+    dependencies: [evidence_validation]
+    limitations: [These probes produce simulated decisions from supplied cases.]
+  explicit_prohibition:
+    assumptions: []
+    dependencies: [stateless_authorization]
+    limitations: []
+  evidence_validation:
+    assumptions: [The caller supplies evidence records.]
+    dependencies: []
+    limitations: [Probe evidence has no external authentication.]
+  structured_justification:
+    assumptions: []
+    dependencies: []
+    limitations: []
