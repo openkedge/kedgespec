@@ -17,7 +17,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 
 class ValidationError(ValueError):
-    """Invalid document under the v0.1 profile."""
+    """Invalid document under a versioned KedgeSpec profile."""
 
 
 class DocumentLoader(yaml.SafeLoader):
@@ -108,14 +108,18 @@ def _is_date_time(value: Any) -> bool:
 
 
 @lru_cache
-def validator(schema: str) -> Draft202012Validator:
-    resource = files("kedgespec.schemas").joinpath(f"{schema}-v0.1.schema.json")
+def validator(schema: str, version: str = "0.1") -> Draft202012Validator:
+    if version not in ("0.1", "0.2"):
+        raise ValidationError(f"unsupported {schema} version {version!r}")
+    resource = files("kedgespec.schemas").joinpath(f"{schema}-v{version}.schema.json")
     document = json.loads(resource.read_text(encoding="utf-8"))
     return Draft202012Validator(document, format_checker=FORMATS)
 
 
-def validate_structure(schema: str, value: Any) -> None:
-    error = next(validator(schema).iter_errors(value), None)
+def validate_structure(schema: str, value: Any, version: str = "0.1") -> None:
+    if not isinstance(version, str) or version not in ("0.1", "0.2"):
+        raise ValidationError(f"unsupported {schema} version {version!r}")
+    error = next(validator(schema, version).iter_errors(value), None)
     if error is not None:
         raise ValidationError(f"{error.json_path}: {error.message}")
 
@@ -127,4 +131,8 @@ def canonical_json(value: Any) -> str:
 
 
 def digest(value: Any) -> str:
-    return "sha256:" + hashlib.sha256(canonical_json(value).encode("utf-8")).hexdigest()
+    return bytes_digest(canonical_json(value).encode("utf-8"))
+
+
+def bytes_digest(value: bytes) -> str:
+    return "sha256:" + hashlib.sha256(value).hexdigest()

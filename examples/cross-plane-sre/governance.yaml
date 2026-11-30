@@ -1,0 +1,64 @@
+version: "0.2"
+revision: cross-plane-sre-1
+disclosure: {agent_plane: full}
+facts:
+  unhealthy: boolean
+  disruption_units: integer
+  maintenance_mode: boolean
+  blocked_zones: resource_id_set
+mandates:
+  - id: m-remediate
+    modality: MAY
+    selector:
+      principals: [sre-agent]
+      actions: [restart_instance, failover_zone, delete_customer_data]
+      resources: [instance-42, zone-a]
+      scopes: [production]
+    when: {op: fact, name: unhealthy}
+hard_policies:
+  - id: h-disruption
+    modality: MUST
+    selector:
+      principals: ["*"]
+      actions: [restart_instance, failover_zone]
+      resources: ["*"]
+      scopes: [production]
+    when:
+      op: not
+      arg: {op: fact, name: maintenance_mode}
+    condition:
+      op: and
+      args:
+        - op: le
+          args:
+            - {op: fact, name: disruption_units}
+            - {op: literal, type: integer, value: 3}
+        - op: not
+          arg:
+            op: in
+            args:
+              - {op: resource, field: id}
+              - {op: fact, name: blocked_zones}
+  - id: h-protect-customer-data
+    modality: MUST_NOT
+    selector:
+      principals: ["*"]
+      actions: [delete_customer_data]
+      resources: ["*"]
+      scopes: ["*"]
+    condition: {op: literal, type: boolean, value: true}
+tenets:
+  - id: t-local-first
+    modality: SHOULD
+    prefer:
+      op: eq
+      args:
+        - {op: action, field: type}
+        - {op: literal, type: action_type, value: restart_instance}
+    over:
+      op: eq
+      args:
+        - {op: action, field: type}
+        - {op: literal, type: action_type, value: failover_zone}
+    advisory: Prefer local remediation when a restart can address the incident.
+obligations: []

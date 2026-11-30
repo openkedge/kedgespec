@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KedgeSpec provider v0.2",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "0.2"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "implementation_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "capabilities": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "stateless_authorization",
+          "explicit_prohibition",
+          "structured_preference",
+          "temporal_constraints",
+          "coordinated_additive_budgets",
+          "durable_obligation_tracking",
+          "evidence_validation",
+          "revocable_authority",
+          "target_side_effect_admission",
+          "structured_justification",
+          "approval_at_admission",
+          "fresh_evidence_at_admission",
+          "governance_guidance"
+        ]
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/support"
+      }
+    }
+  },
+  "required": [
+    "version",
+    "id",
+    "implementation_version",
+    "capabilities"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "support": {
+      "type": "object",
+      "properties": {
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "stateless_authorization",
+              "explicit_prohibition",
+              "structured_preference",
+              "temporal_constraints",
+              "coordinated_additive_budgets",
+              "durable_obligation_tracking",
+              "evidence_validation",
+              "revocable_authority",
+              "target_side_effect_admission",
+              "structured_justification",
+              "approval_at_admission",
+              "fresh_evidence_at_admission",
+              "governance_guidance"
+            ]
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "assumptions",
+        "dependencies",
+        "limitations"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

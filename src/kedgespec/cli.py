@@ -1,4 +1,4 @@
-"""The v0.1 command-line interface."""
+"""Validation, evaluation, compilation and planning commands."""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ import sys
 from pathlib import Path
 
 from .case import load_case
+from .compiler.pipeline import compile_governance
+from .compiler.planning import transition
 from .evaluation import evaluate
 from .nir import load_governance
 from .serialization import (
@@ -35,7 +37,10 @@ def _report(document: dict) -> dict[str, dict]:
 
     judgments = {}
     for judgment in records:
-        validate_structure("judgment", judgment)
+        version = (
+            judgment.get("version", "0.1") if isinstance(judgment, dict) else "0.1"
+        )
+        validate_structure("judgment", judgment, version)
         body = {key: value for key, value in judgment.items() if key != "id"}
         identifier = judgment["id"]
         if digest(body) != identifier:
@@ -71,12 +76,22 @@ def _explain(document: dict, identifier: str | None) -> None:
             print(
                 f"  Observation {observation['snapshot']}/{observation['fact']} ({observation['status']})"
             )
+        for context in item.get("context_references", ()):
+            print(f"  Context {context['kind']}/{context['id']} ({context['digest']})")
         for evidence in item["evidence_references"]:
-            print(f"  Evidence {evidence['source']}/{evidence['id']}")
+            identity = f" ({evidence['digest']})" if "digest" in evidence else ""
+            print(f"  Evidence {evidence['source']}/{evidence['id']}{identity}")
         for requirement in item["outstanding_requirements"]:
-            print(
-                f"  Outstanding {requirement['kind']} {requirement['rule']}/{requirement['id']} — {requirement['description']}"
+            description = (
+                f" — {requirement['description']}"
+                if "description" in requirement
+                else ""
             )
+            print(
+                f"  Outstanding {requirement['kind']} {requirement['rule']}/{requirement['id']}{description}"
+            )
+            if "payload" in requirement:
+                print(f"    Payload {canonical_json(requirement['payload'])}")
         for diagnostic in item["justification"]["diagnostics"]:
             rule = f" ({diagnostic['rule']})" if "rule" in diagnostic else ""
             print(f"  {diagnostic['code']}{rule} — {diagnostic['message']}")
@@ -84,7 +99,8 @@ def _explain(document: dict, identifier: str | None) -> None:
             basis = judgments.get(dependency)
             detail = f" ({basis['type']} {basis['verdict']})" if basis else ""
             print(f"  Depends on {dependency}{detail}")
-        print(f"  Issuer {item['issuer']['id']}")
+        plane = f" ({item['plane']} plane)" if "plane" in item else ""
+        print(f"  Issuer {item['issuer']['id']}{plane}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -99,6 +115,17 @@ def main(argv: list[str] | None = None) -> int:
         subparser.add_argument("spec", type=Path)
         if command == "evaluate":
             subparser.add_argument("case", type=Path)
+    compiler = commands.add_parser(
+        "compile", help="compile deterministic cross-plane artifacts"
+    )
+    compiler.add_argument("spec", type=Path)
+    compiler.add_argument("--providers", required=True, type=Path)
+    compiler.add_argument("--out", required=True, type=Path)
+    planner = commands.add_parser("plan", help="compare source and compiled artifacts")
+    planner.add_argument("before", type=Path)
+    planner.add_argument("after", type=Path)
+    planner.add_argument("--providers", required=True, type=Path)
+    planner.add_argument("--witness", action="append", type=Path, default=[])
     explain = commands.add_parser(
         "explain", help="explain judgments in a saved evaluation report"
     )
@@ -112,10 +139,26 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "explain":
             _explain(read_document(args.report), args.identifier)
             return 0
+        if args.command == "compile":
+            result = compile_governance(
+                read_document(args.spec), read_document(args.providers)
+            )
+            result.write(args.out)
+            print(json.dumps(result.manifest, indent=2, sort_keys=True))
+            return 0 if result.ready else 3
+        if args.command == "plan":
+            plan = transition(
+                read_document(args.before),
+                read_document(args.after),
+                read_document(args.providers),
+                witnesses=tuple(read_document(path) for path in args.witness),
+            )
+            print(json.dumps(plan, indent=2, sort_keys=True))
+            return 0
         document = read_document(args.spec)
         spec = load_governance(document)
         if args.command == "validate":
-            print(f"Valid KedgeSpec v0.1 governance {spec.revision}")
+            print(f"Valid KedgeSpec v{spec.version} governance {spec.revision}")
         elif args.command == "normalize":
             print(canonical_json({"artifact": document, "digest": spec.digest}))
         else:

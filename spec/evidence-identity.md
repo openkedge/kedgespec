@@ -1,0 +1,11 @@
+# Evidence identity and judgment migration
+
+The v0.1 NIR, case, provider, and judgment schemas are retained. Existing v0.1 evaluations can reproduce their original judgment bytes and IDs. The v0.2 governance format opts into typed requirements and content-bound judgments. A v0.2 case uses `version: "0.2"` and also opts an evaluation into v0.2 judgments, including when its governance is still v0.1. Both cross-plane adapters use v0.2 judgments. The CLI can explain either version.
+
+An observation's SHA-256 binds a domain tag, fact name, declared fact type, submitted JSON value, UTC observation time, scope references, and source identity. The v0.2 case format permits `at`, `subject`, `resource`, and `source` on individual observations. Missing observation time inherits the snapshot's cutoff for content identity only. It does not establish a trusted capture time. Subjects and resources, when supplied, must match the proposal. A pair with different resource-scoped observation sets needs a distinct snapshot for each proposal.
+
+The caller-assigned observation ID remains a lookup label. The observation content hash does not depend on that label. The snapshot digest binds its cutoff and a sorted list of all supplied observation IDs and content hashes. Reordering observations leaves the snapshot identity unchanged, while adding, dropping, or replacing observations changes it. JSON array order inside an observed set is part of submitted content. It can affect identity even when typed set comparison yields the same result. Trace context references similarly bind the cutoff, completion flag, and committed event and fulfillment content hashes.
+
+Judgments refer to the evaluated snapshot or trace digest. They also carry direct evidence references for facts or records used as grounds. Missing facts appear as observation references with `missing` status and have no observation digest. False facts remain present evidence with a content hash. Duplicate IDs, conflicting values, scope mismatches, and future-dated evidence produce explicit invalid-evidence diagnostics.
+
+Content identity lets a consumer detect changed bytes and disambiguate reused labels. It conveys no authentication, source attestation, observation truth, freshness, or authorization. A production deployment would need independent mechanisms for those properties.

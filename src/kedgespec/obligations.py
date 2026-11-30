@@ -3,12 +3,13 @@
 from collections import Counter, defaultdict
 from datetime import timedelta
 
-from .case import Fulfillment, Trace, utc_text
+from .case import Event, Fulfillment, Trace, utc_text
+from .evidence_identity import trace_record_ref, trace_ref
 from .judgments import (
     Diagnostic,
-    EvidenceReference,
     Grounds,
     Judgment,
+    JudgmentProfile,
     JudgmentType,
     TemporalScope,
     TraceSubject,
@@ -18,14 +19,18 @@ from .judgments import (
 from .nir import Governance
 
 
-def evaluate_trace(spec: Governance, trace: Trace) -> tuple[Judgment, ...]:
+def evaluate_trace(
+    spec: Governance, trace: Trace, profile: JudgmentProfile
+) -> tuple[Judgment, ...]:
     grounds = Grounds()
     events = {event.id: event for event in trace.events}
     fulfillments: dict[str, list[Fulfillment]] = defaultdict(list)
-    ids = Counter(event.id for event in trace.events)
-    ids.update(record.id for record in trace.fulfillments)
+    records: tuple[Event | Fulfillment, ...] = (*trace.events, *trace.fulfillments)
+    refs = [trace_record_ref(trace, record) for record in records]
+    grounds.contexts.add(trace_ref(trace, refs))
+    grounds.evidence.update(refs)
+    ids = Counter(ref.id for ref in refs)
     for identifier, count in sorted(ids.items()):
-        grounds.evidence.add(EvidenceReference(trace.id, identifier))
         if count > 1:
             grounds.diagnostics.append(
                 Diagnostic(
@@ -84,6 +89,7 @@ def evaluate_trace(spec: Governance, trace: Trace) -> tuple[Judgment, ...]:
         if valid
         else "Trace records cannot establish a coherent history.",
         scope,
+        profile=profile,
     )
     if not valid:
         return evidence, derive(
@@ -95,6 +101,7 @@ def evaluate_trace(spec: Governance, trace: Trace) -> tuple[Judgment, ...]:
             "Obligations cannot be determined from this trace.",
             scope,
             dependencies=(evidence.id,),
+            profile=profile,
         )
     if not instances:
         grounds.rules.update(rule.id for rule in spec.obligations)
@@ -107,6 +114,7 @@ def evaluate_trace(spec: Governance, trace: Trace) -> tuple[Judgment, ...]:
             "No committed event matched an obligation trigger.",
             scope,
             dependencies=(evidence.id,),
+            profile=profile,
         )
 
     judgments = [evidence]
@@ -120,9 +128,10 @@ def evaluate_trace(spec: Governance, trace: Trace) -> tuple[Judgment, ...]:
         ]
         duty_grounds = Grounds(
             rules={rule.id},
+            contexts=grounds.contexts,
             evidence={
-                EvidenceReference(trace.id, event.id),
-                *(EvidenceReference(trace.id, record.id) for record in related),
+                trace_record_ref(trace, event),
+                *(trace_record_ref(trace, record) for record in related),
             },
         )
         if any(record.at <= deadline for record in matching):
@@ -161,6 +170,7 @@ def evaluate_trace(spec: Governance, trace: Trace) -> tuple[Judgment, ...]:
                     "trace", utc_text(trace.at), utc_text(event.at), utc_text(deadline)
                 ),
                 dependencies=(evidence.id,),
+                profile=profile,
             )
         )
     return tuple(judgments)

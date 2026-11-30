@@ -2,10 +2,14 @@
 
 ## Milestone 1 — Reference semantics
 
-The v0.1 profile defines mandates, hard policies, tenets, and obligations. Deliverables include the NIR and case schemas, canonical identity, typed reference judgments, the provider contract, the SRE example, and executable conformance checks.
+The v0.1 profile defined mandates, hard policies, tenets, and obligations. Deliverables included the NIR and case schemas, canonical identity, typed reference judgments, the SRE example, and executable conformance checks.
 
-## Recommended next milestone — Compiler feasibility and one effect boundary
+## Milestone 2 — Cross-plane compiler
 
-Build a deployment compatibility checker with rule-level diagnostics for types, assumed evidence, provider limitations, capability composition, and enforcement placement. Lower a stateless mandatory subset to one existing enforcement technology and compare its behavior with the reference evaluator. Exercise one target-side admission handshake with freshness and revocation requirements and record typed judgments from both sides.
+The v0.2 profile generates agent governance and a stateless native Cedar policy from one source. It supplies rule-level compatibility and artifact manifests, planning with structural diffs and decision witnesses, typed execution requirements, and content-bound cross-plane judgments. The reference and differential suites exercise the supported fragment.
 
-Develop shared-budget reservation and obligation-tracking semantics alongside failure models. Add distributed implementations only after their ownership, consistency, and conformance boundaries are specified.
+## Recommended Milestone 3 — Authoritative admission and freshness
+
+Integrate one target-side admission boundary with governed action binding and authenticated, time-bounded evidence. Verify one `fresh_evidence` requirement end to end, including deployment diagnostics and failure cases for stale or revoked input. Compare admission behavior with reference and provider judgments and make the assumptions explicit in provider manifests.
+
+Then specify shared-budget reservation ownership and idempotency, and an obligation monitor with durable event identity and replay semantics. Distributed enforcement should follow a documented consistency and failure model.

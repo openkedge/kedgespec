@@ -25,6 +25,9 @@ class Capability(StrEnum):
     REVOCABLE_AUTHORITY = "revocable_authority"
     TARGET_SIDE_EFFECT_ADMISSION = "target_side_effect_admission"
     STRUCTURED_JUSTIFICATION = "structured_justification"
+    FRESH_EVIDENCE_AT_ADMISSION = "fresh_evidence_at_admission"
+    APPROVAL_AT_ADMISSION = "approval_at_admission"
+    GOVERNANCE_GUIDANCE = "governance_guidance"
 
 
 @dataclass(frozen=True)
@@ -44,7 +47,8 @@ class ProviderManifest:
 
 def load_manifest(document: dict) -> ProviderManifest:
     check_json(document)
-    validate_structure("provider", document)
+    version = document.get("version", "0.1") if isinstance(document, dict) else "0.1"
+    validate_structure("provider", document, version)
     return ProviderManifest(
         document["id"],
         document["implementation_version"],
@@ -58,6 +62,7 @@ def load_manifest(document: dict) -> ProviderManifest:
                 for name, item in document["capabilities"].items()
             }
         ),
+        version,
     )
 
 
@@ -111,7 +116,9 @@ def mandatory_capabilities(spec: Governance) -> frozenset[Capability]:
         Capability.EVIDENCE_VALIDATION,
         Capability.STRUCTURED_JUSTIFICATION,
     }
-    if any(rule.modality is HardModality.MUST_NOT for rule in spec.hard_policies):
+    if any(rule.modality is HardModality.MUST_NOT for rule in spec.hard_policies) or (
+        spec.version == "0.2" and spec.hard_policies
+    ):
         required.add(Capability.EXPLICIT_PROHIBITION)
     if spec.obligations:
         required.update(
@@ -119,9 +126,12 @@ def mandatory_capabilities(spec: Governance) -> frozenset[Capability]:
         )
     rules: tuple[Mandate | HardPolicy, ...] = (*spec.mandates, *spec.hard_policies)
     for rule in rules:
-        required.update(
-            _REQUIREMENT_CAPABILITIES[item.kind] for item in rule.requirements
-        )
+        for item in rule.requirements:
+            required.add(_REQUIREMENT_CAPABILITIES[item.kind])
+            if item.payload is not None and item.kind is RequirementKind.FRESH_EVIDENCE:
+                required.add(Capability.FRESH_EVIDENCE_AT_ADMISSION)
+            if item.payload is not None and item.kind is RequirementKind.APPROVAL:
+                required.add(Capability.APPROVAL_AT_ADMISSION)
     return frozenset(required)
 
 
@@ -138,8 +148,8 @@ def check_coverage(
     providers = tuple(manifests)
     if len({item.id for item in providers}) != len(providers):
         raise ValidationError("provider IDs must be unique within a configuration")
-    if any(item.version != "0.1" for item in providers):
-        raise ValidationError("provider manifest version must be 0.1")
+    if any(item.version not in {"0.1", "0.2"} for item in providers):
+        raise ValidationError("unsupported provider manifest version")
     supported: dict[Capability, set[str]] = {}
     while True:
         additions = [

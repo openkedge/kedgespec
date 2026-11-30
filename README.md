@@ -56,26 +56,39 @@ feasibility FEASIBLE_AT_SNAPSHOT [FORMAL_REFERENCE]
 
 The report also identifies the governance revision and digest, observation status, issuer, temporal scope, and judgment dependencies. A snapshot result can be favorable while an authoritative reservation or fresh check is still required. Missing health or budget observations yield `UNDETERMINED` for the demonstrated restart.
 
-## Milestone 1
+## Reference semantics
 
-The authoring format validates into a typed Normative Intermediate Representation (NIR). The reference evaluator uses the same NIR to derive feasibility, authorization, preference, obligation, evidence validity, and execution requirements judgments. Implemented CLI commands are `validate`, `normalize`, `evaluate`, and `explain`.
+The authoring format validates into a typed Normative Intermediate Representation (NIR). The reference evaluator uses the same NIR to derive feasibility, authorization, preference, obligation, evidence validity, and execution requirements judgments. Use `validate`, `normalize`, `evaluate`, and `explain` to inspect the reference semantics.
 
 - Mandates (`MAY`) delegate scoped actions. Hard policies (`MUST`, `MUST_NOT`) apply default denial and give applicable prohibitions precedence.
 - Tenets (`SHOULD`, `SHOULD_NOT`) express conditional pairwise preferences, exceptions, and optional advisory guidance. Conflicting tenets produce a conflict judgment.
 - Obligations track duties on committed traces and distinguish pending, satisfied, and violated duties.
 - Normalization produces reproducible canonical JSON and an artifact digest. Provider manifests and mock probes make capability gaps visible.
 
-The intended compiler will map a governance revision to controls in existing harnesses, gateways, policy engines, and execution environments. It will reject deployments that cannot preserve mandatory semantics. Current budgets and evidence are simulated or caller-supplied. The reference does not enforce effects, reserve budget, authenticate evidence, or track obligations durably. Candidate generation, natural-language preference evaluation, production adapters, and deployment commands are outside v0.1. See the full profile boundaries and architecture. [Non-goals](spec/non-goals.md) · [Architecture](spec/architecture.md)
+## Cross-plane compiler
+
+Compile one declaration into a structured harness bundle, advisory agent guidance, and a native Cedar policy set.
+
+```sh
+kedgespec compile examples/cross-plane-sre/governance.yaml \
+  --providers examples/cross-plane-sre/providers.yaml --out build/cross-plane
+python examples/cross-plane-sre/demo.py --out build/cross-plane-demo
+kedgespec explain build/cross-plane-demo/reasoning.json
+```
+
+The harness reports a preference for local restart. Cedar independently permits the admissible zone failover, denies customer-data deletion, and rejects incomplete mandatory bindings. The demo records both planes' source rules and evidence digests and compares a tenet change with a hard-policy change.
+
+Use `kedgespec plan OLD NEW --providers CONFIG` to compare structural changes and generated artifact digests. A successful build indicates the declared rules fit the stateless profile. The original SRE example's shared reservations and durable obligations exceed that profile, so compilation emits analysis artifacts and exits 3. Current evidence is caller-supplied. Production deployment, operational reservations, and atomic effect admission remain future work. [Compiler contract](spec/compiler.md) · [Evidence migration](spec/evidence-identity.md) · [Profile boundaries](spec/non-goals.md)
 
 ## Repository guide
 
 | Path | Contents |
 | --- | --- |
 | `spec/` | Charter, formal semantics, assurance, and provider contract |
-| `schemas/` | Draft 2020-12 NIR, evaluation case, judgment, and provider schemas |
-| `src/kedgespec/` | Typed records, loaders, evaluator, provider coverage, and CLI |
-| `examples/autonomous-sre/` | Governance, snapshot, mock manifest, and runnable SRE scenarios |
-| `tests/unit/`, `tests/conformance/` | Profile and CLI tests, plus executable research properties |
+| `schemas/` | Versioned NIR, case, judgment, provider, harness and compilation schemas |
+| `src/kedgespec/` | Typed records, reference evaluator, compiler, adapters, SDK, and CLI |
+| `examples/` | Reference SRE scenarios and native Cedar cross-plane demonstration |
+| `tests/` | Reference regression, compiler, CLI, and native Cedar differential tests |
 | `docs/decisions/` | Architecture decision records |
 | `.github/workflows/` | CI conformance and example runs |
 

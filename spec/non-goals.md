@@ -5,3 +5,7 @@ The profile covers local snapshot reasoning, pairwise structured preference and 
 The reference judgments depend on supplied evidence. Authentication, attestation, revocation, mandatory authority at the effect boundary, real approval and reservation flows, live obligation tracking, durable state and violation dispatch are future work.
 
 KedgeSpec uses a vendor-neutral abstraction and existing enforcement technologies through providers. The milestone excludes custom HCL-like syntax, a general-purpose authorization engine, production Cedar, Rego, Dogwood or KedgeFlow adapters, general argumentation or full assumption-based truth maintenance, autonomous tenet learning, LLM-based prompt extraction, nonlinear risk composition, distributed consensus, ledgers and blockchain, specialized reasoning databases, production execution runtimes and gateways, and enterprise SaaS.
+
+## Milestone 2 additions and remaining boundaries
+
+The compiler generates a stateless Cedar projection and an advisory harness bundle. Native control-plane decisions, content-bound judgments, and rule-level coverage are implemented. Production gateway deployment, authenticated execution evidence, operational approvals and shared reservation, durable monitoring, specialized reasoning storage, and target-side revocation protocols remain future work. See the supported fragment and criteria for stateless readiness. [Compiler contract](compiler.md)

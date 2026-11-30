@@ -7,12 +7,14 @@ from .judgments import (
     Diagnostic,
     Grounds,
     Judgment,
+    JudgmentProfile,
     JudgmentType,
     OutstandingRequirement,
     ProposalSubject,
     TemporalScope,
     Verdict,
     derive,
+    reference_profile,
 )
 from .nir import Governance, HardModality, HardPolicy, Mandate
 from .obligations import evaluate_trace
@@ -24,9 +26,10 @@ def _evaluate_proposal(
     proposal: Proposal,
     evidence: SnapshotEvidence,
     evidence_id: str,
+    profile: JudgmentProfile,
 ) -> tuple[Judgment, ...]:
-    grounds = Grounds()
-    requirement_grounds = Grounds()
+    grounds = Grounds(contexts=evidence.grounds.contexts)
+    requirement_grounds = Grounds(contexts=evidence.grounds.contexts)
     requirements: list[OutstandingRequirement] = []
     grants, violations = [], []
 
@@ -46,7 +49,9 @@ def _evaluate_proposal(
             destination.evidence.update(basis.evidence)
         if active is not False:
             requirements.extend(
-                OutstandingRequirement(item.id, item.kind, item.description, rule.id)
+                OutstandingRequirement(
+                    item.id, item.kind, item.description, rule.id, item.payload
+                )
                 for item in rule.requirements
             )
         return active
@@ -137,6 +142,7 @@ def _evaluate_proposal(
         temporal,
         requirements=outstanding,
         dependencies=(evidence_id,),
+        profile=profile,
     )
     execution = derive(
         spec,
@@ -150,6 +156,7 @@ def _evaluate_proposal(
         temporal,
         requirements=outstanding,
         dependencies=(evidence_id,),
+        profile=profile,
     )
     preflight = derive(
         spec,
@@ -161,27 +168,32 @@ def _evaluate_proposal(
         temporal,
         requirements=outstanding,
         dependencies=(auth.id, execution.id),
+        profile=profile,
     )
     return auth, execution, preflight
 
 
-def evaluate(spec: Governance, case: Case) -> tuple[Judgment, ...]:
+def evaluate(
+    spec: Governance, case: Case, *, profile: JudgmentProfile | None = None
+) -> tuple[Judgment, ...]:
+    profile = profile or reference_profile(max(spec.version, case.version))
     judgments = []
     if case.proposal is not None:
-        primary = inspect_snapshot(spec, case.proposal.snapshot)
-        evidence = primary.judgment(spec)
+        primary = inspect_snapshot(spec, case.proposal.snapshot, case.proposal.action)
+        evidence = primary.judgment(spec, profile)
         judgments.append(evidence)
-        judgments.extend(_evaluate_proposal(spec, case.proposal, primary, evidence.id))
+        judgments.extend(
+            _evaluate_proposal(spec, case.proposal, primary, evidence.id, profile)
+        )
         if case.alternative is not None:
-            secondary = primary
-            alternative_evidence = evidence
-            if case.alternative.snapshot is not case.proposal.snapshot:
-                secondary = inspect_snapshot(spec, case.alternative.snapshot)
-                alternative_evidence = secondary.judgment(spec)
-                judgments.append(alternative_evidence)
+            secondary = inspect_snapshot(
+                spec, case.alternative.snapshot, case.alternative.action
+            )
+            alternative_evidence = secondary.judgment(spec, profile)
+            judgments.append(alternative_evidence)
             judgments.extend(
                 _evaluate_proposal(
-                    spec, case.alternative, secondary, alternative_evidence.id
+                    spec, case.alternative, secondary, alternative_evidence.id, profile
                 )
             )
             judgments.append(
@@ -192,9 +204,9 @@ def evaluate(spec: Governance, case: Case) -> tuple[Judgment, ...]:
                     primary,
                     secondary,
                     (evidence.id, alternative_evidence.id),
+                    profile,
                 )
             )
     if case.trace is not None:
-        judgments.extend(evaluate_trace(spec, case.trace))
-    # Identical proposals may produce identical judgments. Keep one record per identity.
+        judgments.extend(evaluate_trace(spec, case.trace, profile))
     return tuple({judgment.id: judgment for judgment in judgments}.values())

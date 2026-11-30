@@ -6,4 +6,4 @@ KedgeSpec is an independent, open-source OpenKedge project for Agent Controls as
 
 KedgeSpec separates normative meaning from enforcement location. It preserves discretion inside hard boundaries, makes uncertainty explicit, and attributes consequential judgments to rules and evidence. Distributed coordination is required only where the declarations depend on it. Providers reuse existing enforcement technology, and KedgeSpec remains independent of KedgeFlow and other runtimes.
 
-Milestone 1 defines the language, its serializations, reference judgments, and provider contract. Production compilation and enforcement are future work.
+Milestone 1 defined the language, reference judgments, and provider contract. Milestone 2 adds a stateless compiler profile for agent guidance and independent Cedar decisions. Production deployment and operational enforcement remain future work.

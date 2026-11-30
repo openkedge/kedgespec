@@ -7,6 +7,7 @@ from .judgments import (
     Diagnostic,
     Grounds,
     Judgment,
+    JudgmentProfile,
     JudgmentType,
     TemporalScope,
     Verdict,
@@ -45,8 +46,11 @@ def compare(
     left_evidence: SnapshotEvidence,
     right_evidence: SnapshotEvidence,
     dependencies: tuple[str, ...],
+    profile: JudgmentProfile,
 ) -> Judgment:
-    grounds = Grounds()
+    grounds = Grounds(
+        contexts=left_evidence.grounds.contexts | right_evidence.grounds.contexts
+    )
     left_votes, right_votes = [], []
     for tenet in spec.tenets:
         if tenet.patterns is None:
@@ -157,4 +161,5 @@ def compare(
             start=utc_text(min(left.snapshot.at, right.snapshot.at)),
         ),
         dependencies=dependencies,
+        profile=profile,
     )

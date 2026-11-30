@@ -1,0 +1,14 @@
+version: "0.2"
+action:
+  principal: sre-agent
+  type: failover_zone
+  resource: zone-a
+  scope: production
+snapshot:
+  id: incident-42
+  at: 2026-11-29T16:00:00Z
+  observations:
+    - {id: health-42, fact: unhealthy, value: true, at: 2026-11-29T15:59:59Z, source: incident-monitor}
+    - {id: count-42, fact: disruption_units, value: 3, source: estimate}
+    - {id: window-42, fact: maintenance_mode, value: false}
+    - {id: zones-42, fact: blocked_zones, value: []}

@@ -42,6 +42,8 @@ def value_matches(kind: str, value: Any) -> bool:
             and all(value_matches(scalar, item) for item in value)
             and len(set(value)) == len(value)
         )
+    if kind == "integer":
+        return type(value) is int and -(2**63) <= value < 2**63
     if kind == "number":
         return type(value) in (int, float)
     if kind == "boolean":
@@ -131,7 +133,7 @@ def parse_expression(raw: dict, facts: Mapping[str, str]) -> Expression:
     if op in {"and", "or", "not"}:
         valid = all(kind == "boolean" for kind in kinds)
     elif op in NUMBER_OPS:
-        valid = kinds == ("number", "number")
+        valid = kinds in {("number", "number"), ("integer", "integer")}
     elif op == "in":
         valid = not kinds[0].endswith("_set") and kinds[1] == f"{kinds[0]}_set"
     else:  # eq, ne
@@ -146,3 +148,22 @@ def boolean_expression(raw: dict, facts: Mapping[str, str]) -> Expression:
     if expr.kind != "boolean":
         raise ValidationError(f"expected a boolean expression, got {expr.kind}")
     return expr
+
+
+def expression_data(expr: Expression) -> dict:
+    """Serialize a typed expression in the authoring tree vocabulary."""
+    raw = {"op": expr.op}
+    if expr.op == "literal":
+        value = (
+            sorted(expr.operand)
+            if isinstance(expr.operand, frozenset)
+            else expr.operand
+        )
+        return {**raw, "type": expr.kind, "value": value}
+    if expr.op == "fact":
+        return {**raw, "name": expr.operand}
+    if expr.op in {"action", "resource"}:
+        return {**raw, "field": expr.operand}
+    if expr.op == "not":
+        return {**raw, "arg": expression_data(expr.args[0])}
+    return {**raw, "args": [expression_data(child) for child in expr.args]}

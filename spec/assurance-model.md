@@ -25,3 +25,9 @@ The normative and expression specifications define hard admissibility, pairwise 
 - Specify and verify an atomic reservation and commit protocol for shared budgets. Composition and liveness claims require a distributed model and implementation.
 
 The executable checks are finite witnesses. Neither canonicalization nor the coverage check proves semantic equivalence.
+
+## Cross-plane conformance in Milestone 2
+
+The audited baseline was commit `730b31a2461d8e78d7366020e6f1780cde3036c1`. All 22 baseline tests and the ten-scenario autonomous SRE example passed before implementation. The new differential suite runs 224 complete cases through the Python reference and the independently implemented native Cedar engine. The cases vary principal, action, resource and scope, mandate evidence, budget boundary values, conditional applicability, and set membership. Additional tests cover Unicode identity mapping, explicit prohibition, replayed evidence IDs, compiled artifact integrity, and avoidance of Cedar's skip-on-error Allow. Cases with partial evidence check fail-closed execution rejection separately from reference uncertainty.
+
+Tests also verify independence from the harness verdict, discretionary authorization, no Cedar artifact changes on a tenet-only revision, unresolved cycles, typed requirement validation, and unsupported mandatory coverage. A counterexample witnesses a specific authority change. Tests provide finite coverage. A general compiler refinement proof must establish expression and selector encoding, full-policy permit/forbid composition, and fail-closed request validation for all supported inputs. A deployment proof must additionally establish trusted bindings, freshness, temporal semantics, and an atomic effect boundary.

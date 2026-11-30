@@ -1,0 +1,943 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KedgeSpec nir v0.2",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "0.2"
+    },
+    "revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "facts": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "enum": [
+          "boolean",
+          "number",
+          "string",
+          "action_type",
+          "resource_id",
+          "boolean_set",
+          "number_set",
+          "string_set",
+          "action_type_set",
+          "resource_id_set",
+          "integer",
+          "integer_set"
+        ]
+      }
+    },
+    "mandates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/mandate"
+      },
+      "minItems": 0,
+      "uniqueItems": false
+    },
+    "hard_policies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/hard_policy"
+      },
+      "minItems": 0,
+      "uniqueItems": false
+    },
+    "tenets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/tenet"
+      },
+      "minItems": 0,
+      "uniqueItems": false
+    },
+    "obligations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/obligation"
+      },
+      "minItems": 0,
+      "uniqueItems": false
+    },
+    "disclosure": {
+      "type": "object",
+      "properties": {
+        "agent_plane": {
+          "enum": [
+            "full",
+            "restricted"
+          ]
+        }
+      },
+      "required": [
+        "agent_plane"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "version",
+    "revision",
+    "facts",
+    "mandates",
+    "hard_policies",
+    "tenets",
+    "obligations"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "expression": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "literal"
+            },
+            "type": {
+              "const": "boolean"
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "op",
+            "type",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "literal"
+            },
+            "type": {
+              "const": "number"
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "op",
+            "type",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "literal"
+            },
+            "type": {
+              "const": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "type",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "literal"
+            },
+            "type": {
+              "const": "action_type"
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "op",
+            "type",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "literal"
+            },
+            "type": {
+              "const": "resource_id"
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "op",
+            "type",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "literal"
+            },
+            "type": {
+              "const": "boolean_set"
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "type": "boolean"
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "op",
+            "type",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "literal"
+            },
+            "type": {
+              "const": "number_set"
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "op",
+            "type",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "literal"
+            },
+            "type": {
+              "const": "string_set"
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "op",
+            "type",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "literal"
+            },
+            "type": {
+              "const": "action_type_set"
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "op",
+            "type",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "literal"
+            },
+            "type": {
+              "const": "resource_id_set"
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "op",
+            "type",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "fact"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "op",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "action"
+            },
+            "field": {
+              "enum": [
+                "type",
+                "principal",
+                "scope"
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "field"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "resource"
+            },
+            "field": {
+              "const": "id"
+            }
+          },
+          "required": [
+            "op",
+            "field"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "not"
+            },
+            "arg": {
+              "$ref": "#/$defs/expression"
+            }
+          },
+          "required": [
+            "op",
+            "arg"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "enum": [
+                "and",
+                "or"
+              ]
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expression"
+              },
+              "minItems": 2,
+              "uniqueItems": false
+            }
+          },
+          "required": [
+            "op",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge",
+                "in"
+              ]
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expression"
+              },
+              "minItems": 2,
+              "uniqueItems": false,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "op",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "literal"
+            },
+            "type": {
+              "const": "integer"
+            },
+            "value": {
+              "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807
+            }
+          },
+          "required": [
+            "op",
+            "type",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "literal"
+            },
+            "type": {
+              "const": "integer_set"
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": -9223372036854775808,
+                "maximum": 9223372036854775807
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "op",
+            "type",
+            "value"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "selector": {
+      "type": "object",
+      "properties": {
+        "principals": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "principals",
+        "actions",
+        "resources",
+        "scopes"
+      ],
+      "additionalProperties": false
+    },
+    "requirement": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "const": "fresh_evidence"
+            },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "fact": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "subject": {
+                  "enum": [
+                    "action_resource",
+                    "action_principal"
+                  ]
+                },
+                "max_age_seconds": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9223372036854775807
+                },
+                "source_profile": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "fact",
+                "subject",
+                "max_age_seconds"
+              ],
+              "additionalProperties": false
+            },
+            "description": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "const": "reservation"
+            },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "budget": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "unit": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "quantity": {
+                  "$ref": "#/$defs/expression"
+                },
+                "scope": {
+                  "enum": [
+                    "action_resource",
+                    "action_principal"
+                  ]
+                }
+              },
+              "required": [
+                "budget",
+                "unit",
+                "quantity",
+                "scope"
+              ],
+              "additionalProperties": false
+            },
+            "description": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "const": "approval"
+            },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "approval_type": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "authority": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "binding": {
+                  "const": "exact_action"
+                }
+              },
+              "required": [
+                "approval_type",
+                "authority",
+                "binding"
+              ],
+              "additionalProperties": false
+            },
+            "description": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "const": "target_precondition"
+            },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "predicate": {
+                  "$ref": "#/$defs/expression"
+                },
+                "scope": {
+                  "const": "action_resource"
+                },
+                "boundary": {
+                  "const": "before_effect"
+                }
+              },
+              "required": [
+                "predicate",
+                "scope",
+                "boundary"
+              ],
+              "additionalProperties": false
+            },
+            "description": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "payload"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "mandate": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "selector": {
+          "$ref": "#/$defs/selector"
+        },
+        "when": {
+          "$ref": "#/$defs/expression"
+        },
+        "requirements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/requirement"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "modality": {
+          "const": "MAY"
+        }
+      },
+      "required": [
+        "id",
+        "modality",
+        "selector"
+      ],
+      "additionalProperties": false
+    },
+    "hard_policy": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "selector": {
+          "$ref": "#/$defs/selector"
+        },
+        "when": {
+          "$ref": "#/$defs/expression"
+        },
+        "requirements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/requirement"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "modality": {
+          "enum": [
+            "MUST",
+            "MUST_NOT"
+          ]
+        },
+        "condition": {
+          "$ref": "#/$defs/expression"
+        }
+      },
+      "required": [
+        "id",
+        "modality",
+        "selector",
+        "condition"
+      ],
+      "additionalProperties": false
+    },
+    "tenet": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "modality": {
+          "enum": [
+            "SHOULD",
+            "SHOULD_NOT"
+          ]
+        },
+        "when": {
+          "$ref": "#/$defs/expression"
+        },
+        "exceptions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/expression"
+          },
+          "minItems": 0,
+          "uniqueItems": false
+        },
+        "prefer": {
+          "$ref": "#/$defs/expression"
+        },
+        "over": {
+          "$ref": "#/$defs/expression"
+        },
+        "advisory": {
+          "type": "string",
+          "minLength": 1
+        },
+        "delegated_judgment": {
+          "type": "string",
+          "minLength": 1
+        },
+        "deviation_justification": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "modality"
+      ],
+      "additionalProperties": false,
+      "dependentRequired": {
+        "prefer": [
+          "over"
+        ],
+        "over": [
+          "prefer"
+        ]
+      },
+      "anyOf": [
+        {
+          "required": [
+            "prefer"
+          ]
+        },
+        {
+          "required": [
+            "advisory"
+          ]
+        }
+      ]
+    },
+    "obligation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "trigger": {
+          "$ref": "#/$defs/selector"
+        },
+        "outcome": {
+          "type": "string",
+          "minLength": 1
+        },
+        "deadline_seconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "responsible": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "event_principal": {
+                  "const": true
+                }
+              },
+              "required": [
+                "event_principal"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "principal": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "principal"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "violation_disposition": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "trigger",
+        "outcome",
+        "deadline_seconds",
+        "responsible",
+        "violation_disposition"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

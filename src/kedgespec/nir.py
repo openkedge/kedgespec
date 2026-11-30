@@ -8,7 +8,13 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import TypedDict
 
-from .expressions import TRUE, Expression, boolean_expression
+from .expressions import (
+    TRUE,
+    Expression,
+    boolean_expression,
+    expression_data,
+    parse_expression,
+)
 from .serialization import ValidationError, check_json, digest, validate_structure
 
 
@@ -46,10 +52,70 @@ class RequirementKind(StrEnum):
 
 
 @dataclass(frozen=True)
+class FreshEvidence:
+    fact: str
+    subject: str
+    max_age_seconds: int
+    source_profile: str | None
+
+
+@dataclass(frozen=True)
+class Reservation:
+    budget: str
+    unit: str
+    quantity: Expression
+    scope: str
+
+
+@dataclass(frozen=True)
+class Approval:
+    approval_type: str
+    authority: str
+    binding: str
+
+
+@dataclass(frozen=True)
+class TargetPrecondition:
+    predicate: Expression
+    scope: str
+    boundary: str
+
+
+RequirementPayload = FreshEvidence | Reservation | Approval | TargetPrecondition
+
+
+@dataclass(frozen=True)
 class Requirement:
     id: str
     kind: RequirementKind
-    description: str
+    description: str | None
+    payload: RequirementPayload | None = None
+
+
+def requirement_payload_data(payload: RequirementPayload) -> dict:
+    match payload:
+        case FreshEvidence(fact, subject, max_age, profile):
+            data = {"fact": fact, "subject": subject, "max_age_seconds": max_age}
+            return data if profile is None else {**data, "source_profile": profile}
+        case Reservation(budget, unit, quantity, scope):
+            return {
+                "budget": budget,
+                "unit": unit,
+                "quantity": expression_data(quantity),
+                "scope": scope,
+            }
+        case Approval(approval_type, authority, binding):
+            return {
+                "approval_type": approval_type,
+                "authority": authority,
+                "binding": binding,
+            }
+        case TargetPrecondition(predicate, scope, boundary):
+            return {
+                "predicate": expression_data(predicate),
+                "scope": scope,
+                "boundary": boundary,
+            }
 
 
 @dataclass(frozen=True)
@@ -117,6 +183,8 @@ class Governance:
     hard_policies: tuple[HardPolicy, ...]
     tenets: tuple[Tenet, ...]
     obligations: tuple[Obligation, ...]
+    version: str = "0.1"
+    agent_disclosure: str = "full"
 
 
 def _unique(ids: Iterable[str], label: str) -> None:
@@ -136,18 +204,62 @@ def _selector(raw: dict) -> Selector:
     )
 
 
-def _requirements(raw: dict) -> tuple[Requirement, ...]:
-    requirements = tuple(
-        Requirement(item["id"], RequirementKind(item["kind"]), item["description"])
-        for item in raw.get("requirements", ())
-    )
+def _payload(
+    kind: RequirementKind, raw: dict, facts: Mapping[str, str]
+) -> RequirementPayload:
+    match kind:
+        case RequirementKind.FRESH_EVIDENCE:
+            if raw["fact"] not in facts:
+                raise ValidationError(f"undeclared fact {raw['fact']!r}")
+            if type(raw["max_age_seconds"]) is not int:
+                raise ValidationError("fresh evidence age must be an integer")
+            return FreshEvidence(
+                raw["fact"],
+                raw["subject"],
+                raw["max_age_seconds"],
+                raw.get("source_profile"),
+            )
+        case RequirementKind.RESERVATION:
+            quantity = parse_expression(raw["quantity"], facts)
+            if quantity.kind != "integer":
+                raise ValidationError("reservation quantity must have type integer")
+            if (
+                quantity.op == "literal"
+                and isinstance(quantity.operand, int)
+                and quantity.operand <= 0
+            ):
+                raise ValidationError("reservation quantity must be positive")
+            return Reservation(raw["budget"], raw["unit"], quantity, raw["scope"])
+        case RequirementKind.APPROVAL:
+            return Approval(**raw)
+        case RequirementKind.TARGET_PRECONDITION:
+            predicate = boolean_expression(raw["predicate"], facts)
+            return TargetPrecondition(predicate, raw["scope"], raw["boundary"])
+
+
+def _requirements(raw: dict, facts: Mapping[str, str]) -> tuple[Requirement, ...]:
+    requirements = []
+    for item in raw.get("requirements", ()):
+        kind = RequirementKind(item["kind"])
+        try:
+            payload = (
+                _payload(kind, item["payload"], facts) if "payload" in item else None
+            )
+        except ValidationError as exc:
+            raise ValidationError(
+                f"rule {raw['id']!r}, requirement {item['id']!r}: {exc}"
+            ) from exc
+        requirements.append(
+            Requirement(item["id"], kind, item.get("description"), payload)
+        )
     _unique((item.id for item in requirements), "requirement ID")
-    return requirements
+    return tuple(requirements)
 
 
 def load_governance(document: dict) -> Governance:
     check_json(document)
-    validate_structure("nir", document)
+    version = document.get("version", "0.1") if isinstance(document, dict) else "0.1"
+    validate_structure("nir", document, version)
     facts = MappingProxyType(dict(document["facts"]))
     groups = ("mandates", "hard_policies", "tenets", "obligations")
     _unique((rule["id"] for group in groups for rule in document[group]), "rule ID")
@@ -185,7 +297,10 @@ def load_governance(document: dict) -> Governance:
 
     mandates = tuple(
         Mandate(
-            rule["id"], _selector(rule["selector"]), guard(rule), _requirements(rule)
+            rule["id"],
+            _selector(rule["selector"]),
+            guard(rule),
+            _requirements(rule, facts),
         )
         for rule in document["mandates"]
     )
@@ -194,7 +309,7 @@ def load_governance(document: dict) -> Governance:
             rule["id"],
             _selector(rule["selector"]),
             guard(rule),
-            _requirements(rule),
+            _requirements(rule, facts),
             HardModality(rule["modality"]),
             expression(rule["id"], "condition", rule["condition"]),
         )
@@ -220,4 +335,6 @@ def load_governance(document: dict) -> Governance:
         hard_policies,
         tenets,
         obligations,
+        version,
+        document.get("disclosure", {}).get("agent_plane", "full"),
     )

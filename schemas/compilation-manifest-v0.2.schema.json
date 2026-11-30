@@ -1,0 +1,284 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KedgeSpec compilation manifest v0.2",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "0.2"
+    },
+    "governance": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "revision",
+        "digest"
+      ],
+      "additionalProperties": false
+    },
+    "compiler_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "providers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "adapter": {
+            "enum": [
+              "cedar",
+              "harness"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "boundary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "bindings": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "adapter",
+          "version",
+          "boundary",
+          "bindings"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "enum": [
+              "source.nir.json",
+              "cedar.policies.cedar",
+              "cedar.schema.json",
+              "cedar.bindings.json",
+              "harness.bundle.json",
+              "harness.guidance.txt"
+            ]
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "status": {
+            "enum": [
+              "validated",
+              "analysis_only"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "digest",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "rule_mappings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string",
+            "minLength": 1
+          },
+          "artifact": {
+            "enum": [
+              "source.nir.json",
+              "cedar.policies.cedar",
+              "cedar.schema.json",
+              "cedar.bindings.json",
+              "harness.bundle.json",
+              "harness.guidance.txt"
+            ]
+          },
+          "target": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "rule",
+          "artifact",
+          "target"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "assignments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string",
+            "minLength": 1
+          },
+          "requirement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "capability": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "boundary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "input_bindings": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "assumptions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "status": {
+            "enum": [
+              "static_compatible",
+              "unsupported"
+            ]
+          },
+          "gap": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "rule",
+          "capability",
+          "provider",
+          "boundary",
+          "input_bindings",
+          "assumptions",
+          "limitations",
+          "status",
+          "gap"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "assurance": {
+      "type": "object",
+      "properties": {
+        "capability_claims": {
+          "type": "string",
+          "minLength": 1
+        },
+        "static_validation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "behavioral_conformance": {
+          "type": "string",
+          "minLength": 1
+        },
+        "deployment": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "capability_claims",
+        "static_validation",
+        "behavioral_conformance",
+        "deployment"
+      ],
+      "additionalProperties": false
+    },
+    "unsupported": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string",
+            "minLength": 1
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "rule",
+          "code",
+          "detail"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "deployment_status": {
+      "enum": [
+        "READY_FOR_STATELESS_PROFILE",
+        "ANALYSIS_ONLY"
+      ]
+    }
+  },
+  "required": [
+    "version",
+    "governance",
+    "compiler_version",
+    "providers",
+    "artifacts",
+    "rule_mappings",
+    "assignments",
+    "assurance",
+    "unsupported",
+    "deployment_status"
+  ],
+  "additionalProperties": false
+}

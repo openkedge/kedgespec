@@ -15,6 +15,10 @@ class Observation:
     id: str
     fact: str
     value: Any
+    at: datetime | None = None
+    subject: str | None = None
+    resource: str | None = None
+    source: str | None = None
 
 
 @dataclass(frozen=True)
@@ -60,6 +64,7 @@ class Case:
     proposal: Proposal | None = None
     alternative: Proposal | None = None
     trace: Trace | None = None
+    version: str = "0.1"
 
 
 def _time(raw: str) -> datetime:
@@ -86,7 +91,18 @@ def _snapshot(raw: dict) -> Snapshot:
     return Snapshot(
         raw["id"],
         _time(raw["at"]),
-        tuple(Observation(**item) for item in raw["observations"]),
+        tuple(
+            Observation(
+                item["id"],
+                item["fact"],
+                item["value"],
+                _time(item["at"]) if "at" in item else None,
+                item.get("subject"),
+                item.get("resource"),
+                item.get("source"),
+            )
+            for item in raw["observations"]
+        ),
     )
 
 
@@ -114,7 +130,8 @@ def _trace(raw: dict) -> Trace:
 
 def load_case(document: dict) -> Case:
     check_json(document)
-    validate_structure("case", document)
+    version = document.get("version", "0.1") if isinstance(document, dict) else "0.1"
+    validate_structure("case", document, version)
     proposal = alternative = None
     if "action" in document:
         snapshot = _snapshot(document["snapshot"])
@@ -133,4 +150,4 @@ def load_case(document: dict) -> Case:
         trace.id == item.snapshot.id for item in (proposal, alternative) if item
     ):
         raise ValidationError("trace and snapshots must have distinct IDs")
-    return Case(proposal, alternative, trace)
+    return Case(proposal, alternative, trace, version)

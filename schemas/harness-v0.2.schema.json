@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KedgeSpec harness bundle v0.2",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "0.2"
+    },
+    "governance": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "revision",
+        "digest"
+      ],
+      "additionalProperties": false
+    },
+    "provider": {
+      "type": "string",
+      "minLength": 1
+    },
+    "disclosure": {
+      "type": "object",
+      "properties": {
+        "agent_plane": {
+          "enum": [
+            "full",
+            "restricted"
+          ]
+        }
+      },
+      "required": [
+        "agent_plane"
+      ],
+      "additionalProperties": false
+    },
+    "rule_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "artifact_digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "nir": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "version",
+    "governance",
+    "provider",
+    "disclosure",
+    "rule_ids",
+    "artifact_digest",
+    "nir"
+  ],
+  "additionalProperties": false
+}
