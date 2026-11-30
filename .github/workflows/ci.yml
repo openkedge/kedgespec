@@ -26,3 +26,4 @@ jobs:
       - run: python examples/governed-execution/demo.py
       - run: python examples/external-protected-reservation/demo.py
       - run: python examples/multi-agent-governance/demo.py
+      - run: python examples/shared-normative-reasoning/demo.py

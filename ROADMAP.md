@@ -23,3 +23,7 @@ The v0.5 SQL profile compiles a portable action descriptor, NEC and bounded Kedg
 ## Milestone 6 — Aggregate governance
 
 The v0.6 profile coordinates concurrent occupancy, bounded delegated ceilings, protected capacity consumption, and durable post-effect duties in one workspace. [Aggregate semantics](spec/aggregate-governance.md)
+
+## Milestone 7 — Shared normative reasoning
+
+The v0.7 ledger brings interoperable judgment records, alternative typed support sets, scoped reuse, counterfactuals and durable explanations to the reference profiles. [Reasoning contract](spec/shared-reasoning.md)

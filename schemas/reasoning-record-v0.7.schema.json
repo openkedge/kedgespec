@@ -1,0 +1,421 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KedgeSpec normative reasoning record",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "version": {
+      "const": "0.7"
+    },
+    "claim": {
+      "enum": [
+        "observation",
+        "evidence_authenticated",
+        "evidence_rejected",
+        "assumption",
+        "fact_established",
+        "fact_contradicted",
+        "evidence_expired",
+        "evidence_superseded",
+        "alternative_considered",
+        "preference",
+        "preference_defeated",
+        "tenet_deviation",
+        "candidate_selected",
+        "alternative_not_considered",
+        "feasibility",
+        "authorization",
+        "requirement_outstanding",
+        "requirement_satisfied",
+        "reservation",
+        "operation_binding",
+      "authority_grant",
+        "authority_revoked",
+        "admission",
+        "effect_outcome",
+        "duty",
+        "governance_plan",
+        "approval",
+        "adoption",
+        "governance_verification",
+        "drift",
+        "supersession",
+        "revalidation"
+      ]
+    },
+    "verdict": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "issuer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "plane": {
+      "enum": [
+        "agent",
+        "reference",
+        "control",
+        "execution",
+        "target",
+        "lifecycle",
+        "external"
+      ]
+    },
+    "assurance": {
+      "enum": [
+        "AGENT_REPORTED",
+        "UNVERIFIED_ASSUMPTION",
+        "ATTRIBUTED_OBSERVATION",
+        "AUTHENTICATED_EVIDENCE",
+        "FORMAL_REFERENCE",
+        "NATIVE_PROVIDER",
+        "VERIFIED_DERIVATION",
+        "QUALIFIED_EFFECT_RECEIPT",
+        "OBSERVED_LOCAL_TRANSACTION",
+        "HISTORICAL_RECORD",
+        "UNRESOLVED",
+        "HYPOTHETICAL"
+      ]
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "valid_until": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tenant": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "subject": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "resource": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "action": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "operation": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "operation_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "parameters": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "principal": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "workload": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "authority": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "descriptor": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "governance": {
+      "type": "object",
+      "properties": {
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "unit",
+        "revision",
+        "digest"
+      ],
+      "additionalProperties": false
+    },
+    "disclosure": {
+      "enum": [
+        "SHARED",
+        "RESTRICTED",
+        "PRIVATE"
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 1200
+    },
+    "reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "maxItems": 128,
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "maxItems": 128,
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "maxItems": 128,
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "coverage": {
+      "enum": [
+        "COMPLETE",
+        "PARTIAL"
+      ]
+    },
+    "support_sets": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "enum": [
+                "judgment",
+                "tenet",
+                "mandate",
+                "hard_policy",
+                "evidence",
+                "reservation",
+                "authority_epoch",
+                "resource_version",
+                "effect_receipt",
+                "obligation",
+                "policy",
+                "approval"
+              ]
+            },
+            "key": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "pin": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "expires_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "key",
+            "pin",
+            "expires_at"
+          ],
+          "additionalProperties": false
+        },
+        "maxItems": 32,
+        "minItems": 1,
+        "uniqueItems": true
+      },
+      "maxItems": 16,
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "source": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "domain": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "required": [
+            "domain",
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "contract": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "reservation": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "provider": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 512
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "claim",
+    "verdict",
+    "issuer",
+    "plane",
+    "assurance",
+    "at",
+    "valid_until",
+    "tenant",
+    "subject",
+    "owner",
+    "governance",
+    "disclosure",
+    "summary",
+    "reason",
+    "rules",
+    "evidence",
+    "requirements",
+    "coverage",
+    "support_sets",
+    "source",
+    "contract",
+    "reservation",
+    "provider"
+  ],
+  "additionalProperties": false
+}

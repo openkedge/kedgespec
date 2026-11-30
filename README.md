@@ -127,6 +127,16 @@ python examples/multi-agent-governance/demo.py --out build/multi-agent
 
 [Aggregate semantics](spec/aggregate-governance.md) · [M6 verification](docs/milestones/06-aggregate-governance.md)
 
+## Shared reasoning
+
+The reasoning ledger correlates reference, provider and execution records. It tracks the conditions under which past judgments remain usable, preserves historical effects and provides scoped explanations.
+
+```sh
+python examples/shared-normative-reasoning/demo.py --out build/shared-reasoning
+```
+
+[Reasoning contract](spec/shared-reasoning.md) · [M7 verification](docs/milestones/07-shared-reasoning.md)
+
 ## Repository guide
 
 | Path | Contents |
