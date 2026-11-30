@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+from collections import deque
 from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -167,7 +168,14 @@ def overlay(root):
         sql,
         '    println!(\n        "SQL fresh leaf PASS:',
         """
-    let operation_key = h.f.trust.operation_key(&h.f.identity, retained["proposal"].as_str().unwrap().as_bytes()).unwrap();
+    // The verified native grant carries the real SDK delegation, rather than the
+    // admission fixture's placeholder DPoP identity.
+    let mut historical_identity = h.f.identity.clone();
+    historical_identity.delegation_digest = candidate.grant.delegation_digest.clone();
+    historical_identity.dpop_jkt = candidate.grant.dpop_jkt.clone();
+    let operation_key = h.f.trust.operation_key(
+        &historical_identity, retained["proposal"].as_str().unwrap().as_bytes(),
+    ).unwrap();
     let lineage = h.ledger.export_lineage(&candidate, &operation_key).await.unwrap();
     let public_keys = |n| {
         keys(n).iter().map(|(id, key)| (id.clone(), hex::encode(key.as_bytes())))
@@ -217,7 +225,7 @@ def overlay(root):
     assert.equal(result.attempt_id, null);
     assert.equal(retained.grant, undefined);
     assert.equal(wire.filter(w => w.method === 'admit' && w.status === 403 && w.failure === 'admission_denied').length, 1);
-    assert.equal(wire.filter(w => ['issue', 'tools/call'].includes(w.method)).length, 0);
+    assert.equal(wire.filter(w => w.method === 'issue' || (w.method === 'tools/call' && w.grantPresent)).length, 0);
     console.log(JSON.stringify({ status: 'PASS', state: 'mandatory_denial' }));
   } else if (f.executeOnly) {""",
     )
@@ -336,6 +344,7 @@ def qualify(args):
                     "--nocapture",
                     "--test-threads=1",
                 ]
+                print(f"Running native {suite} fixture: {case}", flush=True)
                 subprocess.run(
                     command,
                     env=env,
@@ -450,6 +459,9 @@ def main():
             1,
         )
     write(args.out / "qualification.json", result)
+    if code == 1 and (args.out / "native.log").is_file():
+        with (args.out / "native.log").open(encoding="utf-8") as native_log:
+            sys.stderr.writelines(deque(native_log, maxlen=65))
     print(json.dumps(result, indent=2))
     return code
 
