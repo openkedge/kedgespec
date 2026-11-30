@@ -25,3 +25,4 @@ jobs:
       - run: python examples/governance-lifecycle/demo.py
       - run: python examples/governed-execution/demo.py
       - run: python examples/external-protected-reservation/demo.py
+      - run: python examples/multi-agent-governance/demo.py

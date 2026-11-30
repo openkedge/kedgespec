@@ -8,7 +8,7 @@ from uuid import uuid4
 from ..compiler.pipeline import Compilation, read_compilation
 from ..serialization import ValidationError, digest, read_document
 from .approval import ApprovalVerifier, LocalApproval, verify_approval
-from .plan import compatibility, desired, verify_plan
+from .plan import budget_impacts, compatibility, desired, verify_plan
 from .providers import (
     PreparedProvider,
     inspect,
@@ -315,6 +315,8 @@ def apply(
             plan["activation"]["status"] != "READY"
             or plan["unsupported"]
             or compatibility(workspace, compiled)
+            or budget_impacts(workspace, compiled)
+            != plan["changes"]["changes"].get("budget_impacts", [])
         ):
             return _reject(
                 store,

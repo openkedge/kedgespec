@@ -204,6 +204,8 @@ class JudgmentProfile:
 def reference_profile(
     version: str, *, plane: Literal["reference", "agent"] = "reference"
 ) -> JudgmentProfile:
+    if version == "0.6":
+        version = "0.2"
     return JudgmentProfile(
         version,
         plane,

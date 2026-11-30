@@ -7,16 +7,18 @@ from datetime import datetime
 from typing import Protocol
 
 from ..adapters.cedar import CedarAdapter
-from ..case import Observation, Proposal, Snapshot
+from ..case import Case, Observation, Proposal, Snapshot
 from ..compiler.analysis import MandatoryRule
 from ..compiler.pipeline import Compilation
-from ..judgments import Verdict
+from ..evaluation import evaluate
+from ..judgments import JudgmentType, Verdict
 from ..lifecycle.providers import load_generation, read_pointer, verify_execution
 from ..lifecycle.state import StateStore
 from ..lifecycle.workspace import Workspace
-from ..nir import FreshEvidence, TargetPrecondition
+from ..nir import AGGREGATE_VERSION, FreshEvidence, Reservation, TargetPrecondition
 from ..reasoning.execution import dependency, execution_record
 from ..serialization import ValidationError, canonical_json, validate_structure
+from . import aggregate, duties
 from .contracts import FACT, VERSION, identity
 from .evidence import (
     Clock,
@@ -96,6 +98,7 @@ class LocalRestart:
         self.clock = clock or SystemClock()
         self.target = TargetStore(workspace.path("state_dir") / "restart.sqlite")
         self.state = StateStore(workspace)
+        self.monitor = duties.Monitor(self.target, self.clock)
 
     def _active(self) -> ActivePolicy:
         state = self.state.read()
@@ -152,6 +155,129 @@ class LocalRestart:
                 "principal/workload credential could not be verified",
             )
         return actor
+
+    def reserve(self, operation: Operation, binding: str, credential: bytes) -> dict:
+        """Coordinate capacity for an operation already bound to active authority."""
+        operation = load_operation(operation.document)
+        with self.state.locked(), self.target.transaction() as db:
+            active = self._active()
+            actor = self._authority(db, operation, credential)
+            bound = self._lookup(db, operation, binding)
+            original = json.loads(bound["data"])
+            now = self.clock.now()
+            try:
+                if active.compiled.spec.version != AGGREGATE_VERSION:
+                    raise aggregate.CapacityError(
+                        "UNSUPPORTED_AGGREGATE_PROFILE",
+                        "active policy has no aggregate profile",
+                    )
+                if (
+                    not actor["enabled"]
+                    or actor["epoch"] != original["authority_epoch"]
+                ):
+                    raise aggregate.CapacityError(
+                        "AUTHORITY_REVOKED",
+                        "the reserving actor's authority has changed",
+                    )
+                if (
+                    active.epoch != original["policy_epoch"]
+                    or active.contract["governance"]["enforcement_digest"]
+                    != original["enforcement_digest"]
+                ):
+                    raise aggregate.CapacityError(
+                        "STALE_EXECUTION_CONTRACT",
+                        "the reservation requires current governance",
+                    )
+                resource = operation.document["resource"]
+                target = db.execute(
+                    "SELECT * FROM resource WHERE id=?", (resource["id"],)
+                ).fetchone()
+                if target is None or (target["incarnation"], target["version"]) != (
+                    resource["incarnation"],
+                    resource["state_version"],
+                ):
+                    raise aggregate.CapacityError(
+                        "TARGET_VERSION_CHANGED", "the requested target state is stale"
+                    )
+                snapshot = Snapshot(
+                    "reservation-preflight",
+                    now,
+                    (
+                        Observation(
+                            "current-target",
+                            FACT,
+                            _health(target),
+                            now,
+                            resource=resource["id"],
+                            source="local_sqlite_target",
+                        ),
+                    ),
+                )
+                authorization = next(
+                    row
+                    for row in evaluate(
+                        active.compiled.spec,
+                        Case(Proposal(operation.action, snapshot), version="0.2"),
+                    )
+                    if row.type is JudgmentType.AUTHORIZATION
+                )
+                if authorization.verdict is not Verdict.AUTHORIZED:
+                    raise aggregate.CapacityError(
+                        "RESERVATION_INELIGIBLE",
+                        "the current mandate and hard constraints do not admit a hold",
+                    )
+                amounts = aggregate.requests(
+                    active.compiled.spec, operation, _health(target)
+                )
+                return aggregate.reserve(
+                    db,
+                    active.compiled.spec,
+                    operation,
+                    bound,
+                    policy_epoch=active.epoch,
+                    authority_epoch=actor["epoch"],
+                    amounts=amounts,
+                    now=now,
+                )
+            except aggregate.CapacityError as exc:
+                event = aggregate.judgment(
+                    db,
+                    "RESERVATION_REFUSED",
+                    now,
+                    operation=operation.digest,
+                    code=exc.code,
+                    message=str(exc),
+                    governance=active.compiled.manifest["governance"],
+                )
+                return {"status": "REFUSED", "code": exc.code, "judgment": event}
+
+    def budget_status(self, operation: Operation, credential: bytes) -> dict:
+        operation = load_operation(operation.document)
+        with self.state.locked(), self.target.transaction() as db:
+            active = self._active()
+            principal = self._authority(db, operation, credential)
+            now = self.clock.now()
+            aggregate.expire_unused(db, now)
+            return {
+                "assurance": "AUTHORITATIVE_ACCOUNTING_AT_READ",
+                "as_of": timestamp(now),
+                "budgets": [
+                    aggregate.usage(db, budget, operation.action["principal"])
+                    for budget in active.compiled.spec.budgets.values()
+                    if principal["enabled"]
+                    and budget.scope == operation.action["scope"]
+                    and operation.action["principal"] in budget.ceilings
+                ],
+            }
+
+    def aggregate_records(self) -> list[dict]:
+        with self.target.transaction() as db:
+            return [
+                json.loads(row["record"])
+                for row in db.execute(
+                    "SELECT record FROM aggregate_journal ORDER BY sequence"
+                )
+            ]
 
     def prepare(
         self,
@@ -319,6 +445,7 @@ class LocalRestart:
             compiled.projection,
             ready=True,
             decision_only=True,
+            durable_duties=compiled.spec.version == AGGREGATE_VERSION,
         ).authorize(Proposal(operation.action, snapshot))
         ids = tuple(item.id for item in evidence)
         records.append(
@@ -368,7 +495,10 @@ class LocalRestart:
                             "TARGET_PREDICATE_UNSATISFIED",
                             f"declared target predicate {requirement.id!r} failed",
                         )
-                else:
+                elif not (
+                    isinstance(payload, Reservation)
+                    and compiled.spec.version == AGGREGATE_VERSION
+                ):
                     raise AdmissionError(
                         "UNSUPPORTED_REQUIREMENT",
                         "an applicable execution requirement is unresolved",
@@ -507,6 +637,20 @@ class LocalRestart:
                             "TARGET_HEALTH_PRECONDITION",
                             "the target is not currently unhealthy with matching evidence",
                         )
+                    spec = active.compiled.spec
+                    coordinated = spec.version == AGGREGATE_VERSION
+                    if coordinated:
+                        amounts = aggregate.requests(spec, operation, _health(target))
+                        aggregate.validate(
+                            db,
+                            spec,
+                            operation,
+                            row,
+                            active.epoch,
+                            authority["epoch"],
+                            amounts,
+                            now,
+                        )
                     freshness, applied_rules = self._mandates(
                         active, operation, observed, now, recording
                     )
@@ -576,7 +720,7 @@ class LocalRestart:
                             "effect_boundary": "sqlite_restart_commit",
                         },
                     )
-                except (AdmissionError, EvidenceError) as exc:
+                except (AdmissionError, EvidenceError, aggregate.CapacityError) as exc:
                     event = (
                         "EVIDENCE_REJECTED"
                         if isinstance(exc, EvidenceError)
@@ -618,6 +762,10 @@ class LocalRestart:
                     _append(db, operation, *recording)
                     return _result("REJECTED", recording, code=exc.code)
 
+                if coordinated:
+                    aggregate.advance(
+                        db, operation, "RESERVED", "EFFECT_PENDING", admission_time
+                    )
                 updated = db.execute(
                     """UPDATE resource SET version=version+1, unhealthy=0,
                                        restart_count=restart_count+1,last_mode=?
@@ -669,6 +817,26 @@ class LocalRestart:
                     **receipt_body,
                 }
                 validate_structure("effect-receipt", receipt, VERSION)
+                if coordinated:
+                    aggregate.validate(
+                        db,
+                        spec,
+                        operation,
+                        row,
+                        active.epoch,
+                        authority["epoch"],
+                        amounts,
+                        ready_to_commit,
+                    )
+                    aggregate.advance(
+                        db,
+                        operation,
+                        "EFFECT_PENDING",
+                        "COMMITTED",
+                        ready_to_commit,
+                        receipt["id"],
+                    )
+                    duties.create(db, spec, operation, receipt, ready_to_commit)
                 committed = execution_record(
                     contract,
                     operation,
@@ -701,7 +869,7 @@ class LocalRestart:
             )
         except AdmissionError as exc:
             return self._record_unbound_rejection(operation, exc)
-        except (OSError, sqlite3.Error, EvidenceError) as exc:
+        except (OSError, sqlite3.Error, EvidenceError, aggregate.CapacityError) as exc:
             if contract is None:
                 return _result("OUTCOME_UNKNOWN", [], code="TARGET_UNAVAILABLE")
             return self._record_failed_io(operation, contract, commit_started, exc)
@@ -756,6 +924,9 @@ class LocalRestart:
         try:
             with self.target.transaction() as db:
                 if uncertain:
+                    aggregate.advance(
+                        db, operation, "RESERVED", "OUTCOME_UNKNOWN", self.clock.now()
+                    )
                     db.execute(
                         "UPDATE operation SET uncertain=1 WHERE id=? AND receipt IS NULL",
                         (operation.id,),
@@ -813,6 +984,11 @@ class LocalRestart:
                 },
             )
             db.execute("UPDATE operation SET uncertain=0 WHERE id=?", (operation.id,))
+            if receipt is None:
+                for prior in ("RESERVED", "OUTCOME_UNKNOWN"):
+                    aggregate.advance(
+                        db, operation, prior, "RELEASED", self.clock.now()
+                    )
             _append(db, operation, item)
             return _result("RECONCILED", [item], receipt=receipt)
 

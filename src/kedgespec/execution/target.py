@@ -33,6 +33,10 @@ class TargetStore:
                     sequence INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, operation_id TEXT NOT NULL, record TEXT NOT NULL
                 );
             """)
+            from .aggregate import SCHEMA as aggregate_schema
+            from .duties import SCHEMA as duty_schema
+
+            db.executescript(aggregate_schema + duty_schema)
 
     @contextmanager
     def transaction(self) -> Iterator[sqlite3.Connection]:

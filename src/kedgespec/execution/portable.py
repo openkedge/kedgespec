@@ -46,6 +46,12 @@ def extend(compiled: Compilation, config: dict, unit: str) -> Compilation:
     def gap(rule: str, code: str, detail: str) -> None:
         unsupported.append({"rule": rule, "code": code, "detail": detail})
 
+    if spec.budgets:
+        gap(
+            "$provider",
+            "UNSUPPORTED_AGGREGATE_PROFILE",
+            "The SQL leaf sets a single row value without shared accounting.",
+        )
     if spec.version != "0.2":
         gap(
             "$execution",

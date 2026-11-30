@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from types import MappingProxyType
 from typing import TypedDict
@@ -164,6 +164,35 @@ class Tenet:
     deviation_justification: str | None
 
 
+MAX_QUANTITY = 2**53 - 1
+AGGREGATE_VERSION = "0.6"
+
+
+@dataclass(frozen=True)
+class Budget:
+    id: str
+    scope: str
+    unit: str
+    limit: int
+    accounting: str
+    ttl_seconds: int
+    release: str
+    ceilings: Mapping[str, int]
+
+    def to_dict(self) -> dict:
+        return {**vars(self), "ceilings": dict(self.ceilings)}
+
+    @property
+    def digest(self) -> str:
+        return digest(self.to_dict())
+
+
+@dataclass(frozen=True)
+class DurableDuty:
+    evidence: str
+    escalation_target: str
+
+
 @dataclass(frozen=True)
 class Obligation:
     id: str
@@ -172,6 +201,7 @@ class Obligation:
     deadline_seconds: int
     responsible_principal: str | None
     violation_disposition: str
+    durable: DurableDuty | None = None
 
 
 @dataclass(frozen=True)
@@ -185,6 +215,7 @@ class Governance:
     obligations: tuple[Obligation, ...]
     version: str = "0.1"
     agent_disclosure: str = "full"
+    budgets: Mapping[str, Budget] = field(default_factory=lambda: MappingProxyType({}))
 
 
 def _unique(ids: Iterable[str], label: str) -> None:
@@ -316,6 +347,25 @@ def load_governance(document: dict) -> Governance:
         for rule in document["hard_policies"]
     )
     tenets = tuple(tenet(rule) for rule in document["tenets"])
+    budget_rows = document.get("budgets", [])
+    _unique((row["id"] for row in budget_rows), "budget ID")
+    budgets = {}
+    for row in budget_rows:
+        amounts = [row["limit"], row["ttl_seconds"], *row["ceilings"].values()]
+        if any(type(value) is not int for value in amounts):
+            raise ValidationError(
+                "budget limits, ceilings and leases require exact JSON integers"
+            )
+        if "*" in row["ceilings"] or any(
+            cap > row["limit"] for cap in row["ceilings"].values()
+        ):
+            raise ValidationError(
+                "delegated ceilings require named principals within the parent limit"
+            )
+        budgets[row["id"]] = Budget(
+            **{**row, "ceilings": MappingProxyType(dict(row["ceilings"]))}
+        )
+
     obligations = tuple(
         Obligation(
             rule["id"],
@@ -324,6 +374,7 @@ def load_governance(document: dict) -> Governance:
             int(rule["deadline_seconds"]),
             rule["responsible"].get("principal"),
             rule["violation_disposition"],
+            DurableDuty(**rule["durable"]) if "durable" in rule else None,
         )
         for rule in document["obligations"]
     )
@@ -337,4 +388,5 @@ def load_governance(document: dict) -> Governance:
         obligations,
         version,
         document.get("disclosure", {}).get("agent_plane", "full"),
+        MappingProxyType(budgets),
     )

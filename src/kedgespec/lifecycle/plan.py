@@ -5,6 +5,7 @@ from pathlib import Path
 from ..adapters.harness import BUNDLE
 from ..compiler.pipeline import SOURCE, Compilation, compile_governance
 from ..compiler.planning import transition
+from ..execution.aggregate import plan_impacts
 from ..serialization import ValidationError, digest, read_document, validate_structure
 from .drift import findings
 from .providers import inspect
@@ -46,10 +47,23 @@ def desired(workspace: Workspace) -> tuple[dict, dict, Compilation]:
     )
 
 
+def budget_impacts(workspace: Workspace, compiled: Compilation) -> list[dict]:
+    return plan_impacts(workspace.path("state_dir") / "restart.sqlite", compiled.spec)
+
+
 def compatibility(workspace: Workspace, compiled: Compilation) -> list[dict]:
     gaps = list(compiled.manifest["unsupported"])
     if not compiled.ready:
         return gaps
+    for impact in budget_impacts(workspace, compiled):
+        if impact["blocked"]:
+            gaps.append(
+                {
+                    "rule": impact["budget"],
+                    "code": "OVERCOMMITTED_BUDGET_UPDATE",
+                    "detail": "The desired budget or delegated ceilings cannot cover retained liabilities.",
+                }
+            )
     import json
 
     selected = {
@@ -126,6 +140,7 @@ def create(
                 "hard_policies": [],
                 "tenets": [],
                 "obligations": [],
+                **({"budgets": []} if "budgets" in source else {}),
             }
         if prior:
             comparison = transition(prior, source, config, witnesses=witnesses)
@@ -142,6 +157,9 @@ def create(
                 "coverage": {},
             }
         changes = comparison["changes"]
+        impacts = budget_impacts(workspace, compiled)
+        if impacts or compiled.spec.budgets:
+            changes["budget_impacts"] = impacts
         prior_manifest = old["manifest"] if old else {}
         changes["artifacts"] = _diff(
             {

@@ -178,6 +178,15 @@ def plan_coverage(
             )
         )
 
+    for budget in spec.budgets.values():
+        gaps.append(
+            Gap(
+                budget.id,
+                "COORDINATOR_REQUIRED",
+                "A stateless provider cannot enforce a shared budget.",
+            )
+        )
+
     mandatory: tuple[MandatoryRule, ...] = (*spec.mandates, *spec.hard_policies)
     analyses = tuple(analyze_rule(rule) for rule in mandatory)
     for item in analyses:

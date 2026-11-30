@@ -18,7 +18,7 @@ def _changes(before: dict, after: dict) -> dict:
 
 
 def _rules(document: dict, group: str) -> dict:
-    return {rule["id"]: rule for rule in document[group]}
+    return {rule["id"]: rule for rule in document.get(group, [])}
 
 
 def _requirements(document: dict) -> dict:
@@ -48,6 +48,10 @@ def transition(
         group: _changes(_rules(before, group), _rules(after, group))
         for group in RULE_GROUPS
     }
+    if "budgets" in before or "budgets" in after:
+        changes["budgets"] = _changes(
+            _rules(before, "budgets"), _rules(after, "budgets")
+        )
     changes["execution_requirements"] = {
         name: [
             {"rule": rule, "requirement": requirement} for rule, requirement in entries

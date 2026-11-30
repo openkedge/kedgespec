@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from copy import deepcopy
 from dataclasses import replace
 from typing import TYPE_CHECKING
@@ -9,8 +10,13 @@ from typing import TYPE_CHECKING
 from ..adapters import cedar
 from ..compiler.analysis import MandatoryRule, analyze_rule, walk
 from ..nir import (
+    AGGREGATE_VERSION,
+    MAX_QUANTITY,
     FreshEvidence,
+    HardModality,
+    HardPolicy,
     RequirementKind,
+    Reservation,
     TargetPrecondition,
     requirement_payload_data,
 )
@@ -71,6 +77,23 @@ def extend(compiled: Compilation, configuration: dict, unit: str) -> Compilation
         unsupported.append({"rule": rule, "code": code, "detail": detail})
 
     local = configuration["provider"] == "local_sqlite"
+    aggregate = spec.version == AGGREGATE_VERSION and local
+    if aggregate:
+        for budget in spec.budgets.values():
+            if budget.accounting != "concurrent_occupancy":
+                gap(
+                    budget.id,
+                    "UNSUPPORTED_ACCOUNTING_MODEL",
+                    f"{budget.accounting} needs its own qualified accounting profile.",
+                )
+        for duty in spec.obligations:
+            if duty.trigger.actions != {profile.action} or duty.durable is None:
+                gap(
+                    duty.id,
+                    "UNSUPPORTED_DURABLE_DUTY",
+                    "This provider tracks duties triggered by committed restarts.",
+                )
+
     if not local:
         gap(
             "$provider",
@@ -107,6 +130,7 @@ def extend(compiled: Compilation, configuration: dict, unit: str) -> Compilation
                 "The effect profile handles only restart_instance@1 mandates.",
             )
         has_fresh = False
+        has_reservation = False
         for requirement in item.requirements:
             payload = requirement.payload
             data = requirement_payload_data(payload) if payload is not None else None
@@ -139,6 +163,24 @@ def extend(compiled: Compilation, configuration: dict, unit: str) -> Compilation
                     and names <= {profile.fact}
                     and restart_matches
                 )
+            elif isinstance(payload, Reservation) and aggregate:
+                bound_budget = spec.budgets.get(payload.budget)
+                supported = (
+                    bound_budget is not None
+                    and bound_budget.accounting == "concurrent_occupancy"
+                    and payload.unit == bound_budget.unit
+                    and payload.scope == "action_resource"
+                    and item.selector.scopes == {bound_budget.scope}
+                    and restart_matches
+                    and payload.quantity.op == "literal"
+                    and type(payload.quantity.operand) is int
+                    and 0 < payload.quantity.operand <= MAX_QUANTITY
+                    and (
+                        not isinstance(item, HardPolicy)
+                        or item.modality is HardModality.MUST
+                    )
+                )
+                has_reservation = has_reservation or supported
             if supported and local:
                 covered.add((item.id, requirement.id))
             else:
@@ -153,9 +195,18 @@ def extend(compiled: Compilation, configuration: dict, unit: str) -> Compilation
                 "FRESHNESS_COVERAGE_REQUIRED",
                 "Each restart mandate needs an exact trusted health requirement.",
             )
+        if aggregate and item in spec.mandates and not has_reservation:
+            gap(
+                item.id,
+                "RESERVATION_COVERAGE_REQUIRED",
+                "Every aggregate restart mandate requires a scoped coordinated reservation.",
+            )
     # v0.2 marks all execution requirements as unsupported. Preserve unrelated mandatory errors.
     for entry in manifest["unsupported"]:
-        if entry["code"] == "UNSUPPORTED_REQUIREMENT":
+        if entry["code"] == "UNSUPPORTED_REQUIREMENT" or (
+            aggregate
+            and entry["code"] in {"UNSUPPORTED_OBLIGATION", "COORDINATOR_REQUIRED"}
+        ):
             continue
         unsupported.append(entry)
     for item in manifest["assignments"]:
@@ -171,6 +222,23 @@ def extend(compiled: Compilation, configuration: dict, unit: str) -> Compilation
                 gap=None,
             )
 
+    if aggregate:
+        duty_ids = {duty.id for duty in spec.obligations}
+        for item in manifest["assignments"]:
+            if (
+                item["rule"] in duty_ids
+                and item["boundary"] == "committed_effect_trace"
+            ):
+                item.update(
+                    provider=configuration["id"],
+                    boundary="sqlite_restart_commit",
+                    status="static_compatible",
+                    gap=None,
+                    assumptions=[
+                        "The authoritative clock and enrolled recovery verifier are available."
+                    ],
+                    limitations=["Escalation delivery requires an external consumer."],
+                )
     requirements.sort(key=lambda item: (item["rule"], item["id"]))
     mandatory_artifacts = {
         name: bytes_digest(artifacts[name])
@@ -186,6 +254,23 @@ def extend(compiled: Compilation, configuration: dict, unit: str) -> Compilation
             "cedar_artifacts": mandatory_artifacts,
             "requirements": requirements,
             "obligations": sorted(item.id for item in spec.obligations),
+            **(
+                {
+                    "aggregate": [
+                        budget.to_dict()
+                        for budget in sorted(spec.budgets.values(), key=lambda b: b.id)
+                    ],
+                    "durable_definitions": [
+                        rule
+                        for rule in sorted(
+                            json.loads(artifacts["source.nir.json"])["obligations"],
+                            key=lambda rule: rule["id"],
+                        )
+                    ],
+                }
+                if aggregate
+                else {}
+            ),
         },
     )
     body = {
@@ -241,6 +326,17 @@ def extend(compiled: Compilation, configuration: dict, unit: str) -> Compilation
         "recovery": "query_original_operation",
         "effect_receipts": local,
     }
+    if aggregate:
+        capabilities["requirements"].append("reservation")
+        capabilities["aggregate"] = {
+            "accounting": "concurrent_occupancy",
+            "quantity": "positive_safe_integer",
+            "scope": "one_workspace_database",
+            "authority": "operation_actor_and_policy_epochs",
+            "coupling": "reservation_commit_target_receipt_and_duty_same_transaction",
+            "release": "verified_target_recovery_or_proven_unused",
+            "recovery": "reconcile_original_sqlite_operation",
+        }
     if local and not unsupported and compiled.projection is None:
         gap(
             "$cedar",

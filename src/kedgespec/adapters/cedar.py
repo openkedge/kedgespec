@@ -250,6 +250,7 @@ class CedarAdapter:
         *,
         ready: bool,
         decision_only: bool = False,
+        durable_duties: bool = False,
     ):
         self._spec = spec
         self._profile = JudgmentProfile(
@@ -264,6 +265,7 @@ class CedarAdapter:
         self._projection = projection
         self._ready = ready
         self._decision_only = decision_only
+        self._durable_duties = durable_duties
         self._policies, self._schema = validate_projection(projection)
 
     @classmethod
@@ -399,7 +401,7 @@ class CedarAdapter:
         if (
             not self._ready
             or (requirements and not self._decision_only)
-            or spec.obligations
+            or (spec.obligations and not self._durable_duties)
         ):
             grounds.diagnostics.append(
                 Diagnostic(

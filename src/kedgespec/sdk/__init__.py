@@ -90,6 +90,22 @@ class Harness:
         result["preflight"] = self.preflight(context.action, context.snapshot).to_dict()
         return result
 
+    def budgets(self, context: Proposal, *, observed: dict | None = None) -> list[dict]:
+        """Expose declared budget limits and explicitly cache any prior provider observation."""
+        observed = observed or {}
+        cached = {row["budget"]: row for row in observed.get("budgets", [])}
+        return [
+            {
+                **budget.to_dict(),
+                "observed_as_of": observed.get("as_of"),
+                "availability": cached.get(budget.id),
+                "assurance": "NON_AUTHORITATIVE_SNAPSHOT",
+            }
+            for budget in self._spec.budgets.values()
+            if budget.scope == context.action["scope"]
+            and context.action["principal"] in budget.ceilings
+        ]
+
     def assess(self, action: Action, snapshot: Snapshot) -> tuple[Judgment, ...]:
         return evaluate(
             self._spec,

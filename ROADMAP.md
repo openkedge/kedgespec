@@ -20,6 +20,6 @@ The v0.4 compiler derives an NEC and checks exact effect-provider capabilities. 
 
 The v0.5 SQL profile compiles a portable action descriptor, NEC and bounded KedgeFlow binding. The disposable qualification runner exercises the native protected lifecycle with a generated policy and captures observed outcomes independently of static compilation. The local restart profile retains its v0.4 artifacts. [Portable execution](spec/portable-execution.md)
 
-## Proposed next milestone — Shared budget accounting
+## Milestone 6 — Aggregate governance
 
-Prove coordinated additive accounting and reconciliation over a declared authority domain. [Budget contract proposal](docs/decisions/0008-shared-additive-budgets.md)
+The v0.6 profile coordinates concurrent occupancy, bounded delegated ceilings, protected capacity consumption, and durable post-effect duties in one workspace. [Aggregate semantics](spec/aggregate-governance.md)

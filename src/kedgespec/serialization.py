@@ -113,7 +113,7 @@ def _is_date_time(value: Any) -> bool:
 
 @lru_cache
 def validator(schema: str, version: str = "0.1") -> Draft202012Validator:
-    if version not in ("0.1", "0.2", "0.3", "0.4", "0.5"):
+    if version not in ("0.1", "0.2", "0.3", "0.4", "0.5", "0.6"):
         raise ValidationError(f"unsupported {schema} version {version!r}")
     resource = files("kedgespec.schemas").joinpath(f"{schema}-v{version}.schema.json")
     if not resource.is_file():
@@ -123,7 +123,7 @@ def validator(schema: str, version: str = "0.1") -> Draft202012Validator:
 
 
 def validate_structure(schema: str, value: Any, version: str = "0.1") -> None:
-    if not isinstance(version, str) or version not in ("0.1", "0.2", "0.3", "0.4", "0.5"):
+    if not isinstance(version, str) or version not in ("0.1", "0.2", "0.3", "0.4", "0.5", "0.6"):
         raise ValidationError(f"unsupported {schema} version {version!r}")
     error = next(validator(schema, version).iter_errors(value), None)
     if error is not None:
