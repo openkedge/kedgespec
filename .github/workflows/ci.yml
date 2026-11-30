@@ -23,3 +23,4 @@ jobs:
       - run: python examples/autonomous-sre/demo.py
       - run: python examples/cross-plane-sre/demo.py
       - run: python examples/governance-lifecycle/demo.py
+      - run: python examples/governed-execution/demo.py

@@ -24,6 +24,7 @@ from .lifecycle.runtime import authorize, observe
 from .lifecycle.state import StateStore
 from .lifecycle.workspace import Workspace, initialize, write_json
 from .nir import load_governance
+from .reasoning.execution import verify_record as verify_execution_record
 from .serialization import (
     ValidationError,
     canonical_json,
@@ -117,7 +118,8 @@ def _explain(document: dict, identifier: str | None) -> None:
 
 def _explain_any(value: dict, identifier: str | None) -> None:
     if not isinstance(value, dict) or (
-        "records" not in value and value.get("kind") != "lifecycle_record"
+        "records" not in value
+        and value.get("kind") not in {"lifecycle_record", "execution_judgment"}
     ):
         _explain(value, identifier)
         return
@@ -128,7 +130,10 @@ def _explain_any(value: dict, identifier: str | None) -> None:
     if not isinstance(records, list):
         raise ValidationError("lifecycle records must be an array")
     for item in records:
-        verify_record(item)
+        if isinstance(item, dict) and item.get("kind") == "execution_judgment":
+            verify_execution_record(item)
+        else:
+            verify_record(item)
     selected = [
         item for item in records if identifier is None or item["id"] == identifier
     ]
@@ -140,6 +145,9 @@ def _explain_any(value: dict, identifier: str | None) -> None:
     if identifier is None and judgments:
         _explain({"judgments": judgments}, None)
     for item in selected:
+        if item["kind"] == "execution_judgment":
+            _explain_execution(item)
+            continue
         print(f"{item['event']} [{item['assurance']}]")
         print(f"  Record {item['id']} at {item['at']}")
         print(f"  Workspace {item['workspace']} generation {item['generation']}")
@@ -162,6 +170,25 @@ def _explain_any(value: dict, identifier: str | None) -> None:
         print(f"  Issuer {item['issuer']}")
 
 
+def _explain_execution(item: dict) -> None:
+    print(f"{item['event']} [{item['assurance']}]")
+    print(f"  Judgment {item['id']} at {item['at']}")
+    print(f"  Operation {item['operation']['id']} ({item['operation']['digest']})")
+    print(f"  Contract {item['contract']}")
+    print(
+        f"  Governance {item['governance']['revision']} ({item['governance']['source_digest']})"
+    )
+    for key, label in (
+        ("rules", "Rule"),
+        ("evidence", "Evidence"),
+        ("dependencies", "Depends on"),
+    ):
+        for ref in item[key]:
+            print(f"  {label} {ref}")
+    print(f"  Grounds {canonical_json(item['explanation'])}")
+    print(f"  Issuer {item['issuer']} ({item['plane']} plane)")
+
+
 def _json(value: dict) -> None:
     print(json.dumps(value, indent=2, sort_keys=True))
 
@@ -172,6 +199,11 @@ def _lifecycle_args(commands) -> None:
     init.add_argument("--unit", default="sre")
     init.add_argument("--environment", default="local")
     init.add_argument("--owner", default="local-operator")
+    init.add_argument(
+        "--execution",
+        action="store_true",
+        help="configure the local restart effect profile",
+    )
     for name, help_text in (
         ("approve", "record local approval for one exact saved plan"),
         ("apply", "apply a verified and approved local deployment plan"),
@@ -217,6 +249,7 @@ def _lifecycle(args) -> int:
             unit=args.unit,
             environment=args.environment,
             owner=args.owner,
+            execution=args.execution,
         )
         StateStore(workspace).read()
         _json({"status": "INITIALIZED", "workspace": workspace.identity})
@@ -302,6 +335,8 @@ def main(argv: list[str] | None = None) -> int:
     compiler.add_argument("spec", type=Path)
     compiler.add_argument("--providers", required=True, type=Path)
     compiler.add_argument("--out", required=True, type=Path)
+    compiler.add_argument("--execution", type=Path)
+    compiler.add_argument("--unit")
     planner = commands.add_parser("plan", help="compare source and compiled artifacts")
     planner.add_argument("before", type=Path, nargs="?")
     planner.add_argument("after", type=Path, nargs="?")
@@ -338,7 +373,10 @@ def main(argv: list[str] | None = None) -> int:
             return _lifecycle(args)
         if args.command == "compile":
             result = compile_governance(
-                read_document(args.spec), read_document(args.providers)
+                read_document(args.spec),
+                read_document(args.providers),
+                execution=read_document(args.execution) if args.execution else None,
+                unit=args.unit,
             )
             result.write(args.out)
             print(json.dumps(result.manifest, indent=2, sort_keys=True))

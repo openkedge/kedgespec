@@ -1,0 +1,824 @@
+"""Protected restart admission serialized with governance activation and target state."""
+
+import json
+import sqlite3
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Protocol
+
+from ..adapters.cedar import CedarAdapter
+from ..case import Observation, Proposal, Snapshot
+from ..compiler.analysis import MandatoryRule
+from ..compiler.pipeline import Compilation
+from ..judgments import Verdict
+from ..lifecycle.providers import load_generation, read_pointer, verify_execution
+from ..lifecycle.state import StateStore
+from ..lifecycle.workspace import Workspace
+from ..nir import FreshEvidence, TargetPrecondition
+from ..reasoning.execution import dependency, execution_record
+from ..serialization import ValidationError, canonical_json, validate_structure
+from .contracts import FACT, VERSION, identity
+from .evidence import (
+    Clock,
+    EvidenceError,
+    EvidenceVerifier,
+    SystemClock,
+    VerifiedEvidence,
+    check_freshness,
+    freshness_expiry,
+    timestamp,
+)
+from .operations import Operation, load_operation
+from .target import TargetStore
+
+
+class EffectProvider(Protocol):
+    def prepare(
+        self,
+        operation: Operation,
+        credential: bytes,
+        *,
+        proposal_dependencies: tuple[str, ...] = (),
+    ) -> dict: ...
+    def execute(
+        self,
+        operation: Operation,
+        binding: str,
+        credential: bytes,
+        evidence: tuple[dict, ...],
+    ) -> dict: ...
+    def reconcile(
+        self, operation: Operation, binding: str, credential: bytes
+    ) -> dict: ...
+
+
+class AdmissionError(ValidationError):
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+
+
+@dataclass(frozen=True)
+class ActivePolicy:
+    compiled: Compilation
+    contract: dict
+    epoch: int
+
+
+def _result(status: str, records: list[dict], **fields) -> dict:
+    return {"version": VERSION, "status": status, "records": records, **fields}
+
+
+def _append(db: sqlite3.Connection, operation: Operation, *records: dict) -> None:
+    for item in records:
+        db.execute(
+            "INSERT OR IGNORE INTO journal (id, operation_id, record) VALUES (?, ?, ?)",
+            (item["id"], operation.id, canonical_json(item)),
+        )
+
+
+def _health(row: sqlite3.Row) -> bool:
+    return bool(row["unhealthy"])
+
+
+class LocalRestart:
+    """One actual SQLite mutation; administrative enrollment stays outside agent input."""
+
+    def __init__(
+        self,
+        workspace: Workspace,
+        evidence: EvidenceVerifier,
+        *,
+        clock: Clock | None = None,
+    ):
+        self.workspace = workspace
+        self.evidence = evidence
+        self.clock = clock or SystemClock()
+        self.target = TargetStore(workspace.path("state_dir") / "restart.sqlite")
+        self.state = StateStore(workspace)
+
+    def _active(self) -> ActivePolicy:
+        state = self.state.read()
+        deployed = state["deployed"]
+        status, pointer, _ = read_pointer(self.workspace)
+        if (
+            state["pending"] is not None
+            or status != "ACTIVE"
+            or deployed is None
+            or pointer != deployed["pointer"]
+        ):
+            raise AdmissionError(
+                "GOVERNANCE_UNRESOLVED", "no fully verified effect generation is active"
+            )
+        try:
+            compiled = load_generation(self.workspace, deployed["pointer"])
+            if compiled.manifest != deployed["manifest"]:
+                raise ValidationError(
+                    "active artifact manifest differs from verified deployment"
+                )
+            contract = verify_execution(compiled)
+        except (OSError, ValidationError) as exc:
+            raise AdmissionError("GOVERNANCE_UNRESOLVED", str(exc)) from exc
+        return ActivePolicy(compiled, contract, state["policy_epoch"])
+
+    def current_contract(self) -> dict:
+        with self.state.locked():
+            return self._active().contract
+
+    def _lookup(
+        self, db: sqlite3.Connection, operation: Operation, binding: str
+    ) -> sqlite3.Row:
+        row = db.execute(
+            "SELECT * FROM operation WHERE id=?", (operation.id,)
+        ).fetchone()
+        if row is None:
+            raise AdmissionError(
+                "OPERATION_UNBOUND", "no exact operation binding has been prepared"
+            )
+        if row["digest"] != operation.digest or row["binding"] != binding:
+            raise AdmissionError(
+                "OPERATION_SUBSTITUTION",
+                "the supplied identity is bound to a different operation",
+            )
+        return row
+
+    def _authority(
+        self, db: sqlite3.Connection, operation: Operation, credential: bytes
+    ) -> sqlite3.Row:
+        actor = self.target.authenticated(db, operation.document["actor"], credential)
+        if actor is None:
+            raise AdmissionError(
+                "ACTOR_UNAUTHENTICATED",
+                "principal/workload credential could not be verified",
+            )
+        return actor
+
+    def prepare(
+        self,
+        operation: Operation,
+        credential: bytes,
+        *,
+        proposal_dependencies: tuple[str, ...] = (),
+    ) -> dict:
+        operation = load_operation(operation.document)
+        with self.state.locked(), self.target.transaction() as db:
+            active = self._active()
+            authority = self._authority(db, operation, credential)
+            contract = active.contract
+            row = db.execute(
+                "SELECT * FROM operation WHERE id=?", (operation.id,)
+            ).fetchone()
+            if not authority["enabled"]:
+                raise AdmissionError(
+                    "AUTHORITY_REVOKED", "principal/workload authority is revoked"
+                )
+            if row is not None:
+                if row["digest"] != operation.digest:
+                    raise AdmissionError(
+                        "OPERATION_SUBSTITUTION",
+                        "the identifier already binds different operation content",
+                    )
+                return _result("BOUND", [], binding=row["binding"])
+            if (
+                operation.document["contract"] != contract["id"]
+                or operation.document["audience"] != contract["audience"]
+            ):
+                raise AdmissionError(
+                    "CONTRACT_OR_AUDIENCE_MISMATCH",
+                    "new bindings require the active contract and target audience",
+                )
+            now = self.clock.now()
+            linkage = {
+                "operation": operation.digest,
+                "contract": contract["id"],
+                "authority_epoch": authority["epoch"],
+                "policy_epoch": active.epoch,
+                "enforcement_digest": contract["governance"]["enforcement_digest"],
+            }
+            binding = identity("operation-binding", linkage)
+            proposed = execution_record(
+                contract,
+                operation,
+                "OPERATION_PROPOSED",
+                now,
+                plane="agent",
+                issuer=operation.document["actor"]["workload"],
+                assurance="AGENT_REPORTED",
+                dependencies=proposal_dependencies,
+                explanation={
+                    "scope": operation.document["scope"],
+                    "parameters": operation.document["parameters"],
+                },
+            )
+            requested = execution_record(
+                contract,
+                operation,
+                "EVIDENCE_REQUESTED",
+                now,
+                dependencies=(proposed["id"],),
+                explanation={
+                    "fact": FACT,
+                    "binding": operation.digest,
+                    "resource": operation.document["resource"],
+                },
+            )
+            issued = execution_record(
+                contract,
+                operation,
+                "OPERATION_BOUND",
+                now,
+                dependencies=(requested["id"],),
+                typed=(
+                    dependency("operation_binding", operation.id, binding),
+                    dependency("authority_epoch", "principal", authority["epoch"]),
+                    dependency("policy", "epoch", active.epoch),
+                ),
+                explanation={"binding": binding, "scope": "binding_only"},
+            )
+            db.execute(
+                "INSERT INTO operation (id,digest,binding,data) VALUES (?, ?, ?, ?)",
+                (
+                    operation.id,
+                    operation.digest,
+                    binding,
+                    canonical_json(
+                        {
+                            **linkage,
+                            "contract_record": contract,
+                            "bound_record": issued["id"],
+                        }
+                    ),
+                ),
+            )
+            records = [proposed, requested, issued]
+            _append(db, operation, *records)
+            return _result("BOUND", records, binding=binding)
+
+    def _verified(
+        self,
+        db: sqlite3.Connection,
+        operation: Operation,
+        active: ActivePolicy,
+        envelopes: tuple[dict, ...],
+        now: datetime,
+    ) -> tuple[VerifiedEvidence, ...]:
+        if not envelopes:
+            raise EvidenceError(
+                "EVIDENCE_MISSING",
+                "an independently authenticated health observation is required",
+            )
+        revoked = {row["id"] for row in db.execute("SELECT id FROM revoked_issuer")}
+        profile = active.compiled.manifest["execution"]["configuration"][
+            "evidence_profile"
+        ]
+        verified = tuple(
+            self.evidence.verify(
+                item, operation, profile=profile, now=now, revoked=revoked
+            )
+            for item in envelopes
+        )
+        if len({item.record["value"] for item in verified}) != 1:
+            raise EvidenceError(
+                "CONFLICTING_EVIDENCE", "authenticated health observations conflict"
+            )
+        return verified
+
+    def _mandates(
+        self,
+        active: ActivePolicy,
+        operation: Operation,
+        evidence: tuple[VerifiedEvidence, ...],
+        now: datetime,
+        records: list[dict],
+    ) -> tuple[list[FreshEvidence], tuple[str, ...]]:
+        contract, compiled = active.contract, active.compiled
+        health = evidence[0].record["value"]
+        if compiled.cedar is None or compiled.projection is None:
+            raise AdmissionError(
+                "CONTROL_PROVIDER_UNAVAILABLE",
+                "the required verified native Cedar projection is missing",
+            )
+        snapshot = Snapshot(
+            "authenticated-target-admission",
+            now,
+            tuple(
+                Observation(
+                    f"verified-{item.id}",
+                    FACT,
+                    item.record["value"],
+                    datetime.fromisoformat(item.record["observed_at"]),
+                    resource=operation.action["resource"],
+                    source=item.authenticated_source,
+                )
+                for item in {ref.id: ref for ref in evidence}.values()
+            ),
+        )
+        decision = CedarAdapter(
+            compiled.spec,
+            compiled.cedar,
+            compiled.projection,
+            ready=True,
+            decision_only=True,
+        ).authorize(Proposal(operation.action, snapshot))
+        ids = tuple(item.id for item in evidence)
+        records.append(
+            execution_record(
+                contract,
+                operation,
+                "MANDATORY_AUTHORIZATION_EVALUATED",
+                now,
+                plane="control",
+                issuer=decision.issuer.id,
+                assurance="NATIVE_PROVIDER"
+                if decision.assurance == "PROVIDER_EVALUATED"
+                else "UNRESOLVED",
+                rules=decision.rule_references,
+                evidence=ids,
+                dependencies=(records[-1]["id"], decision.id),
+                explanation={"judgment": decision.to_dict()},
+            )
+        )
+        if decision.verdict is not Verdict.CEDAR_AUTHORIZED:
+            raise AdmissionError(
+                "CURRENT_MANDATORY_DENIED", f"native Cedar returned {decision.verdict}"
+            )
+        freshness = []
+        rules: tuple[MandatoryRule, ...] = (
+            *compiled.spec.mandates,
+            *compiled.spec.hard_policies,
+        )
+        for rule in rules:
+            if (
+                not rule.selector.matches(operation.action)
+                or rule.when.evaluate(lambda _: health, operation.action) is not True
+            ):
+                continue
+            for requirement in rule.requirements:
+                payload = requirement.payload
+                if isinstance(payload, FreshEvidence):
+                    for item in evidence:
+                        check_freshness(item, now, payload.max_age_seconds)
+                    freshness.append(payload)
+                elif isinstance(payload, TargetPrecondition):
+                    if (
+                        payload.predicate.evaluate(lambda _: health, operation.action)
+                        is not True
+                    ):
+                        raise AdmissionError(
+                            "TARGET_PREDICATE_UNSATISFIED",
+                            f"declared target predicate {requirement.id!r} failed",
+                        )
+                else:
+                    raise AdmissionError(
+                        "UNSUPPORTED_REQUIREMENT",
+                        "an applicable execution requirement is unresolved",
+                    )
+                records.append(
+                    execution_record(
+                        contract,
+                        operation,
+                        "EXECUTION_REQUIREMENT_SATISFIED",
+                        now,
+                        dependencies=(records[-1]["id"],),
+                        rules=(rule.id,),
+                        evidence=ids,
+                        explanation={
+                            "requirement": requirement.id,
+                            "kind": requirement.kind,
+                        },
+                    )
+                )
+        if not freshness:
+            raise AdmissionError(
+                "FRESHNESS_REQUIREMENT_UNRESOLVED",
+                "no applicable freshness requirement was established",
+            )
+        return freshness, decision.rule_references
+
+    def _before_commit(self) -> None:
+        """Boundary used by the reference failure-injection tests."""
+
+    def _acknowledge(self) -> None:
+        """Acknowledge only after SQLite transaction completion."""
+
+    def execute(
+        self,
+        operation: Operation,
+        binding: str,
+        credential: bytes,
+        evidence: tuple[dict, ...],
+    ) -> dict:
+        operation = load_operation(operation.document)
+        with self.state.locked():
+            return self._execute_locked(operation, binding, credential, evidence)
+
+    def _execute_locked(
+        self,
+        operation: Operation,
+        binding: str,
+        credential: bytes,
+        evidence: tuple[dict, ...],
+    ) -> dict:
+        contract = None
+        recording: list[dict] = []
+        commit_started = False
+        try:
+            with self.target.transaction() as db:
+                authority = self._authority(db, operation, credential)
+                row = self._lookup(db, operation, binding)
+                original = json.loads(row["data"])
+                contract = original["contract_record"]
+                if row["receipt"] is not None:
+                    return _result("REPLAYED", [], receipt=json.loads(row["receipt"]))
+                if row["uncertain"]:
+                    return _result(
+                        "OUTCOME_UNKNOWN", [], code="RECONCILIATION_REQUIRED"
+                    )
+                now = self.clock.now()
+                try:
+                    active = self._active()
+                    contract = active.contract
+                    if (
+                        not authority["enabled"]
+                        or authority["epoch"] != original["authority_epoch"]
+                    ):
+                        raise AdmissionError(
+                            "AUTHORITY_REVOKED",
+                            "the bound principal/workload authority epoch is no longer current",
+                        )
+                    if (
+                        active.epoch != original["policy_epoch"]
+                        or contract["governance"]["enforcement_digest"]
+                        != original["enforcement_digest"]
+                        or operation.document["audience"] != contract["audience"]
+                    ):
+                        raise AdmissionError(
+                            "STALE_EXECUTION_CONTRACT",
+                            "the authoritative effect policy or boundary has changed",
+                        )
+                    observed = self._verified(db, operation, active, evidence, now)
+                    evidence_ids = tuple(item.id for item in observed)
+                    bound_resource = operation.document["resource"]
+                    target = db.execute(
+                        "SELECT * FROM resource WHERE id=?", (bound_resource["id"],)
+                    ).fetchone()
+                    expiry = min(
+                        datetime.fromisoformat(item.record["expires_at"])
+                        for item in observed
+                    )
+                    recording.append(
+                        execution_record(
+                            contract,
+                            operation,
+                            "EVIDENCE_AUTHENTICATED",
+                            now,
+                            assurance="AUTHENTICATED_EVIDENCE",
+                            evidence=evidence_ids,
+                            dependencies=(original["bound_record"],),
+                            typed=tuple(
+                                dependency(
+                                    "evidence",
+                                    item.authenticated_source,
+                                    item.id,
+                                    expires_at=item.record["expires_at"],
+                                )
+                                for item in observed
+                            ),
+                            valid_until=timestamp(expiry),
+                            explanation={
+                                "evidence": [item.record for item in observed],
+                                "received_at": [item.received_at for item in observed],
+                            },
+                        )
+                    )
+                    if target is None or (target["version"], target["incarnation"]) != (
+                        bound_resource["state_version"],
+                        bound_resource["incarnation"],
+                    ):
+                        raise AdmissionError(
+                            "TARGET_VERSION_CHANGED",
+                            "the target incarnation or version differs from the operation",
+                        )
+                    if (
+                        not _health(target)
+                        or _health(target) != observed[0].record["value"]
+                    ):
+                        raise AdmissionError(
+                            "TARGET_HEALTH_PRECONDITION",
+                            "the target is not currently unhealthy with matching evidence",
+                        )
+                    freshness, applied_rules = self._mandates(
+                        active, operation, observed, now, recording
+                    )
+                    admission_time = self.clock.now()
+                    if admission_time < now:
+                        raise AdmissionError(
+                            "ADMISSION_CLOCK_REGRESSION",
+                            "trusted time regressed during the attempt",
+                        )
+                    for item in observed:
+                        if admission_time >= datetime.fromisoformat(
+                            item.record["expires_at"]
+                        ):
+                            raise EvidenceError(
+                                "EVIDENCE_EXPIRED",
+                                "evidence expired before the target admission point",
+                            )
+                        for requirement in freshness:
+                            check_freshness(
+                                item, admission_time, requirement.max_age_seconds
+                            )
+                    age_limit = min(req.max_age_seconds for req in freshness)
+                    expiry = min(
+                        freshness_expiry(item.record["observed_at"], age_limit, expiry)
+                        for item in observed
+                    )
+                    typed = (
+                        dependency("policy", "epoch", active.epoch),
+                        dependency("authority_epoch", "principal", authority["epoch"]),
+                        dependency("operation_binding", operation.id, binding),
+                        dependency(
+                            "target_state_version", target["id"], target["version"]
+                        ),
+                        *(
+                            dependency(
+                                "mandate",
+                                rule,
+                                contract["governance"]["enforcement_digest"],
+                            )
+                            for rule in applied_rules
+                            if rule
+                            in {entry.id for entry in active.compiled.spec.mandates}
+                        ),
+                        *(
+                            dependency(
+                                "evidence",
+                                item.authenticated_source,
+                                item.id,
+                                expires_at=timestamp(expiry),
+                            )
+                            for item in observed
+                        ),
+                    )
+                    admission = execution_record(
+                        contract,
+                        operation,
+                        "ADMISSION_PERMITTED",
+                        admission_time,
+                        evidence=evidence_ids,
+                        rules=applied_rules,
+                        valid_until=timestamp(expiry),
+                        dependencies=(recording[-1]["id"],),
+                        typed=typed,
+                        explanation={
+                            "authority_epoch": authority["epoch"],
+                            "policy_epoch": active.epoch,
+                            "effect_boundary": "sqlite_restart_commit",
+                        },
+                    )
+                except (AdmissionError, EvidenceError) as exc:
+                    event = (
+                        "EVIDENCE_REJECTED"
+                        if isinstance(exc, EvidenceError)
+                        else "AUTHORITY_STALE"
+                        if exc.code in {"AUTHORITY_REVOKED", "STALE_EXECUTION_CONTRACT"}
+                        else "EXECUTION_REQUIREMENT_UNRESOLVED"
+                    )
+                    last = (
+                        recording[-1]["id"] if recording else original["bound_record"]
+                    )
+                    reason = {"code": exc.code, "summary": str(exc)}
+                    refs = tuple(recording[0]["evidence"]) if recording else ()
+                    rules = tuple(recording[-1]["rules"]) if recording else ()
+                    recording.append(
+                        execution_record(
+                            contract,
+                            operation,
+                            event,
+                            now,
+                            evidence=refs,
+                            rules=rules,
+                            dependencies=(last,),
+                            assurance="UNRESOLVED",
+                            explanation=reason,
+                        )
+                    )
+                    recording.append(
+                        execution_record(
+                            contract,
+                            operation,
+                            "ADMISSION_REJECTED",
+                            now,
+                            evidence=refs,
+                            rules=rules,
+                            dependencies=(recording[-1]["id"],),
+                            explanation=reason,
+                        )
+                    )
+                    _append(db, operation, *recording)
+                    return _result("REJECTED", recording, code=exc.code)
+
+                updated = db.execute(
+                    """UPDATE resource SET version=version+1, unhealthy=0,
+                                       restart_count=restart_count+1,last_mode=?
+                                       WHERE id=? AND incarnation=? AND version=? AND unhealthy=1""",
+                    (
+                        operation.document["parameters"]["mode"],
+                        target["id"],
+                        target["incarnation"],
+                        target["version"],
+                    ),
+                )
+                if updated.rowcount != 1:
+                    raise sqlite3.IntegrityError("target compare-and-swap failed")
+                # The operation and its outcome are still uncommitted and can be rolled back.
+                self._before_commit()
+                ready_to_commit = self.clock.now()
+                if ready_to_commit < admission_time:
+                    raise EvidenceError(
+                        "ADMISSION_CLOCK_REGRESSION",
+                        "trusted time regressed before commit",
+                    )
+                for observed_item in observed:
+                    if ready_to_commit >= datetime.fromisoformat(
+                        observed_item.record["expires_at"]
+                    ):
+                        raise EvidenceError(
+                            "EVIDENCE_EXPIRED",
+                            "authenticated health expired before commit",
+                        )
+                    for requirement in freshness:
+                        check_freshness(
+                            observed_item, ready_to_commit, requirement.max_age_seconds
+                        )
+                receipt_body = {
+                    "version": VERSION,
+                    "operation": {"id": operation.id, "digest": operation.digest},
+                    "governance": contract["governance"],
+                    "contract": contract["id"],
+                    "admission": admission["id"],
+                    "resource": bound_resource,
+                    "new_version": target["version"] + 1,
+                    "restart_count": target["restart_count"] + 1,
+                    "parameters": operation.document["parameters"],
+                    "committed_at": timestamp(ready_to_commit),
+                    "evidence": list(evidence_ids),
+                }
+                receipt = {
+                    "id": identity("effect-receipt", receipt_body),
+                    **receipt_body,
+                }
+                validate_structure("effect-receipt", receipt, VERSION)
+                committed = execution_record(
+                    contract,
+                    operation,
+                    "EFFECT_COMMITTED",
+                    ready_to_commit,
+                    plane="target",
+                    assurance="LOCAL_EFFECT_RECEIPT",
+                    rules=applied_rules,
+                    evidence=evidence_ids,
+                    dependencies=(admission["id"],),
+                    typed=(
+                        *typed,
+                        dependency("admission_decision", operation.id, admission["id"]),
+                        dependency("effect_receipt", operation.id, receipt["id"]),
+                    ),
+                    explanation={
+                        "receipt": receipt["id"],
+                        "new_version": receipt["new_version"],
+                    },
+                )
+                _append(db, operation, *recording, admission, committed)
+                db.execute(
+                    "UPDATE operation SET receipt=?,uncertain=0 WHERE id=?",
+                    (canonical_json(receipt), operation.id),
+                )
+                commit_started = True
+            self._acknowledge()
+            return _result(
+                "COMMITTED", [*recording, admission, committed], receipt=receipt
+            )
+        except AdmissionError as exc:
+            return self._record_unbound_rejection(operation, exc)
+        except (OSError, sqlite3.Error, EvidenceError) as exc:
+            if contract is None:
+                return _result("OUTCOME_UNKNOWN", [], code="TARGET_UNAVAILABLE")
+            return self._record_failed_io(operation, contract, commit_started, exc)
+
+    def _record_unbound_rejection(
+        self, operation: Operation, exc: AdmissionError
+    ) -> dict:
+        try:
+            with self.target.transaction() as db:
+                row = db.execute(
+                    "SELECT data FROM operation WHERE id=?", (operation.id,)
+                ).fetchone()
+                if row:
+                    original = json.loads(row["data"])
+                    contract = original["contract_record"]
+                    causal: tuple[str, ...] = (original["bound_record"],)
+                else:
+                    contract = self._active().contract
+                    causal = ()
+                item = execution_record(
+                    contract,
+                    operation,
+                    "ADMISSION_REJECTED",
+                    self.clock.now(),
+                    assurance="UNRESOLVED",
+                    dependencies=causal,
+                    explanation={"code": exc.code, "summary": str(exc)},
+                )
+                _append(db, operation, item)
+        except (AdmissionError, sqlite3.Error):
+            return _result("REJECTED", [], code=exc.code, detail=str(exc))
+        return _result("REJECTED", [item], code=exc.code)
+
+    def _record_failed_io(
+        self, operation: Operation, contract: dict, uncertain: bool, exc: Exception
+    ) -> dict:
+        event = "EFFECT_OUTCOME_UNKNOWN" if uncertain else "EFFECT_REJECTED"
+        status = "OUTCOME_UNKNOWN" if uncertain else "REJECTED"
+        item = execution_record(
+            contract,
+            operation,
+            event,
+            self.clock.now(),
+            assurance="UNRESOLVED",
+            explanation={
+                "code": "COMMIT_ACK_UNKNOWN"
+                if uncertain
+                else getattr(exc, "code", "TARGET_TRANSACTION_FAILED"),
+                "error": str(exc),
+            },
+        )
+        try:
+            with self.target.transaction() as db:
+                if uncertain:
+                    db.execute(
+                        "UPDATE operation SET uncertain=1 WHERE id=? AND receipt IS NULL",
+                        (operation.id,),
+                    )
+                _append(db, operation, item)
+        except sqlite3.Error:
+            return _result("OUTCOME_UNKNOWN", [], code="TARGET_JOURNAL_UNAVAILABLE")
+        return _result(status, [item], code=item["explanation"]["code"])
+
+    def reconcile(self, operation: Operation, binding: str, credential: bytes) -> dict:
+        operation = load_operation(operation.document)
+        with self.target.transaction() as db:
+            self._authority(db, operation, credential)
+            row = self._lookup(db, operation, binding)
+            metadata = json.loads(row["data"])
+            receipt = json.loads(row["receipt"]) if row["receipt"] else None
+            earlier = [
+                json.loads(item["record"])
+                for item in db.execute(
+                    "SELECT record FROM journal WHERE operation_id=? ORDER BY sequence",
+                    (operation.id,),
+                )
+            ]
+            basis = tuple(
+                item["id"]
+                for item in earlier
+                if item["event"] in {"EFFECT_COMMITTED", "EFFECT_OUTCOME_UNKNOWN"}
+            )
+            typed = (
+                (dependency("effect_receipt", operation.id, receipt["id"]),)
+                if receipt
+                else ()
+            )
+            item = execution_record(
+                (
+                    {
+                        **metadata["contract_record"],
+                        "id": receipt["contract"],
+                        "governance": receipt["governance"],
+                    }
+                    if receipt
+                    else metadata["contract_record"]
+                ),
+                operation,
+                "EFFECT_RECONCILED",
+                self.clock.now(),
+                plane="target",
+                assurance="LOCAL_EFFECT_RECEIPT",
+                typed=typed,
+                dependencies=basis or (metadata["bound_record"],),
+                evidence=tuple(receipt["evidence"]) if receipt else (),
+                explanation={
+                    "outcome": "COMMITTED" if receipt else "NO_EFFECT_COMMITTED",
+                    "receipt": receipt["id"] if receipt else None,
+                },
+            )
+            db.execute("UPDATE operation SET uncertain=0 WHERE id=?", (operation.id,))
+            _append(db, operation, item)
+            return _result("RECONCILED", [item], receipt=receipt)
+
+    def records(self) -> list[dict]:
+        with self.target.transaction() as db:
+            return [
+                json.loads(row["record"])
+                for row in db.execute("SELECT record FROM journal ORDER BY sequence")
+            ]

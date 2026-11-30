@@ -69,13 +69,13 @@ class StateStore:
                 "SELECT payload FROM workspace WHERE singleton = 1"
             ).fetchone()
         result = json.loads(row[0]) if row else self._initial()
-        validate_structure("governance-state", result, VERSION)
+        validate_structure("governance-state", result, result.get("version", VERSION))
         if result["workspace"] != self.workspace.id:
             raise ValidationError("the state backend belongs to a different workspace")
         return result
 
     def save(self, previous: dict, current: dict, *records: dict) -> None:
-        validate_structure("governance-state", current, VERSION)
+        validate_structure("governance-state", current, current.get("version", VERSION))
         if (
             not previous["generation"]
             <= current["generation"]

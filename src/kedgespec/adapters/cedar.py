@@ -249,6 +249,7 @@ class CedarAdapter:
         projection: Projection,
         *,
         ready: bool,
+        decision_only: bool = False,
     ):
         self._spec = spec
         self._profile = JudgmentProfile(
@@ -262,6 +263,7 @@ class CedarAdapter:
         )
         self._projection = projection
         self._ready = ready
+        self._decision_only = decision_only
         self._policies, self._schema = validate_projection(projection)
 
     @classmethod
@@ -282,7 +284,13 @@ class CedarAdapter:
             raise ValidationError(
                 "the compilation contains no validated Cedar projection"
             )
-        return cls(result.spec, result.cedar, result.projection, ready=result.ready)
+        return cls(
+            result.spec,
+            result.cedar,
+            result.projection,
+            ready=result.ready,
+            decision_only=result.effect_ready,
+        )
 
     def _slice(self, matching: set[str], slots: set[str]) -> tuple[PolicySet, Schema]:
         native = self._policies.to_pst()
@@ -388,7 +396,11 @@ class CedarAdapter:
                 else self._profile,
             )
 
-        if not self._ready or requirements or spec.obligations:
+        if (
+            not self._ready
+            or (requirements and not self._decision_only)
+            or spec.obligations
+        ):
             grounds.diagnostics.append(
                 Diagnostic(
                     "COMPILATION_NOT_READY",

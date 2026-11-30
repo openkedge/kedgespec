@@ -102,6 +102,17 @@ The plan identifies the compiled artifacts and expected generation, so a newer d
 
 `authorize` revalidates a proposal against active native Cedar. `import` and `analyze` compare a restricted Cedar fragment with scoped harness visibility. The [lifecycle example](examples/governance-lifecycle/README.md) runs both workflows. The current deployment profile is co-located and stateless. Production provisioning, remote adoption guarantees, and effect consistency remain future work. [Brownfield profile](spec/brownfield.md)
 
+## Protected execution
+
+The v0.4 compiler can derive a Normative Execution Contract for a bounded restart action. The harness proposes and native Cedar evaluates mandatory conditions. The local effect provider then rechecks current governance, actor authority, exact operation binding, authenticated health freshness and the resource version inside its protected transaction. A committed restart changes the isolated SQLite resource and produces a durable receipt.
+
+```sh
+python examples/governed-execution/demo.py --out build/governed-execution-demo
+kedgespec explain build/governed-execution-demo/reasoning.json
+```
+
+The optional execution profile emits `READY_FOR_EFFECT_ADMISSION` only for the supported local requirements. Stateless compilation retains its own readiness result. The KedgeFlow bridge is pinned and tested against upstream wire fixtures. Qualification of a protected KedgeFlow restart remains open. [Execution contract](spec/execution-contract.md) · [Admission boundary](spec/admission-semantics.md) · [KedgeFlow compatibility](docs/kedgeflow-compatibility.md)
+
 ## Repository guide
 
 | Path | Contents |
@@ -110,7 +121,7 @@ The plan identifies the compiled artifacts and expected generation, so a newer d
 | `schemas/` | Versioned NIR, case, judgment, provider, harness and compilation schemas |
 | `src/kedgespec/` | Typed records, reference evaluator, compiler, adapters, SDK, and CLI |
 | `examples/` | Reference SRE scenarios and native Cedar cross-plane demonstration |
-| `tests/` | Reference regression, compiler, lifecycle, brownfield, and native Cedar differential tests |
+| `tests/` | Reference, native Cedar, lifecycle, protected execution, and KedgeFlow wire tests |
 | `docs/decisions/` | Architecture decision records |
 | `.github/workflows/` | CI conformance and example runs |
 

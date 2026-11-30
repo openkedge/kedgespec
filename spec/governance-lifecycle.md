@@ -44,3 +44,9 @@ Recovery only observes and records the pointer. It performs no automatic rollbac
 `authorize` evaluates against the independently loaded current Cedar generation. A historical planning revision is optional audit context. The result attributes the planning revision, current authoritative revision, evidence content, and native control-plane judgment separately. A historical proposal can be allowed when still permitted under the current revision. Current prohibition yields native denial. Unresolved applicable mandatory evidence yields execution rejection.
 
 The v0.3 lifecycle records are separate from the versioned normative judgment schemas and can be explained independently or alongside them. Their dependencies tie preparation, verification, recovery, and revalidation to actual plan, artifact and evidence identities.
+
+## Effect-aware activation and approval continuity
+
+Workspaces initialized with `--execution` carry a separate v0.4 provider profile. Their plans bind the NEC and effect compilation manifest. The installed NEC participates in release integrity and verification. The durable policy epoch advances on enforcement projection changes. The executor shares the workspace writer guard with apply and recovery.
+
+The v0.4 state records the original approval mechanism and exact lifecycle receipt ID before preparation. Recovery with an external approval verifier requires that same configured mechanism and exact verifiable receipt. A missing verifier or mismatched receipt keeps recovery pending even if a separate local approval exists. Older pending records may recover locally only where durable causal references reach their recorded local approval. The Python recovery interface accepts a replaceable verifier, while the standalone CLI uses the local mechanism. [Admission semantics](admission-semantics.md)

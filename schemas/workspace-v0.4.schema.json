@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KedgeSpec workspace v0.3",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "0.4"
+    },
+    "unit": {
+      "type": "string",
+      "minLength": 1
+    },
+    "environment": {
+      "type": "string",
+      "minLength": 1
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "providers": {
+      "type": "string",
+      "minLength": 1
+    },
+    "targets": {
+      "type": "object",
+      "properties": {
+        "cedar": {
+          "type": "string",
+          "minLength": 1
+        },
+        "harness": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "cedar",
+        "harness"
+      ],
+      "additionalProperties": false
+    },
+    "state_dir": {
+      "type": "string",
+      "minLength": 1
+    },
+    "approval": {
+      "const": "local_explicit"
+    },
+    "activation": {
+      "const": "local_atomic_pointer"
+    },
+    "execution": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "version",
+    "unit",
+    "environment",
+    "owner",
+    "source",
+    "providers",
+    "targets",
+    "state_dir",
+    "approval",
+    "activation",
+    "execution"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KedgeSpec authenticated-evidence v0.4",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "0.4"
+    },
+    "schema": {
+      "const": "restart-health/v1"
+    },
+    "issuer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_profile": {
+      "type": "string",
+      "minLength": 1
+    },
+    "fact": {
+      "const": "instance_unhealthy"
+    },
+    "value": {
+      "type": "boolean"
+    },
+    "resource": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "incarnation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state_version": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "id",
+        "incarnation",
+        "state_version"
+      ],
+      "additionalProperties": false
+    },
+    "operation": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "version",
+    "schema",
+    "issuer",
+    "source_profile",
+    "fact",
+    "value",
+    "resource",
+    "operation",
+    "observed_at",
+    "expires_at",
+    "signature"
+  ],
+  "additionalProperties": false
+}

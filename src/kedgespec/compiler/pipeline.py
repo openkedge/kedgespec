@@ -39,7 +39,15 @@ class Compilation:
 
     @property
     def ready(self) -> bool:
+        return self.stateless_ready or self.effect_ready
+
+    @property
+    def stateless_ready(self) -> bool:
         return self.manifest["deployment_status"] == "READY_FOR_STATELESS_PROFILE"
+
+    @property
+    def effect_ready(self) -> bool:
+        return self.manifest["deployment_status"] == "READY_FOR_EFFECT_ADMISSION"
 
     def write(self, directory: Path) -> None:
         directory.mkdir(parents=True, exist_ok=True)
@@ -57,7 +65,13 @@ class Compilation:
                     temporary.unlink(missing_ok=True)
 
 
-def compile_governance(document: dict, provider_document: dict) -> Compilation:
+def compile_governance(
+    document: dict,
+    provider_document: dict,
+    *,
+    execution: dict | None = None,
+    unit: str | None = None,
+) -> Compilation:
     spec = load_governance(document)
     coverage = plan_coverage(spec, load_providers(provider_document))
     gaps = list(coverage.gaps)
@@ -149,13 +163,23 @@ def compile_governance(document: dict, provider_document: dict) -> Compilation:
         "deployment_status": "ANALYSIS_ONLY" if gaps else "READY_FOR_STATELESS_PROFILE",
     }
     validate_structure("compilation-manifest", manifest, VERSION)
-    return Compilation(spec, manifest, files, coverage.cedar, projection)
+    compiled = Compilation(spec, manifest, files, coverage.cedar, projection)
+    if execution is not None:
+        from ..execution.contracts import extend
+
+        if not unit:
+            raise ValidationError("effect compilation requires a governance unit")
+        return extend(compiled, execution, unit)
+    return compiled
 
 
 def read_compilation(directory: Path) -> Compilation:
     """Verify the manifest and installed artifact bytes against a deterministic rebuild."""
     manifest = read_document(directory / MANIFEST)
-    validate_structure("compilation-manifest", manifest, VERSION)
+    version = (
+        manifest.get("version", VERSION) if isinstance(manifest, dict) else VERSION
+    )
+    validate_structure("compilation-manifest", manifest, version)
     verified = {}
     for artifact in manifest["artifacts"]:
         content = (directory / artifact["name"]).read_bytes()
@@ -168,8 +192,12 @@ def read_compilation(directory: Path) -> Compilation:
         source = json.loads(verified[SOURCE])
     except (KeyError, ValueError, UnicodeError) as exc:
         raise ValidationError(f"invalid canonical source artifact: {exc}") from exc
+    execution = manifest.get("execution", {})
     compiled = compile_governance(
-        source, {"version": VERSION, "providers": manifest["providers"]}
+        source,
+        {"version": VERSION, "providers": manifest["providers"]},
+        execution=execution.get("configuration"),
+        unit=execution.get("unit"),
     )
     if manifest != compiled.manifest:
         raise ValidationError(

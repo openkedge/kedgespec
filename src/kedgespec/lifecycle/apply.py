@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from ..compiler.pipeline import Compilation, read_compilation
 from ..serialization import ValidationError, digest, read_document
-from .approval import ApprovalVerifier, LocalApproval
+from .approval import ApprovalVerifier, LocalApproval, verify_approval
 from .plan import compatibility, desired, verify_plan
 from .providers import (
     PreparedProvider,
@@ -15,6 +15,7 @@ from .providers import (
     load_generation,
     local_providers,
     read_pointer,
+    verify_execution,
 )
 from .records import record
 from .state import StateStore
@@ -164,6 +165,30 @@ def _finalize(
                 detail={"plane": provider.plane, "scope": "local_consumer_load"},
             )
         )
+    if compiled.effect_ready:
+        contract = verify_execution(compiled)
+        verified.append(
+            record(
+                workspace,
+                "PROVIDER_VERIFIED",
+                pointer["generation"],
+                plan=plan,
+                provider=contract["provider"],
+                transaction=pointer["release"],
+                artifacts=(contract["id"],),
+                evidence=(digest(observed),),
+                dependencies=(pending["record"],),
+                detail={"plane": "execution", "scope": "installed_contract_verified"},
+            )
+        )
+    previous_effect = (
+        (state["deployed"] or {})
+        .get("manifest", {})
+        .get("execution", {})
+        .get("enforcement_digest")
+    )
+    current_effect = compiled.manifest.get("execution", {}).get("enforcement_digest")
+    policy_epoch = state.get("policy_epoch", 0) + int(previous_effect != current_effect)
     item = record(
         workspace,
         "DEPLOYMENT_VERIFIED",
@@ -177,6 +202,8 @@ def _finalize(
     )
     current = {
         **state,
+        "version": "0.4",
+        "policy_epoch": policy_epoch,
         "generation": pointer["generation"],
         "pending": None,
         "last_observed": observed,
@@ -186,6 +213,7 @@ def _finalize(
             "manifest": plan["manifest"],
             "verified_record": item["id"],
             "verified_observed": observed,
+            **({"approval": pending["approval"]} if "approval" in pending else {}),
         },
         "last_operation": {
             "status": "DEPLOYED",
@@ -247,7 +275,8 @@ def apply(
                 stale=True,
             )
         try:
-            approval = (verifier or LocalApproval()).verify(workspace, plan)
+            approval_verifier = verifier or LocalApproval()
+            approval = verify_approval(approval_verifier, workspace, plan)
         except ValidationError as exc:
             return _reject(store, state, plan, "APPROVAL_REQUIRED", str(exc))
         if state["pending"] is not None:
@@ -331,11 +360,20 @@ def apply(
             "plan": plan,
             "phase": "PREPARING",
             "record": approval["id"],
+            "approval": {
+                "mechanism": approval_verifier.mechanism,
+                "receipt": approval["id"],
+            },
         }
-        state = {**state, "pending": pending}
+        state = {
+            **state,
+            "version": "0.4",
+            "policy_epoch": state.get("policy_epoch", 0),
+            "pending": pending,
+        }
         # Commit the intent before any artifact preparation or pointer mutation.
         previous = store.read()
-        store.save(previous, state)
+        store.save(previous, state, approval)
         records = []
         try:
             staged = _stage(workspace, compiled, pointer["release"])
@@ -344,6 +382,8 @@ def apply(
                 raise ValidationError(
                     "prepared artifacts do not match the approved compilation"
                 )
+            if verified.effect_ready:
+                verify_execution(verified)
             prepared = tuple(
                 provider.prepare(verified) for provider in local_providers(workspace)
             )
@@ -374,6 +414,8 @@ def apply(
                 or digest(read_document(workspace.path("source")))
                 != plan["declared"]["digest"]
                 or digest(workspace.providers()) != plan["provider_config_digest"]
+                or workspace.execution()
+                != plan["manifest"].get("execution", {}).get("configuration")
                 or inspect(workspace) != observed
             ):
                 return _reject_after_prepare(store, state, pending, plan, records)

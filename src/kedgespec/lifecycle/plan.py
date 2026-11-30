@@ -15,7 +15,9 @@ from .workspace import VERSION, Workspace
 
 def verify_plan(plan: dict) -> None:
     validate_structure("governance-plan", plan, VERSION)
-    validate_structure("compilation-manifest", plan["manifest"], "0.2")
+    validate_structure(
+        "compilation-manifest", plan["manifest"], plan["manifest"].get("version", "0.2")
+    )
     if plan["id"] != digest({key: value for key, value in plan.items() if key != "id"}):
         raise ValidationError("saved plan identity does not match its content")
     if (
@@ -32,7 +34,16 @@ def verify_plan(plan: dict) -> None:
 def desired(workspace: Workspace) -> tuple[dict, dict, Compilation]:
     source = read_document(workspace.path("source"))
     config = workspace.providers()
-    return source, config, compile_governance(source, config)
+    return (
+        source,
+        config,
+        compile_governance(
+            source,
+            config,
+            execution=workspace.execution(),
+            unit=workspace.config["unit"],
+        ),
+    )
 
 
 def compatibility(workspace: Workspace, compiled: Compilation) -> list[dict]:

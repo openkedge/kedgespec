@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KedgeSpec execution-provider-config v0.4",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "0.4"
+    },
+    "provider": {
+      "enum": [
+        "local_sqlite",
+        "kedgeflow"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evidence_profile": {
+      "type": "string",
+      "minLength": 1
+    },
+    "audience": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "version",
+    "provider",
+    "id",
+    "evidence_profile",
+    "audience"
+  ],
+  "additionalProperties": false
+}

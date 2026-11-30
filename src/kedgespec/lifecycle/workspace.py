@@ -52,7 +52,11 @@ class Workspace:
     def load(cls, directory: Path) -> "Workspace":
         root = directory.resolve()
         config = read_document(root / CONFIG)
-        validate_structure("workspace", config, VERSION)
+        validate_structure(
+            "workspace",
+            config,
+            config.get("version", VERSION) if isinstance(config, dict) else VERSION,
+        )
         identity = digest(
             {
                 "profile": VERSION,
@@ -66,7 +70,20 @@ class Workspace:
             raise ValidationError(
                 "workspace source, provider configuration and state paths must be separate"
             )
+        if "execution" in config:
+            execution_path = workspace.path("execution")
+            if execution_path in paths or paths[2] in execution_path.parents:
+                raise ValidationError(
+                    "execution profile must be separate from source, providers and state"
+                )
         return workspace
+
+    def execution(self) -> dict | None:
+        if "execution" not in self.config:
+            return None
+        profile = read_document(self.path("execution"))
+        validate_structure("execution-provider-config", profile, "0.4")
+        return profile
 
     def path(self, entry: str) -> Path:
         path = (self.root / self.config[entry]).resolve()
@@ -103,6 +120,7 @@ def initialize(
     unit: str = "sre",
     environment: str = "local",
     owner: str = "local-operator",
+    execution: bool = False,
 ) -> Workspace:
     config: dict = {
         "version": VERSION,
@@ -116,7 +134,9 @@ def initialize(
         "activation": "local_atomic_pointer",
         "targets": {"cedar": "local-cedar", "harness": "local-harness"},
     }
-    validate_structure("workspace", config, VERSION)
+    if execution:
+        config.update(version="0.4", execution="execution.yaml")
+    validate_structure("workspace", config, config["version"])
     directory.mkdir(parents=True, exist_ok=True)
     if (directory / CONFIG).exists():
         current = Workspace.load(directory)
@@ -151,6 +171,18 @@ def initialize(
         "providers.yaml": provider_doc,
         CONFIG: config,
     }
+    if execution:
+        documents = {
+            **{key: val for key, val in documents.items() if key != CONFIG},
+            "execution.yaml": {
+                "version": "0.4",
+                "provider": "local_sqlite",
+                "id": "local-sqlite",
+                "evidence_profile": "trusted_monitoring",
+                "audience": f"{environment}/restart",
+            },
+            CONFIG: config,
+        }
     for name, doc in documents.items():
         path = directory / name
         try:

@@ -1,0 +1,39 @@
+version: "0.2"
+revision: governed-restart-1
+facts:
+  instance_unhealthy: boolean
+mandates:
+  - id: restart-unhealthy
+    modality: MAY
+    selector: {principals: [sre-agent], actions: [restart_instance], resources: ["*"], scopes: [production]}
+    when: {op: fact, name: instance_unhealthy}
+    requirements:
+      - id: current-health
+        kind: fresh_evidence
+        payload:
+          fact: instance_unhealthy
+          subject: action_resource
+          max_age_seconds: 30
+          source_profile: trusted_monitoring
+      - id: still-unhealthy
+        kind: target_precondition
+        payload:
+          predicate: {op: fact, name: instance_unhealthy}
+          scope: action_resource
+          boundary: before_effect
+hard_policies:
+  - id: protect-customer-data
+    modality: MUST_NOT
+    selector: {principals: ["*"], actions: [delete_customer_data], resources: ["*"], scopes: ["*"]}
+    condition: {op: literal, type: boolean, value: true}
+tenets:
+  - id: local-remediation
+    modality: SHOULD
+    prefer:
+      op: eq
+      args: [{op: action, field: type}, {op: literal, type: action_type, value: restart_instance}]
+    over:
+      op: eq
+      args: [{op: action, field: type}, {op: literal, type: action_type, value: escalate_incident}]
+    advisory: Prefer the local remediation when the fault is isolated.
+obligations: []

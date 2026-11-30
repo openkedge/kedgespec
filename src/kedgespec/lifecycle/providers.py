@@ -8,6 +8,7 @@ from typing import Literal, Protocol
 from ..adapters import cedar, harness
 from ..compiler.coverage import HARNESS_VERSION
 from ..compiler.pipeline import MANIFEST, SOURCE, Compilation, read_compilation
+from ..execution.contracts import EC_ARTIFACT, verify_contract
 from ..sdk import Harness
 from ..serialization import (
     ValidationError,
@@ -36,7 +37,7 @@ def expected_artifacts(manifest: dict, plane: Plane) -> dict[str, str]:
         **{
             item["name"]: item["digest"]
             for item in manifest["artifacts"]
-            if item["name"] in (*FILES[plane], SOURCE)
+            if item["name"] in (*FILES[plane], SOURCE, EC_ARTIFACT)
         },
         MANIFEST: manifest_digest(manifest),
     }
@@ -104,7 +105,11 @@ class LocalProvider:
                     "Cedar artifact is assigned to a different target"
                 )
             return cedar.CedarAdapter(
-                compiled.spec, compiled.cedar, compiled.projection, ready=True
+                compiled.spec,
+                compiled.cedar,
+                compiled.projection,
+                ready=True,
+                decision_only=compiled.effect_ready,
             )
         raw = json.loads(compiled.artifacts[harness.BUNDLE])
         if raw["provider"] != self.target:
@@ -143,7 +148,13 @@ class LocalProvider:
         compiled: Compilation | None,
     ) -> dict:
         relevant = {
-            name: files.get(name) for name in (*FILES[self.plane], SOURCE, MANIFEST)
+            name: files.get(name)
+            for name in (
+                *FILES[self.plane],
+                SOURCE,
+                MANIFEST,
+                *((EC_ARTIFACT,) if EC_ARTIFACT in files else ()),
+            )
         }
         hashes = {
             name: bytes_digest(data) if data is not None else None
@@ -277,7 +288,8 @@ def inspect(workspace: Workspace) -> dict:
     directory = workspace.release_dir(pointer["release"])
     files: dict[str, bytes | None] = {}
     readable = True
-    for name in (*FILES["cedar"], *FILES["harness"], SOURCE, MANIFEST):
+    names = [*FILES["cedar"], *FILES["harness"], SOURCE, MANIFEST]
+    for name in names:
         try:
             files[name] = (directory / name).read_bytes()
         except FileNotFoundError:
@@ -285,6 +297,17 @@ def inspect(workspace: Workspace) -> dict:
         except OSError:
             readable = False
             files[name] = None
+    if (
+        _parse(files.get(MANIFEST)).get("version") == "0.4"
+        or (directory / EC_ARTIFACT).exists()
+    ):
+        try:
+            files[EC_ARTIFACT] = (directory / EC_ARTIFACT).read_bytes()
+        except FileNotFoundError:
+            files[EC_ARTIFACT] = None
+        except OSError:
+            readable = False
+            files[EC_ARTIFACT] = None
     try:
         compiled = (
             load_generation(workspace, pointer)
@@ -310,3 +333,22 @@ def inspect(workspace: Workspace) -> dict:
         "pointer_evidence": pointer_evidence,
         "providers": providers,
     }
+
+
+def verify_execution(compiled: Compilation) -> dict:
+    if not compiled.effect_ready:
+        raise ValidationError("generation is not effect-ready")
+    contract = json.loads(compiled.artifacts[EC_ARTIFACT])
+    verify_contract(contract)
+    execution = compiled.manifest["execution"]
+    if (
+        execution["qualification"] != "LOCAL_REFERENCE"
+        or execution["configuration"]["provider"] != "local_sqlite"
+        or contract["id"] != execution["contract"]
+        or contract["governance"]["enforcement_digest"]
+        != execution["enforcement_digest"]
+    ):
+        raise ValidationError(
+            "the active effect provider does not bind the validated NEC"
+        )
+    return contract

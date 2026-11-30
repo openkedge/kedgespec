@@ -33,3 +33,9 @@ The [case schema](../schemas/case-v0.1.schema.json) defines evaluation inputs. A
 The [v0.2 NIR schema](../schemas/nir-v0.2.schema.json) adds bounded integers, disclosure, and discriminated execution requirements. The [evidence migration](evidence-identity.md) defines interoperable v0.1 and v0.2 judgment formats.
 
 The [local lifecycle specification](governance-lifecycle.md) defines saved plans, approvals, activation, recovery and observable drift.
+
+## Execution planes in v0.4
+
+KedgeSpec derives the NEC and governs its activation. The harness supplies preferences, evidence candidates and the operation proposal. Cedar independently evaluates mandatory conditions. The local execution provider authenticates evidence, enforces exact operation binding, checks its current policy and authority epochs and performs the guarded transaction. Only the target transaction yields the effect receipt.
+
+The deployment path retains the original approval-verification mechanism and exact receipt identity during recovery. Execution adoption is verified against the activated NEC. A local effect transaction shares the workspace activation guard and rejects unresolved adoption. Local state files and normative contracts retain their independent versions. See the [execution provider contract](execution-provider-contract.md) and [protected admission semantics](admission-semantics.md).

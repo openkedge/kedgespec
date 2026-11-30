@@ -1,0 +1,219 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KedgeSpec execution-judgment v0.4",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "0.4"
+    },
+    "kind": {
+      "const": "execution_judgment"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "event": {
+      "enum": [
+        "OPERATION_PROPOSED",
+        "EVIDENCE_REQUESTED",
+        "OPERATION_BOUND",
+        "EVIDENCE_AUTHENTICATED",
+        "EVIDENCE_REJECTED",
+        "MANDATORY_AUTHORIZATION_EVALUATED",
+        "EXECUTION_REQUIREMENT_SATISFIED",
+        "EXECUTION_REQUIREMENT_UNRESOLVED",
+        "ADMISSION_PERMITTED",
+        "ADMISSION_REJECTED",
+        "AUTHORITY_STALE",
+        "EFFECT_COMMITTED",
+        "EFFECT_REJECTED",
+        "EFFECT_OUTCOME_UNKNOWN",
+        "EFFECT_RECONCILED",
+        "DEPENDENCIES_REVALIDATED"
+      ]
+    },
+    "plane": {
+      "enum": [
+        "agent",
+        "control",
+        "execution",
+        "target"
+      ]
+    },
+    "issuer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assurance": {
+      "enum": [
+        "AGENT_REPORTED",
+        "REFERENCE_DERIVED",
+        "NATIVE_PROVIDER",
+        "AUTHENTICATED_EVIDENCE",
+        "LOCAL_ADMISSION",
+        "LOCAL_EFFECT_RECEIPT",
+        "UNRESOLVED"
+      ]
+    },
+    "governance": {
+      "type": "object",
+      "properties": {
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "enforcement_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "unit",
+        "revision",
+        "source_digest",
+        "enforcement_digest"
+      ],
+      "additionalProperties": false
+    },
+    "contract": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "operation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "digest"
+      ],
+      "additionalProperties": false
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      }
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+    },
+    "valid_until": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+        }
+      ]
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      }
+    },
+    "typed_dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "policy",
+              "mandate",
+              "tenet",
+              "evidence",
+              "authority_epoch",
+              "operation_binding",
+              "target_state_version",
+              "admission_decision",
+              "effect_receipt"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "key",
+          "value",
+          "expires_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "explanation": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "version",
+    "kind",
+    "id",
+    "event",
+    "plane",
+    "issuer",
+    "assurance",
+    "governance",
+    "contract",
+    "operation",
+    "rules",
+    "evidence",
+    "at",
+    "valid_until",
+    "dependencies",
+    "typed_dependencies",
+    "explanation"
+  ],
+  "additionalProperties": false
+}
