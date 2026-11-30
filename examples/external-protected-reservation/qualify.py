@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+from base64 import b64encode
 from collections import deque
 from datetime import UTC, datetime
 from pathlib import Path
@@ -60,10 +61,19 @@ def fixture_compile():
     directory = Path(os.environ["KEDGESPEC_QUALIFICATION_DIR"])
     write(directory / f"{inputs['mode']}.input.json", inputs)
     registration = json.loads(compiled.artifacts[REGISTRATION])
-    write(
-        directory / f"{inputs['mode']}.evidence.json",
-        registration["obligation_manifest"]["obligations"],
-    )
+    evidence = {
+        key: {
+            **requirement,
+            "keys": {
+                key_id: b64encode(bytes.fromhex(public)).decode("ascii")
+                for key_id, public in requirement["keys"].items()
+            },
+        }
+        for key, requirement in registration["obligation_manifest"][
+            "obligations"
+        ].items()
+    }
+    write(directory / f"{inputs['mode']}.evidence.json", evidence)
     print(json.dumps({**registration, "parameters": op["parameters"]}))
 
 
@@ -178,7 +188,7 @@ def overlay(root):
     ).unwrap();
     let lineage = h.ledger.export_lineage(&candidate, &operation_key).await.unwrap();
     let public_keys = |n| {
-        keys(n).iter().map(|(id, key)| (id.clone(), hex::encode(key.as_bytes())))
+        keys(n).iter().map(|(id, key)| (id.clone(), base64::engine::general_purpose::STANDARD.encode(key.as_bytes())))
             .collect::<BTreeMap<_, _>>()
     };
     let public_trust = json!({

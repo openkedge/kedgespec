@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+from base64 import b64decode, b64encode
+from binascii import Error as Base64Error
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -47,6 +49,27 @@ def _archive_record(archive: Path, name: str, content: bytes) -> None:
                 )
 
 
+def _registered_evidence(historical: dict) -> dict:
+    """Convert the upstream public trust file's base64 keys to native digest fields."""
+    normalized = {}
+    try:
+        for obligation, requirement in historical.items():
+            keys = {}
+            for key_id, public in requirement["keys"].items():
+                raw = b64decode(public, validate=True)
+                if len(raw) != 32 or b64encode(raw).decode("ascii") != public:
+                    raise ValidationError(
+                        "historical evidence key must be canonical base64 Ed25519"
+                    )
+                keys[key_id] = raw.hex()
+            normalized[obligation] = {**requirement, "keys": keys}
+    except (AttributeError, Base64Error, KeyError, TypeError) as exc:
+        raise ValidationError(
+            "invalid public historical evidence key registration"
+        ) from exc
+    return normalized
+
+
 def verify_history(
     compiled: Compilation,
     operation: dict,
@@ -84,7 +107,8 @@ def verify_history(
         or trusted["gateway_audience"] != wanted["audience"]
         or trusted["descriptor_digest"] != wanted["action"]["digest"]
         or trusted["ownership_epoch"] != wanted["ownership_epoch"]
-        or trusted["evidence"] != registration["obligation_manifest"]["obligations"]
+        or _registered_evidence(trusted["evidence"])
+        != registration["obligation_manifest"]["obligations"]
         or trusted["policy"]
         != {
             "id": policy["id"],
@@ -124,7 +148,12 @@ def verify_history(
             timeout=45,
         )
         report = json.loads(verified.stdout)
-    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+    except subprocess.CalledProcessError as exc:
+        diagnostic = exc.stderr.decode("utf-8", errors="replace").strip()[:500]
+        raise ValidationError(
+            f"native KedgeFlow lineage verification failed: {diagnostic}"
+        ) from exc
+    except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
         raise ValidationError(
             "the pinned KedgeFlow verifier refused the historical bundle"
         ) from exc

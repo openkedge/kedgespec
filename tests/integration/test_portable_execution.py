@@ -3,6 +3,7 @@
 import json
 import runpy
 import unittest
+from base64 import b64encode
 from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -26,6 +27,7 @@ from kedgespec.lifecycle.external import (
     inspect,
     prepare,
 )
+from kedgespec.reasoning.external import _registered_evidence
 from kedgespec.serialization import ValidationError, read_document
 
 ROOT = (
@@ -496,3 +498,15 @@ class PortableExecution(unittest.TestCase):
         ):
             with self.subTest(field=field), self.assertRaises(ValidationError):
                 self.compile(config={**self.config, field: value})
+
+    def test_historical_trust_public_key_encoding_preserves_exact_native_pin(self):
+        registration = json.loads(self.compiled.artifacts[REGISTRATION])
+        obligations = registration["obligation_manifest"]["obligations"]
+        historical = deepcopy(obligations)
+        historical["capacity"]["keys"] = {
+            key_id: b64encode(bytes.fromhex(key)).decode("ascii")
+            for key_id, key in historical["capacity"]["keys"].items()
+        }
+        self.assertEqual(_registered_evidence(historical), obligations)
+        with self.assertRaises(ValidationError):
+            _registered_evidence(obligations)
