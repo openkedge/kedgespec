@@ -1,0 +1,19 @@
+{
+  "bounded_cedar_refinement": "exhaustive_finite_domain (6,144 states + 384 native checks)",
+  "E1_cross_plane_governance_evolution": "deterministic_enumerative (no RNG)",
+  "E2_modality_preservation": "deterministic_enumerative (no RNG)",
+  "E3_aggregate_safety_and_utilization": [
+    101,
+    202,
+    303,
+    404,
+    505
+  ],
+  "E4_typed_reasoning_and_revalidation_ablation": [
+    1001,
+    2002,
+    3003,
+    4004,
+    5005
+  ]
+}

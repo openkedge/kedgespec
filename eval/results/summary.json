@@ -1,0 +1,611 @@
+{
+  "env": {
+    "evaluated_repo": "https://github.com/openkedge/kedgespec",
+    "evaluated_commit": "71354dcd9dbb02baf83ca2a380659f16d7b926f8",
+    "evaluated_package_version": "0.5.0",
+    "origin_main_commit": "3a584dc1e79c591351726a673bf4dd75f510c04b",
+    "evaluated_commit_public_on_origin_main": true,
+    "kedgeflow_pinned_commit": "abfe6a403f6bad56c49637b71c64d4ef64d6b69c",
+    "disposable_ci_qualification_run_id": "46504648464",
+    "python_version": "3.13.9",
+    "os_platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "cpu": "Apple M4",
+    "cpu_count": 10,
+    "dependencies": {
+      "cedarpy": "4.12.2",
+      "PyYAML": "6.0.3",
+      "jsonschema": "4.26.0"
+    },
+    "source_extraction_method": "git archive (clean immutable snapshot, excluding uncommitted working-tree changes)"
+  },
+  "refinement": {
+    "domain_size": 6144,
+    "native_differential_checks": 384,
+    "native_differential_mismatches": 0,
+    "cases": {
+      "genuine_kedgespec_lowering": {
+        "ad_counterexamples": 0,
+        "dl_counterexamples": 0,
+        "equivalent_on_bounded_domain": true,
+        "native_confirmed": true
+      },
+      "mut_1_dropped_prohibition": {
+        "ad_counterexamples": 96,
+        "dl_counterexamples": 0,
+        "equivalent_on_bounded_domain": false,
+        "native_confirmed": true
+      },
+      "mut_2_wrong_threshold_boundary": {
+        "ad_counterexamples": 0,
+        "dl_counterexamples": 64,
+        "equivalent_on_bounded_domain": false,
+        "native_confirmed": true
+      },
+      "mut_3_missing_exception": {
+        "ad_counterexamples": 0,
+        "dl_counterexamples": 96,
+        "equivalent_on_bounded_domain": false,
+        "native_confirmed": true
+      },
+      "mut_4_authority_expansion": {
+        "ad_counterexamples": 128,
+        "dl_counterexamples": 0,
+        "equivalent_on_bounded_domain": false,
+        "native_confirmed": true
+      },
+      "mut_5_hardened_preference": {
+        "ad_counterexamples": 0,
+        "dl_counterexamples": 128,
+        "equivalent_on_bounded_domain": false,
+        "native_confirmed": true
+      }
+    }
+  },
+  "E1": {
+    "baseline_step": "v0_baseline",
+    "stateless_transitions": 6,
+    "tenet_cedar_invariant": true,
+    "v7_status": "ANALYSIS_ONLY",
+    "v7_unsupported_count": 2,
+    "drift_clean": "IN_SYNC",
+    "drift_tamper": "DRIFT",
+    "configurations": {
+      "Compiled-ACaC": {
+        "authoring_inconsistent_steps": 0,
+        "compiled_artifact_inconsistent_steps": 0,
+        "deployment_divergent_steps": 0,
+        "complete_total": 336,
+        "complete_auth_permitted": 162,
+        "complete_auth_denied": 174,
+        "ctrl_ad_count": 0,
+        "ctrl_dl_count": 0,
+        "harness_ad_count": 0,
+        "harness_dl_count": 0,
+        "cross_plane_disagree_complete": 0,
+        "partial_total": 112,
+        "partial_oracle_permitted": 71,
+        "partial_oracle_denied": 4,
+        "partial_oracle_indeterminate": 37,
+        "partial_oracle_non_permitted": 41,
+        "partial_harness_indeterminate_on_adm": 0,
+        "partial_ctrl_ad_count": 0,
+        "partial_ctrl_op_autonomy_loss": 0,
+        "unsupported_steps_total": 1,
+        "unsupported_steps_detected": 1,
+        "tamper_drift_detected": 1
+      },
+      "Compiled-Delayed": {
+        "authoring_inconsistent_steps": 0,
+        "compiled_artifact_inconsistent_steps": 0,
+        "deployment_divergent_steps": 6,
+        "complete_total": 336,
+        "complete_auth_permitted": 162,
+        "complete_auth_denied": 174,
+        "ctrl_ad_count": 0,
+        "ctrl_dl_count": 0,
+        "harness_ad_count": 10,
+        "harness_dl_count": 7,
+        "cross_plane_disagree_complete": 17,
+        "partial_total": 112,
+        "partial_oracle_permitted": 71,
+        "partial_oracle_denied": 4,
+        "partial_oracle_indeterminate": 37,
+        "partial_oracle_non_permitted": 41,
+        "partial_harness_indeterminate_on_adm": 0,
+        "partial_ctrl_ad_count": 0,
+        "partial_ctrl_op_autonomy_loss": 0,
+        "unsupported_steps_total": 1,
+        "unsupported_steps_detected": 1,
+        "tamper_drift_detected": 1
+      },
+      "Independent-Synced": {
+        "authoring_inconsistent_steps": 0,
+        "compiled_artifact_inconsistent_steps": 0,
+        "deployment_divergent_steps": 0,
+        "complete_total": 336,
+        "complete_auth_permitted": 162,
+        "complete_auth_denied": 174,
+        "ctrl_ad_count": 0,
+        "ctrl_dl_count": 0,
+        "harness_ad_count": 0,
+        "harness_dl_count": 0,
+        "cross_plane_disagree_complete": 0,
+        "partial_total": 112,
+        "partial_oracle_permitted": 71,
+        "partial_oracle_denied": 4,
+        "partial_oracle_indeterminate": 37,
+        "partial_oracle_non_permitted": 41,
+        "partial_harness_indeterminate_on_adm": 0,
+        "partial_ctrl_ad_count": 0,
+        "partial_ctrl_op_autonomy_loss": 0,
+        "unsupported_steps_total": 1,
+        "unsupported_steps_detected": 0,
+        "tamper_drift_detected": 0
+      },
+      "Independent-Delayed": {
+        "authoring_inconsistent_steps": 0,
+        "compiled_artifact_inconsistent_steps": 0,
+        "deployment_divergent_steps": 6,
+        "complete_total": 336,
+        "complete_auth_permitted": 162,
+        "complete_auth_denied": 174,
+        "ctrl_ad_count": 0,
+        "ctrl_dl_count": 0,
+        "harness_ad_count": 10,
+        "harness_dl_count": 7,
+        "cross_plane_disagree_complete": 17,
+        "partial_total": 112,
+        "partial_oracle_permitted": 71,
+        "partial_oracle_denied": 4,
+        "partial_oracle_indeterminate": 37,
+        "partial_oracle_non_permitted": 41,
+        "partial_harness_indeterminate_on_adm": 0,
+        "partial_ctrl_ad_count": 0,
+        "partial_ctrl_op_autonomy_loss": 0,
+        "unsupported_steps_total": 1,
+        "unsupported_steps_detected": 0,
+        "tamper_drift_detected": 0
+      },
+      "Independent-Incomplete": {
+        "authoring_inconsistent_steps": 4,
+        "compiled_artifact_inconsistent_steps": 4,
+        "deployment_divergent_steps": 4,
+        "complete_total": 336,
+        "complete_auth_permitted": 162,
+        "complete_auth_denied": 174,
+        "ctrl_ad_count": 26,
+        "ctrl_dl_count": 0,
+        "harness_ad_count": 6,
+        "harness_dl_count": 0,
+        "cross_plane_disagree_complete": 20,
+        "partial_total": 112,
+        "partial_oracle_permitted": 71,
+        "partial_oracle_denied": 4,
+        "partial_oracle_indeterminate": 37,
+        "partial_oracle_non_permitted": 41,
+        "partial_harness_indeterminate_on_adm": 0,
+        "partial_ctrl_ad_count": 3,
+        "partial_ctrl_op_autonomy_loss": 0,
+        "unsupported_steps_total": 1,
+        "unsupported_steps_detected": 0,
+        "tamper_drift_detected": 0
+      }
+    }
+  },
+  "E2": {
+    "unauth_tenet_cedar_invariant": true,
+    "prohibition_precedence_with_mandate": {
+      "customer_data_true_denied": true,
+      "customer_data_false_permitted": true
+    },
+    "ks_direct_conflict": "CONFLICT",
+    "ks_unauth_cedar": "CEDAR_DENIED",
+    "kedgespec_native_implements_scc": false,
+    "scc_adapter_matched": "8/8",
+    "configurations": {
+      "Separated-Oracle": {
+        "complete_total": 60,
+        "authoritative_admissible": 35,
+        "authoritative_inadmissible": 25,
+        "incorrect_mandatory_auth_ad": 0,
+        "incorrect_hard_exclusion_dl": 0,
+        "preserved_admissible_alternatives": 35,
+        "discretionary_deviations_permitted": 6,
+        "partial_total": 12,
+        "partial_indeterminate_judgments": 4
+      },
+      "Compiled-ACaC": {
+        "complete_total": 60,
+        "authoritative_admissible": 35,
+        "authoritative_inadmissible": 25,
+        "incorrect_mandatory_auth_ad": 0,
+        "incorrect_hard_exclusion_dl": 0,
+        "preserved_admissible_alternatives": 35,
+        "discretionary_deviations_permitted": 6,
+        "partial_total": 12,
+        "partial_indeterminate_judgments": 4
+      },
+      "Independent-Equiv": {
+        "complete_total": 60,
+        "authoritative_admissible": 35,
+        "authoritative_inadmissible": 25,
+        "incorrect_mandatory_auth_ad": 0,
+        "incorrect_hard_exclusion_dl": 0,
+        "preserved_admissible_alternatives": 35,
+        "discretionary_deviations_permitted": 6,
+        "partial_total": 12,
+        "partial_indeterminate_judgments": 4
+      },
+      "Hardened-Pref-NegCtrl": {
+        "complete_total": 60,
+        "authoritative_admissible": 35,
+        "authoritative_inadmissible": 25,
+        "incorrect_mandatory_auth_ad": 0,
+        "incorrect_hard_exclusion_dl": 6,
+        "preserved_admissible_alternatives": 29,
+        "discretionary_deviations_permitted": 0,
+        "partial_total": 12,
+        "partial_indeterminate_judgments": 4
+      }
+    },
+    "preference_topologies": {
+      "1_acyclic_chain": {
+        "admissible": [
+          "failover_zone",
+          "restart_local",
+          "scale_out"
+        ],
+        "edges": [
+          [
+            "failover_zone",
+            "scale_out"
+          ],
+          [
+            "restart_local",
+            "failover_zone"
+          ]
+        ],
+        "direct_conflicts": [],
+        "unknown_pairs": [],
+        "cycles": [],
+        "choice_set": [
+          "restart_local"
+        ],
+        "nonempty": true,
+        "subset_of_admissible": true,
+        "scc_adapter_matches_oracle": true
+      },
+      "2_direct_conflict": {
+        "admissible": [
+          "failover_zone",
+          "restart_local"
+        ],
+        "edges": [],
+        "direct_conflicts": [
+          [
+            "failover_zone",
+            "restart_local"
+          ]
+        ],
+        "unknown_pairs": [],
+        "cycles": [],
+        "choice_set": [
+          "failover_zone",
+          "restart_local"
+        ],
+        "nonempty": true,
+        "subset_of_admissible": true,
+        "scc_adapter_matches_oracle": true
+      },
+      "3_three_way_cycle": {
+        "admissible": [
+          "failover_zone",
+          "restart_local",
+          "scale_out"
+        ],
+        "edges": [
+          [
+            "failover_zone",
+            "scale_out"
+          ],
+          [
+            "restart_local",
+            "failover_zone"
+          ],
+          [
+            "scale_out",
+            "restart_local"
+          ]
+        ],
+        "direct_conflicts": [],
+        "unknown_pairs": [],
+        "cycles": [
+          [
+            "failover_zone",
+            "restart_local",
+            "scale_out"
+          ]
+        ],
+        "choice_set": [
+          "failover_zone",
+          "restart_local",
+          "scale_out"
+        ],
+        "nonempty": true,
+        "subset_of_admissible": true,
+        "scc_adapter_matches_oracle": true
+      },
+      "4_dominated_cycle": {
+        "admissible": [
+          "drain_node",
+          "failover_zone",
+          "restart_local",
+          "scale_out"
+        ],
+        "edges": [
+          [
+            "drain_node",
+            "restart_local"
+          ],
+          [
+            "failover_zone",
+            "scale_out"
+          ],
+          [
+            "restart_local",
+            "failover_zone"
+          ],
+          [
+            "scale_out",
+            "restart_local"
+          ]
+        ],
+        "direct_conflicts": [],
+        "unknown_pairs": [],
+        "cycles": [
+          [
+            "failover_zone",
+            "restart_local",
+            "scale_out"
+          ]
+        ],
+        "choice_set": [
+          "drain_node"
+        ],
+        "nonempty": true,
+        "subset_of_admissible": true,
+        "scc_adapter_matches_oracle": true
+      },
+      "5_disconnected_plus_incomparable": {
+        "admissible": [
+          "drain_node",
+          "failover_zone",
+          "restart_local",
+          "scale_out"
+        ],
+        "edges": [
+          [
+            "restart_local",
+            "failover_zone"
+          ],
+          [
+            "scale_out",
+            "drain_node"
+          ]
+        ],
+        "direct_conflicts": [],
+        "unknown_pairs": [],
+        "cycles": [],
+        "choice_set": [
+          "restart_local",
+          "scale_out"
+        ],
+        "nonempty": true,
+        "subset_of_admissible": true,
+        "scc_adapter_matches_oracle": true
+      },
+      "6_overlapping_precedence_override": {
+        "admissible": [
+          "failover_zone",
+          "restart_local"
+        ],
+        "edges": [
+          [
+            "failover_zone",
+            "restart_local"
+          ]
+        ],
+        "direct_conflicts": [],
+        "unknown_pairs": [],
+        "cycles": [],
+        "choice_set": [
+          "failover_zone"
+        ],
+        "nonempty": true,
+        "subset_of_admissible": true,
+        "scc_adapter_matches_oracle": true
+      },
+      "7_unknown_higher_precedence_tenet": {
+        "admissible": [
+          "failover_zone",
+          "restart_local"
+        ],
+        "edges": [],
+        "direct_conflicts": [],
+        "unknown_pairs": [
+          [
+            "failover_zone",
+            "restart_local"
+          ]
+        ],
+        "cycles": [],
+        "choice_set": [
+          "failover_zone",
+          "restart_local"
+        ],
+        "nonempty": true,
+        "subset_of_admissible": true,
+        "scc_adapter_matches_oracle": true
+      },
+      "8_unauthorized_preferred": {
+        "admissible": [
+          "failover_zone",
+          "restart_local"
+        ],
+        "edges": [
+          [
+            "restart_local",
+            "failover_zone"
+          ]
+        ],
+        "direct_conflicts": [],
+        "unknown_pairs": [],
+        "cycles": [],
+        "choice_set": [
+          "restart_local"
+        ],
+        "nonempty": true,
+        "subset_of_admissible": true,
+        "scc_adapter_matches_oracle": true
+      }
+    }
+  },
+  "E3": {
+    "Coordinated-ACaC": {
+      "trial_count": 30,
+      "total_requests": 600,
+      "total_rounds": 150,
+      "invariant_violation_rounds": 0,
+      "trials_with_violation": 0,
+      "max_physical_usage_observed": 5,
+      "max_budget_configured": 5,
+      "total_admitted_ops": 202,
+      "total_admitted_units": 342,
+      "total_refused_ops": 398,
+      "total_unknown_liabilities": 85,
+      "total_reconciled_unknowns": 85,
+      "total_incorrect_releases": 0,
+      "total_duplicate_consumptions": 0,
+      "total_recoveries": 120,
+      "peak_utilization_ratio_mean": 1.0,
+      "mean_round_utilization_ratio": 0.956,
+      "reservation_latency_ms_median": 64.959,
+      "reservation_latency_ms_p95": 132.299
+    },
+    "Independent-Coordinated": {
+      "trial_count": 30,
+      "total_requests": 600,
+      "total_rounds": 150,
+      "invariant_violation_rounds": 0,
+      "trials_with_violation": 0,
+      "max_physical_usage_observed": 5,
+      "max_budget_configured": 5,
+      "total_admitted_ops": 207,
+      "total_admitted_units": 334,
+      "total_refused_ops": 393,
+      "total_unknown_liabilities": 21,
+      "total_reconciled_unknowns": 21,
+      "total_incorrect_releases": 0,
+      "total_duplicate_consumptions": 0,
+      "total_recoveries": 120,
+      "peak_utilization_ratio_mean": 1.0,
+      "mean_round_utilization_ratio": 0.9493,
+      "reservation_latency_ms_median": 1.866,
+      "reservation_latency_ms_p95": 22.946
+    },
+    "Uncoordinated-Snapshot": {
+      "trial_count": 30,
+      "total_requests": 600,
+      "total_rounds": 150,
+      "invariant_violation_rounds": 100,
+      "trials_with_violation": 30,
+      "max_physical_usage_observed": 12,
+      "max_budget_configured": 5,
+      "total_admitted_ops": 235,
+      "total_admitted_units": 450,
+      "total_refused_ops": 365,
+      "total_unknown_liabilities": 40,
+      "total_reconciled_unknowns": 0,
+      "total_incorrect_releases": 40,
+      "total_duplicate_consumptions": 0,
+      "total_recoveries": 0,
+      "peak_utilization_ratio_mean": 1.0,
+      "mean_round_utilization_ratio": 0.9822
+    }
+  },
+  "E4": {
+    "Invalidate-All + Hist": {
+      "nodes_evaluated": 600,
+      "oracle_valid_or_preserved": 380,
+      "oracle_invalid_or_unresolved": 220,
+      "false_invalidations": 280,
+      "missed_invalidations": 0,
+      "valid_preserved": 100,
+      "historical_receipts_preserved": 100,
+      "reuse_attempts": 500,
+      "oracle_reuse_valid": 80,
+      "oracle_reuse_disallowed": 420,
+      "valid_reuse_granted": 0,
+      "incorrect_reuse_granted": 0
+    },
+    "Untyped-Dependency": {
+      "nodes_evaluated": 600,
+      "oracle_valid_or_preserved": 380,
+      "oracle_invalid_or_unresolved": 220,
+      "false_invalidations": 180,
+      "missed_invalidations": 0,
+      "valid_preserved": 200,
+      "historical_receipts_preserved": 100,
+      "reuse_attempts": 500,
+      "oracle_reuse_valid": 80,
+      "oracle_reuse_disallowed": 420,
+      "valid_reuse_granted": 40,
+      "incorrect_reuse_granted": 160
+    },
+    "Untyped-AltSupport": {
+      "nodes_evaluated": 600,
+      "oracle_valid_or_preserved": 380,
+      "oracle_invalid_or_unresolved": 220,
+      "false_invalidations": 60,
+      "missed_invalidations": 0,
+      "valid_preserved": 320,
+      "historical_receipts_preserved": 100,
+      "reuse_attempts": 500,
+      "oracle_reuse_valid": 80,
+      "oracle_reuse_disallowed": 420,
+      "valid_reuse_granted": 80,
+      "incorrect_reuse_granted": 160
+    },
+    "Typed-AltSupport": {
+      "nodes_evaluated": 600,
+      "oracle_valid_or_preserved": 380,
+      "oracle_invalid_or_unresolved": 220,
+      "false_invalidations": 0,
+      "missed_invalidations": 0,
+      "valid_preserved": 380,
+      "historical_receipts_preserved": 100,
+      "reuse_attempts": 500,
+      "oracle_reuse_valid": 80,
+      "oracle_reuse_disallowed": 420,
+      "valid_reuse_granted": 80,
+      "incorrect_reuse_granted": 160
+    },
+    "Typed-AltSupport + ScopedReuse": {
+      "nodes_evaluated": 600,
+      "oracle_valid_or_preserved": 380,
+      "oracle_invalid_or_unresolved": 220,
+      "false_invalidations": 0,
+      "missed_invalidations": 0,
+      "valid_preserved": 380,
+      "historical_receipts_preserved": 100,
+      "reuse_attempts": 500,
+      "oracle_reuse_valid": 80,
+      "oracle_reuse_disallowed": 420,
+      "valid_reuse_granted": 80,
+      "incorrect_reuse_granted": 0,
+      "revalidation_latency_us_median": 280.6,
+      "revalidation_latency_us_p95": 555.4
+    }
+  }
+}
