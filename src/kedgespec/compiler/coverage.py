@@ -299,3 +299,242 @@ def plan_coverage(
     return CoveragePlan(
         providers, cedar, harness, analyses, tuple(assignments), tuple(gaps)
     )
+
+
+VALID_PRESERVATION_CLASSES: frozenset[str] = frozenset(
+    {
+        "immutable_operation_binding",
+        "monotonic_historical_evidence",
+        "non_revocable_lease",
+        "revocable_authority",
+        "coordinated_reservation",
+        "admission_time_revalidation",
+        "atomic_target_predicate",
+    }
+)
+
+VALID_PREDICATE_KINDS: frozenset[str] = frozenset(
+    {
+        "boundary_predicate",
+        "continuous_invariant",
+        "transition_constraint",
+        "post_state_invariant",
+        "temporal_obligation",
+    }
+)
+
+
+@dataclass(frozen=True)
+class StaticClauseSpec:
+    """Mandatory clause contract evaluated by compile-time CheckStaticCoverage."""
+
+    clause_id: str
+    rule_id: str
+    semantic_fragment: str
+    required_assurance_profile: str
+    predicate_kind: str = "boundary_predicate"
+    state_dependencies: tuple[str, ...] = ()
+    allowed_preservation_classes: tuple[str, ...] = ()
+    required_boundary: str = "commit_boundary"
+    requires_coordination: bool = False
+    requires_evidence_mechanism: bool = False
+    requires_immediate_revocation: bool = False
+
+
+@dataclass(frozen=True)
+class ProviderCapabilityContract:
+    """Provider capability and qualification contract for static coverage analysis."""
+
+    provider_id: str
+    provider_version: str
+    supported_fragments: frozenset[str]
+    qualification_status: str  # QUALIFIED | SELF_DECLARED_ONLY | UNQUALIFIED | UNKNOWN
+    qualified_profiles: frozenset[str]
+    supported_preservation_classes: frozenset[str]
+    supported_boundaries: frozenset[str]
+    supported_predicate_kinds: frozenset[str] = VALID_PREDICATE_KINDS
+    trust_assumptions: frozenset[str] = frozenset()
+    incompatible_assumptions: frozenset[str] = frozenset()
+    has_coordination: bool = False
+    has_evidence_verification: bool = False
+
+
+@dataclass(frozen=True)
+class StaticCoverageResult:
+    """Five-outcome compile-time static coverage analysis result (Procedure 1a)."""
+
+    outcome: str  # COMPATIBLE_AND_QUALIFIED | STATICALLY_COMPATIBLE_UNQUALIFIED | UNSUPPORTED | INCOMPATIBLE | UNRESOLVED
+    clause_assignments: dict[str, str]
+    clause_outcomes: dict[str, str]
+    reasons: tuple[str, ...]
+
+
+def check_static_coverage(
+    clauses: list[StaticClauseSpec],
+    providers: list[ProviderCapabilityContract],
+) -> StaticCoverageResult:
+    """Compile-time CheckStaticCoverage(N, C) separating static qualification from runtime admission.
+
+    A provider's self-declared feature list is insufficient for COMPATIBLE_AND_QUALIFIED;
+    any non-qualified outcome downgrades deployment readiness to ANALYSIS_ONLY.
+    """
+    if not clauses:
+        return StaticCoverageResult(
+            outcome="COMPATIBLE_AND_QUALIFIED",
+            clause_assignments={},
+            clause_outcomes={},
+            reasons=(),
+        )
+
+    clause_assignments: dict[str, str] = {}
+    clause_outcomes: dict[str, str] = {}
+    reasons: list[str] = []
+    selected_providers: list[ProviderCapabilityContract] = []
+
+    for clause in clauses:
+        if clause.predicate_kind not in VALID_PREDICATE_KINDS:
+            clause_outcomes[clause.clause_id] = "UNRESOLVED"
+            reasons.append(f"UNKNOWN_PREDICATE_KIND:{clause.clause_id}")
+            continue
+        if not clause.allowed_preservation_classes:
+            clause_outcomes[clause.clause_id] = "UNRESOLVED"
+            reasons.append(f"UNSPECIFIED_PRESERVATION_CLASS:{clause.clause_id}")
+            continue
+
+        frag_matches = [
+            provider
+            for provider in providers
+            if clause.semantic_fragment in provider.supported_fragments
+        ]
+        if not frag_matches:
+            clause_outcomes[clause.clause_id] = "UNSUPPORTED"
+            reasons.append(
+                f"NO_PROVIDER_FOR_FRAGMENT:{clause.clause_id}:{clause.semantic_fragment}"
+            )
+            continue
+
+        best_qualified: ProviderCapabilityContract | None = None
+        best_unqualified: ProviderCapabilityContract | None = None
+        best_unresolved: ProviderCapabilityContract | None = None
+        incompat_reasons: list[str] = []
+
+        for provider in frag_matches:
+            if clause.predicate_kind not in provider.supported_predicate_kinds:
+                incompat_reasons.append(
+                    f"PREDICATE_KIND_UNSUPPORTED:{clause.clause_id}:{provider.provider_id}"
+                )
+                continue
+            if clause.required_boundary not in provider.supported_boundaries:
+                incompat_reasons.append(
+                    f"BOUNDARY_UNSUPPORTED:{clause.clause_id}:{provider.provider_id}"
+                )
+                continue
+            if clause.requires_coordination and not provider.has_coordination:
+                incompat_reasons.append(
+                    f"COORDINATION_MISSING:{clause.clause_id}:{provider.provider_id}"
+                )
+                continue
+            if (
+                clause.requires_evidence_mechanism
+                and not provider.has_evidence_verification
+            ):
+                incompat_reasons.append(
+                    f"EVIDENCE_MECH_MISSING:{clause.clause_id}:{provider.provider_id}"
+                )
+                continue
+
+            compatible_pcs: list[str] = []
+            for pc in clause.allowed_preservation_classes:
+                if pc not in provider.supported_preservation_classes:
+                    continue
+                if pc == "immutable_operation_binding" and clause.state_dependencies:
+                    incompat_reasons.append(
+                        f"IMMUTABLE_PC_WITH_MUTABLE_DEPS:{clause.clause_id}"
+                    )
+                    continue
+                if (
+                    pc == "non_revocable_lease"
+                    and clause.requires_immediate_revocation
+                ):
+                    incompat_reasons.append(
+                        f"LEASE_INCOMPATIBLE_WITH_IMMEDIATE_REVOCATION:{clause.clause_id}"
+                    )
+                    continue
+                if (
+                    clause.predicate_kind == "continuous_invariant"
+                    and pc == "admission_time_revalidation"
+                ):
+                    incompat_reasons.append(
+                        f"CONTINUOUS_INVARIANT_NEEDS_CONTINUOUS_GUARD:{clause.clause_id}"
+                    )
+                    continue
+                compatible_pcs.append(pc)
+
+            if not compatible_pcs:
+                incompat_reasons.append(
+                    f"NO_COMPATIBLE_PRESERVATION_CLASS:{clause.clause_id}:{provider.provider_id}"
+                )
+                continue
+
+            if (
+                provider.qualification_status == "QUALIFIED"
+                and clause.required_assurance_profile in provider.qualified_profiles
+            ):
+                best_qualified = provider
+                break
+            elif provider.qualification_status == "UNKNOWN":
+                best_unresolved = provider
+            else:
+                best_unqualified = provider
+
+        if best_qualified is not None:
+            clause_assignments[clause.clause_id] = best_qualified.provider_id
+            clause_outcomes[clause.clause_id] = "COMPATIBLE_AND_QUALIFIED"
+            selected_providers.append(best_qualified)
+        elif best_unqualified is not None:
+            clause_assignments[clause.clause_id] = best_unqualified.provider_id
+            clause_outcomes[clause.clause_id] = "STATICALLY_COMPATIBLE_UNQUALIFIED"
+            selected_providers.append(best_unqualified)
+            reasons.append(
+                f"UNQUALIFIED_OR_SELF_DECLARED_ONLY:{clause.clause_id}:{best_unqualified.provider_id}"
+            )
+        elif best_unresolved is not None:
+            clause_outcomes[clause.clause_id] = "UNRESOLVED"
+            reasons.append(
+                f"QUALIFICATION_UNRESOLVED:{clause.clause_id}:{best_unresolved.provider_id}"
+            )
+        else:
+            clause_outcomes[clause.clause_id] = "INCOMPATIBLE"
+            reasons.extend(incompat_reasons or [f"INCOMPATIBLE_PROVIDER:{clause.clause_id}"])
+
+    all_assumptions: set[str] = set()
+    for provider in selected_providers:
+        all_assumptions.update(provider.trust_assumptions)
+    for provider in selected_providers:
+        conflicts = all_assumptions.intersection(provider.incompatible_assumptions)
+        for item in sorted(conflicts):
+            reasons.append(
+                f"MUTUALLY_INCOMPATIBLE_ASSUMPTIONS:{provider.provider_id}:{item}"
+            )
+
+    if any(r.startswith("MUTUALLY_INCOMPATIBLE_ASSUMPTIONS:") for r in reasons):
+        overall = "INCOMPATIBLE"
+    elif any(v == "UNSUPPORTED" for v in clause_outcomes.values()):
+        overall = "UNSUPPORTED"
+    elif any(v == "INCOMPATIBLE" for v in clause_outcomes.values()):
+        overall = "INCOMPATIBLE"
+    elif any(v == "UNRESOLVED" for v in clause_outcomes.values()):
+        overall = "UNRESOLVED"
+    elif any(
+        v == "STATICALLY_COMPATIBLE_UNQUALIFIED" for v in clause_outcomes.values()
+    ):
+        overall = "STATICALLY_COMPATIBLE_UNQUALIFIED"
+    else:
+        overall = "COMPATIBLE_AND_QUALIFIED"
+
+    return StaticCoverageResult(
+        outcome=overall,
+        clause_assignments=clause_assignments,
+        clause_outcomes=clause_outcomes,
+        reasons=tuple(sorted(set(reasons))),
+    )

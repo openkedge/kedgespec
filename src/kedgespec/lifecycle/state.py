@@ -63,12 +63,16 @@ class StateStore:
             "last_operation": None,
         }
 
-    def read(self) -> dict:
+    def read_raw(self) -> str | None:
         with self._db() as db:
             row = db.execute(
                 "SELECT payload FROM workspace WHERE singleton = 1"
             ).fetchone()
-        result = json.loads(row[0]) if row else self._initial()
+        return row[0] if row else None
+
+    def read(self) -> dict:
+        raw = self.read_raw()
+        result = json.loads(raw) if raw else self._initial()
         validate_structure("governance-state", result, result.get("version", VERSION))
         if result["workspace"] != self.workspace.id:
             raise ValidationError("the state backend belongs to a different workspace")

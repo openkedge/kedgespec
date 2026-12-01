@@ -1,9 +1,12 @@
 """Protected restart admission serialized with governance activation and target state."""
 
+import hashlib
 import json
 import sqlite3
+import threading
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 from typing import Protocol
 
 from ..adapters.cedar import CedarAdapter
@@ -92,6 +95,7 @@ class LocalRestart:
         evidence: EvidenceVerifier,
         *,
         clock: Clock | None = None,
+        cache_active_policy: bool = True,
     ):
         self.workspace = workspace
         self.evidence = evidence
@@ -99,8 +103,43 @@ class LocalRestart:
         self.target = TargetStore(workspace.path("state_dir") / "restart.sqlite")
         self.state = StateStore(workspace)
         self.monitor = duties.Monitor(self.target, self.clock)
+        self._cache_active_policy = cache_active_policy
+        self._cache_lock = threading.Lock()
+        self._cached_entry: tuple[str, bytes, Path, tuple[tuple[str, bytes], ...], ActivePolicy] | None = None
+
+    @staticmethod
+    def _release_hashes(directory: Path) -> tuple[tuple[str, bytes], ...] | None:
+        try:
+            entries = sorted(p for p in directory.rglob("*") if p.is_file())
+            return tuple(
+                (p.relative_to(directory).as_posix(), hashlib.sha256(p.read_bytes()).digest())
+                for p in entries
+            )
+        except OSError:
+            return None
 
     def _active(self) -> ActivePolicy:
+        raw_state: str | None = None
+        raw_pointer: bytes | None = None
+        if self._cache_active_policy:
+            raw_state = self.state.read_raw()
+            try:
+                raw_pointer = self.workspace.pointer.read_bytes()
+            except OSError:
+                raw_pointer = None
+            with self._cache_lock:
+                entry = self._cached_entry
+            if (
+                entry is not None
+                and raw_state is not None
+                and raw_pointer is not None
+                and entry[0] == raw_state
+                and entry[1] == raw_pointer
+            ):
+                current_hashes = self._release_hashes(entry[2])
+                if current_hashes == entry[3]:
+                    return entry[4]
+
         state = self.state.read()
         deployed = state["deployed"]
         status, pointer, _ = read_pointer(self.workspace)
@@ -110,6 +149,8 @@ class LocalRestart:
             or deployed is None
             or pointer != deployed["pointer"]
         ):
+            with self._cache_lock:
+                self._cached_entry = None
             raise AdmissionError(
                 "GOVERNANCE_UNRESOLVED", "no fully verified effect generation is active"
             )
@@ -121,8 +162,30 @@ class LocalRestart:
                 )
             contract = verify_execution(compiled)
         except (OSError, ValidationError) as exc:
+            with self._cache_lock:
+                self._cached_entry = None
             raise AdmissionError("GOVERNANCE_UNRESOLVED", str(exc)) from exc
-        return ActivePolicy(compiled, contract, state["policy_epoch"])
+        active = ActivePolicy(compiled, contract, state["policy_epoch"])
+        if self._cache_active_policy:
+            if raw_state is None:
+                raw_state = self.state.read_raw()
+            if raw_pointer is None:
+                try:
+                    raw_pointer = self.workspace.pointer.read_bytes()
+                except OSError:
+                    raw_pointer = None
+            release_dir = self.workspace.release_dir(pointer["release"])
+            hashes = self._release_hashes(release_dir)
+            if raw_state is not None and raw_pointer is not None and hashes is not None:
+                with self._cache_lock:
+                    self._cached_entry = (
+                        raw_state,
+                        raw_pointer,
+                        release_dir,
+                        hashes,
+                        active,
+                    )
+        return active
 
     def current_contract(self) -> dict:
         with self.state.locked():
