@@ -32,6 +32,6 @@ The v0.7 ledger brings interoperable judgment records, alternative typed support
 
 Concise YAML and pinned local modules drive the existing compiler, lifecycle, aggregate coordinator and reasoning ledger. Native OPA and LangGraph exercise bounded optional profiles. The packaged alpha preview includes an integrated flagship and reproducible research artifacts. [Release qualification](docs/milestones/08-developer-preview.md)
 
-## Proposed Milestone 9 — Validate with design partners
+## Milestone 9 — Reference and developer preview qualification
 
-Reproduce the reported safety and autonomy measurements with independent teams, validate provider conformance and documentation usability, and qualify one explicitly approved remote deployment boundary. Use feedback from the implemented preview to select the next small integration.
+Research reproduction, implementation-neutral conformance and local release preparation are documented separately. Independent design-partner onboarding and external deployment qualification remain pending. [M9A research](docs/milestones/09a-research-qualification.md), [M9B specification](docs/milestones/09b-reference-specification.md), [M9C preview](docs/milestones/09c-preview-qualification.md)

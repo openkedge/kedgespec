@@ -147,7 +147,7 @@ def run_graph_trial(seed: int, perturbation: str, trial_idx: int) -> dict[str, A
     subj_other_res = {**subj, "resource": other_res}
 
     missing_flag = perturbation == "missing_dependency"
-    untyped_gov_changed = perturbation == "tenet_change"
+    untyped_gov_changed = perturbation in {"tenet_change", "mandatory_policy_change"}
 
     # 6 core revalidation nodes (note: feas_node has OVERLAPPING support sets sharing M1!)
     oracle_nodes: dict[str, OracleJudgmentNode] = {
@@ -237,6 +237,10 @@ def run_graph_trial(seed: int, perturbation: str, trial_idx: int) -> dict[str, A
         cur_pins[("authority_epoch", "M1")] = (f"auth-v{seed}-revoked", "WITHDRAWN")
     elif perturbation == "missing_dependency":
         del cur_pins[("evidence", "health_primary")]
+    elif perturbation == "contradicted_evidence":
+        cur_pins[("evidence", "health_primary")] = (pin_ev1, "CONTRADICTED")
+    elif perturbation == "mandatory_policy_change":
+        cur_pins[("authority_epoch", "M1")] = (f"auth-v{seed}-changed-policy", "SUPERSEDED")
 
     with tempfile.TemporaryDirectory() as tmpdir:
         ledger = Ledger(Path(tmpdir) / "e4.sqlite")
@@ -532,6 +536,14 @@ def run_e4() -> dict[str, Any]:
         "reuse_checks_per_graph": 5,
         "summary": agg,
         "protected_integration": integration_dataset(),
+        "supplemental_graphs": [
+            {"perturbation": perturbation, "seed": seed,
+             "summary": run_graph_trial(seed, perturbation, i)["per_strategy"]}
+            for i, (seed, perturbation) in enumerate(
+                (seed, perturbation) for seed in SEEDS
+                for perturbation in ("contradicted_evidence", "mandatory_policy_change")
+            )
+        ],
     }
 
 

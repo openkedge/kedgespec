@@ -1,0 +1,38 @@
+{
+  "dependencies": [
+    {
+      "name": "build",
+      "version": "1.6.1",
+      "vulns": []
+    },
+    {
+      "name": "packaging",
+      "version": "26.4",
+      "vulns": []
+    },
+    {
+      "name": "pyproject-hooks",
+      "version": "1.3.3",
+      "vulns": []
+    },
+    {
+      "name": "setuptools",
+      "version": "83.0.0",
+      "vulns": [
+        {
+          "id": "GHSA-xmj3-9gf7-h52w",
+          "fix_versions": [
+            "84.1.0"
+          ],
+          "aliases": []
+        }
+      ]
+    },
+    {
+      "name": "wheel",
+      "version": "0.48.0",
+      "vulns": []
+    }
+  ],
+  "fixes": []
+}

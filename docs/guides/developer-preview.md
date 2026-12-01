@@ -57,3 +57,9 @@ Use `kedgespec import cedar ARTIFACT --bindings BINDINGS` and `kedgespec import 
 ## Command results
 
 Exit code 0 indicates successful operation or evaluation. Code 2 indicates invalid, unreadable or incompatible input or a missing optional runtime. Code 3 indicates unsupported deployment or analysis-only coverage. Code 4 indicates an unresolved, drifted or refused lifecycle transition. JSON output distinguishes provider verdict from the process exit status.
+
+## Release artifacts and evaluation
+
+Use `kedgespec --version` to confirm the installed wheel. The wheel includes the normative JSON schemas. Example source and conformance files are available in the source distribution or their respective bundles. Verify `SHA256SUMS` before unpacking a candidate. The research protocol uses a full Git checkout because it validates and extracts an exact historical implementation commit.
+
+OPA evaluates the restricted Boolean stateless fragment. It operates through the `opa` CLI profile and does not adopt policy through the existing plan/apply workflow. Use the operator-maintained binary and the checksum-pinned CI procedure for qualified native tests. [Flagship output](../../examples/agent-controls-as-code/README.md), [Preview qualification](../milestones/09c-preview-qualification.md)

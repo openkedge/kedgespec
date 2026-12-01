@@ -121,6 +121,11 @@ class AuthoringTests(unittest.TestCase):
         with self.assertRaisesRegex(SourceError, "requested version"):
             self.pin()
 
+    def test_malformed_lock_is_rejected_during_source_validation(self):
+        write_json(self.lock, [])
+        with self.assertRaisesRegex(ValidationError, "must be a mapping"):
+            resolve(self.source)
+
     def test_lock_blocks_changed_module_provider_and_approved_plan(self):
         self.pin()
         plan = create(self.workspace)

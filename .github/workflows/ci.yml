@@ -57,14 +57,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: python -m pip install 'build>=1.2,<2'
-      - run: python -m build
+      - run: python -m pip install build==1.6.1 setuptools==84.1.0
+      - run: python tools/prepare_release.py --no-isolation --output dist
+      - run: (cd dist && sha256sum --check SHA256SUMS)
       - run: |
           python -m venv "$RUNNER_TEMP/installed"
           "$RUNNER_TEMP/installed/bin/python" -m pip install dist/*.whl
+          "$RUNNER_TEMP/installed/bin/kedgespec" --version
           "$RUNNER_TEMP/installed/bin/kedgespec" validate examples/native-authorization/governance.yaml
           "$RUNNER_TEMP/installed/bin/kedgespec" providers
           "$RUNNER_TEMP/installed/bin/python" examples/agent-controls-as-code/demo.py
+          "$RUNNER_TEMP/installed/bin/python" conformance/run.py --implementation "wheel@${GITHUB_SHA}" --profile CORE --output core-report.json -- "$RUNNER_TEMP/installed/bin/python" conformance/kedgespec_adapter.py
+          python -m venv "$RUNNER_TEMP/source-install"
+          "$RUNNER_TEMP/source-install/bin/python" -m pip install dist/kedgespec-[0-9]*.tar.gz
+          "$RUNNER_TEMP/source-install/bin/kedgespec" --version
+          "$RUNNER_TEMP/source-install/bin/kedgespec" validate examples/native-authorization/governance.yaml
       - uses: actions/upload-artifact@v4
         with:
           name: developer-preview-distributions

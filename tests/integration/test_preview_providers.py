@@ -1,3 +1,4 @@
+import json
 import os
 import runpy
 import shutil
@@ -6,6 +7,7 @@ from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from kedgespec.adapters.langgraph import build_graph
 from kedgespec.adapters.opa import MANIFEST, NativeOPA, qualify
@@ -77,6 +79,25 @@ class NativePreview(unittest.TestCase):
         report = conformance(MANIFEST, {"default_deny": lambda: True})
         self.assertEqual(report["status"], "UNQUALIFIED")
         self.assertIn("SKIPPED", {row["status"] for row in report["results"]})
+
+    def test_opa_rejects_malformed_native_decisions(self):
+        action = {"principal": "sre", "type": "restart_instance", "resource": "host", "scope": "fleet"}
+        proposal = Proposal(action, Snapshot(
+            "shape-case", datetime(2026, 11, 30, 12, tzinfo=UTC), ()
+        ))
+        with patch.object(NativeOPA, "_run", return_value="Version: 1.23.0"):
+            engine = NativeOPA(Path("opaque-provider"))
+        source = policy()
+        projection = engine.compile(source)
+        for payload in (
+            {"verdict": "AUTHORIZED_AT_SNAPSHOT", "rules": {"restart": True}},
+            {"verdict": "AUTHORIZED_AT_SNAPSHOT", "rules": ["restart", "restart"]},
+            {"verdict": "AUTHORIZED_AT_SNAPSHOT", "rules": ["restart"], "receipt": "invalid"},
+        ):
+            encoded = json.dumps({"result": [{"expressions": [{"value": payload}]}]})
+            with self.subTest(payload=payload), patch.object(engine, "_run", return_value=encoded):
+                with self.assertRaisesRegex(ValidationError, "malformed decision"):
+                    engine.authorize(projection, proposal, source)
 
     def test_opa_differential_and_real_failure_behavior(self):
         location = os.getenv("KEDGESPEC_OPA") or shutil.which("opa")

@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["refinement", "e1", "e2", "e3", "e4"],
+  "additionalProperties": false,
+  "properties": {
+    "refinement": {
+      "type": "object",
+      "required": ["domain_size", "native_differential_checks", "native_differential_mismatches", "cases"],
+      "properties": {
+        "domain_size": {"type": "integer", "minimum": 1},
+        "native_differential_checks": {"type": "integer", "minimum": 1},
+        "native_differential_mismatches": {"type": "integer", "minimum": 0},
+        "cases": {"type": "object", "minProperties": 2}
+      }
+    },
+    "e1": {
+      "type": "object",
+      "required": ["configurations", "drift_clean_status", "drift_after_tamper_status"],
+      "properties": {
+        "configurations": {"$ref": "#/$defs/candidateConfigurations"},
+        "drift_clean_status": {"type": "string"},
+        "drift_after_tamper_status": {"type": "string"}
+      }
+    },
+    "e2": {
+      "type": "object",
+      "required": ["configurations", "preference_topologies"],
+      "properties": {
+        "configurations": {"$ref": "#/$defs/candidateConfigurations"},
+        "preference_topologies": {"type": "object", "minProperties": 1}
+      }
+    },
+    "e3": {
+      "type": "object",
+      "required": ["workload_manifest", "coordinated_trials", "independent_coordinated_trials", "uncoordinated_trials", "summary"],
+      "properties": {
+        "workload_manifest": {"type": "array", "minItems": 1, "items": {
+          "type": "object", "required": ["trial_id", "seed", "budget", "rounds"]
+        }},
+        "coordinated_trials": {"$ref": "#/$defs/trials"},
+        "independent_coordinated_trials": {"$ref": "#/$defs/trials"},
+        "uncoordinated_trials": {"$ref": "#/$defs/trials"},
+        "summary": {"type": "object", "minProperties": 3}
+      }
+    },
+    "e4": {
+      "type": "object",
+      "required": ["graphs_evaluated", "summary", "protected_integration"],
+      "properties": {
+        "graphs_evaluated": {"type": "integer", "minimum": 1},
+        "summary": {"type": "object", "minProperties": 5},
+        "protected_integration": {"type": "object", "required": ["source", "records"]}
+      }
+    }
+  },
+  "$defs": {
+    "candidateConfigurations": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["complete_total", "partial_total"],
+        "properties": {
+          "complete_total": {"type": "integer", "minimum": 0},
+          "partial_total": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "trials": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["trial_id", "total_requests", "requested_units", "faults", "observations", "expiry"],
+        "properties": {
+          "trial_id": {"type": "string"},
+          "total_requests": {"type": "integer", "minimum": 1},
+          "requested_units": {"type": "integer", "minimum": 1},
+          "faults": {"type": "array"},
+          "observations": {"type": "array"},
+          "expiry": {"type": "array"}
+        }
+      }
+    }
+  }
+}

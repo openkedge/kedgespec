@@ -1,0 +1,15 @@
+{
+  "cedar": {"distribution": "cedarpy", "version": "4.12.2"},
+  "langgraph": {"distribution": "langgraph", "version": "1.2.24"},
+  "opa": {
+    "version": "1.23.0",
+    "provider_scope": "restricted Boolean snapshot",
+    "darwin_arm64_sha256": "d20ed65d9aefffa419eb59a270f95f00104d98177649c292eb2761eaa1e03651",
+    "linux_amd64_ci_sha256": "e017efe78c61f66c2a242b8493ddad9a94dd704d839cb806a857d7cdfed41ee5"
+  },
+  "kedgeflow": {
+    "commit": "abfe6a403f6bad56c49637b71c64d4ef64d6b69c",
+    "qualification": "historical disposable SQL",
+    "run": "https://github.com/openkedge/kedgespec/actions/runs/46504648464"
+  }
+}

@@ -37,6 +37,11 @@ def child() -> None:
         if runtime.reserve(operation, request["binding"], credential)["status"] != "RESERVED":
             raise RuntimeError("Child reservation failed")
         os._exit(72)
+    if request["stage"] == "recover-before-release":
+        receipt = runtime.reconcile(operation, request["binding"], credential).get("receipt")
+        if not receipt:
+            raise RuntimeError("Recovery child could not observe the committed effect")
+        os._exit(74)
     stamp = clock.now()
     evidence = attest(operation, "health", issuer, value=True, observed_at=stamp,
                       expires_at=stamp + timedelta(minutes=1))
@@ -54,7 +59,7 @@ def run() -> dict:
         request = {"workspace": str(Path(tmp) / "workspace"), "operation": op.document, "binding": binding,
                    "credential": key.hex(), "issuer": fixture_key.hex()}
         exits = []
-        for stage, code in (("reserve", 72), ("commit", 73)):
+        for stage, code in (("reserve", 72), ("commit", 73), ("recover-before-release", 74)):
             proc = subprocess.run([sys.executable, __file__], input=json.dumps({**request, "stage": stage}),
                                   text=True, capture_output=True, timeout=30, check=False)
             if proc.returncode != code:

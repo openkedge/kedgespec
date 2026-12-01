@@ -759,6 +759,8 @@ def resolve(
                 f"missing dependency lock {pinned.name}; run kedgespec lock"
             )
         expected = read_document(pinned)
+        if not isinstance(expected, dict):
+            raise ValidationError(f"dependency lock {pinned.name} must be a mapping")
         # Validation can run without a provider configuration, while compilation compares it.
         compared = (
             lock

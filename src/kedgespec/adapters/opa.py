@@ -269,12 +269,22 @@ class NativeOPA:
             (row,) = rows
             (expression,) = row["expressions"]
             decision = expression["value"]
-            if decision["verdict"] not in {
+            if not isinstance(decision, dict) or set(decision) != {"verdict", "rules"}:
+                raise ValueError("unexpected decision fields")
+            verdict = decision["verdict"]
+            rules = decision["rules"]
+            if not isinstance(verdict, str) or verdict not in {
                 "AUTHORIZED_AT_SNAPSHOT",
                 "NOT_AUTHORIZED",
                 "UNDETERMINED",
-            } or set(decision["rules"]) - set(projection.rules):
-                raise ValueError("unrecognized verdict or source rules")
+            }:
+                raise ValueError("unrecognized verdict")
+            if (
+                not isinstance(rules, list)
+                or any(not isinstance(rule, str) or rule not in projection.rules for rule in rules)
+                or len(set(rules)) != len(rules)
+            ):
+                raise ValueError("invalid source rule references")
         except (KeyError, ValueError, TypeError) as exc:
             raise ValidationError(
                 "OPA returned an undefined or malformed decision"

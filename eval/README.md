@@ -36,3 +36,9 @@ The output includes raw JSON, checksums, scope and counts, seeded workload, nati
 The E3 harness observes authoritative transaction snapshots at explicit points and checks known uncertainty against the exact operation's hold and committed receipt. It also measures physical target state from the resource and recovery tables. Reservation stages and independent coordinator timings cover different boundaries. Compare the labelled stages, counts, and latency distributions. Preserve the historical reservations medians for context. Winner identities, counts conditional on winner selection, and timings can vary across reruns.
 
 For live study design and adapter setup, see the [LLM study protocol](llm_study_protocol.md). The model study status remains `NOT_EXECUTED`.
+
+## Historical replay and supplemental performance
+
+After installing the research dependencies, replay the unchanged Revision 4 harness in a disposable full-history checkout with `python eval/replay_revision4.py --output build/revision4-replay`. The wrapper materializes the pinned schema resources in the original harness's expected source layout. It writes only inside the new checkout and preserves the retained Revision 4 artifacts. Timings and scheduled winners can vary.
+
+Run `python eval/coordination_benchmark.py --output build/matched-coordination.json` for a separate paired SQLite coordination-only benchmark and native end-to-end distribution. The release qualification records [its retained measurements](../docs/qualification/matched-coordination.json).

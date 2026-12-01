@@ -16,3 +16,5 @@ The preview assumes a trusted workspace owner, protected SQLite state and approv
 | Incomplete adoption | Unresolved state, inspected authority and acknowledgement pins, separate qualification |
 
 The independent PostgreSQL leaf proof is limited to the pinned disposable environment. Validate production custody, writer coverage, remote lifecycle and distributed failure assumptions before using a deployment outside the tested boundaries.
+
+See the [preview security review and vulnerability triage](docs/qualification/security-review.md) for the checked dependency inventory, provider trust assumptions, and defensive regression coverage.

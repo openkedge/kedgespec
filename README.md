@@ -1,10 +1,20 @@
-# KedgeSpec
+# KedgeSpec — Agent Controls as Code
 
 **Declare once. Reason consistently. Enforce everywhere.**
 
 KedgeSpec gives teams one place to define what autonomous agents may do, where they must stop, what they should prefer, and what they must follow up on. When teams maintain prompts and gateway policies separately, a change in one can leave the other enforcing yesterday's rules. Versioned declarations give agents, reviewers, and enforcement systems a common governance source.
 
+Agent Controls as Code is the practice of declaring delegated permissions, mandatory controls, discretionary guidance, and follow-up duties in versioned source, then projecting them to the components that reason about or enforce them.
+
 Hard rules protect boundaries such as customer data and disruption budgets. Preferences guide decisions within those boundaries, such as choosing a local restart before a zone failover. An agent can exercise discretion and still meet its obligations.
+
+## Choose a starting point
+
+| Audience | Start here |
+| --- | --- |
+| Developers | [Five-minute quickstart](docs/guides/developer-preview.md), [flagship walkthrough](examples/agent-controls-as-code/README.md), [language](spec/language-reference.md), [provider development](spec/provider-development.md) |
+| Researchers | [Reference specification](SPEC.md), [conformance vectors](conformance/README.md), [reproduction](eval/README.md), [claims and evidence](research/claims.md) |
+| Platform teams | [Lifecycle](spec/governance-lifecycle.md), [brownfield migration](spec/brownfield.md), [deployment boundaries](SECURITY.md), [design-partner guide](docs/guides/design-partner-evaluation.md), [external qualification plan](docs/qualification/external-execution-plan.md) |
 
 ## Try it
 
@@ -139,7 +149,7 @@ python examples/shared-normative-reasoning/demo.py --out build/shared-reasoning
 
 ## Developer preview
 
-The `0.8.0-alpha.1` preview adds concise YAML, local module locks, native OPA snapshot authorization, LangGraph orchestration, and operator commands for explaining decisions and inspecting capacity and duties.
+The `0.8.0a2` preview includes concise YAML, local module locks, restricted OPA snapshot authorization, LangGraph orchestration, and operator commands for inspecting decisions, capacity, and duties.
 
 ```sh
 python examples/agent-controls-as-code/demo.py --out build/preview
@@ -147,7 +157,7 @@ kedgespec budget --workspace build/preview/workspace inspect disruption
 kedgespec obligations --workspace build/preview/workspace list --status pending
 ```
 
-[Developer guide](docs/guides/developer-preview.md) · [Language reference](spec/language-reference.md) · [Release qualification](docs/milestones/08-developer-preview.md)
+[Developer guide](docs/guides/developer-preview.md) · [Language reference](spec/language-reference.md) · [Release qualification](docs/milestones/09c-preview-qualification.md)
 
 ## Repository guide
 

@@ -19,6 +19,11 @@ def write(path: Path, data: dict) -> None:
 
 
 def validate_results(results: dict) -> dict:
+    from jsonschema import Draft202012Validator
+
+    schema = json.loads((HERE / "result-schema.json").read_text())
+    Draft202012Validator.check_schema(schema)
+    Draft202012Validator(schema).validate(results)
     r, e1, e2, e3, e4 = (results[key] for key in ("refinement", "e1", "e2", "e3", "e4"))
     expected = {"formal": 6144, "native": 6144, "e1": 7 * 64,
                 "e2": 72, "e3": 30, "e4": 100}
@@ -123,6 +128,7 @@ def main() -> int:
         workload_file = output / "e3_workload.json"
         write(workload_file, results["e3"]["workload_manifest"])
         manifest["scenario_manifest_sha256"] = sha256(workload_file)
+        manifest["result_schema_sha256"] = sha256(HERE / "result-schema.json")
         manifest["scenario_counts"] = validate_results(results)
         verify_snapshot()
         process_all(output)

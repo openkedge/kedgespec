@@ -6,6 +6,7 @@ import argparse
 import json
 import sqlite3
 import sys
+from importlib.metadata import PackageNotFoundError, version as package_version
 from pathlib import Path
 
 from . import developer_cli
@@ -334,6 +335,11 @@ def _lifecycle(args) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="kedgespec")
+    try:
+        installed = package_version("kedgespec")
+    except PackageNotFoundError:
+        installed = "uninstalled source checkout"
+    parser.add_argument("--version", action="version", version=f"%(prog)s {installed}")
     commands = parser.add_subparsers(dest="command", required=True)
     for command, help_text in (
         ("validate", "validate a governance document"),

@@ -1,0 +1,453 @@
+{
+  "profile": "historical M7 local SQLite, rollback journal and FULL synchronous",
+  "workload": {
+    "rounds": 12,
+    "clients_per_round": 2,
+    "budget": 3,
+    "quantities": [
+      3,
+      2
+    ]
+  },
+  "coordination_only": {
+    "native": {
+      "transaction": {
+        "samples": 24,
+        "median_ms": 1.9995833281427622,
+        "p95_ms": 2.2527500987052917
+      },
+      "open_and_begin": {
+        "samples": 24,
+        "median_ms": 0.9451878722757101,
+        "p95_ms": 1.763083040714264
+      },
+      "raw": [
+        {
+          "admitted": false,
+          "transaction_ms": 2.002541907131672,
+          "open_and_begin_ms": 1.681916881352663
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 0.6926250644028187,
+          "open_and_begin_ms": 0.16262521967291832
+        },
+        {
+          "admitted": false,
+          "transaction_ms": 2.0740418694913387,
+          "open_and_begin_ms": 1.7137499526143074
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 0.7222499698400497,
+          "open_and_begin_ms": 0.20845886319875717
+        },
+        {
+          "admitted": false,
+          "transaction_ms": 2.0400001667439938,
+          "open_and_begin_ms": 1.689791213721037
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 0.8565839380025864,
+          "open_and_begin_ms": 0.17024995759129524
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 0.935874879360199,
+          "open_and_begin_ms": 0.2083340659737587
+        },
+        {
+          "admitted": false,
+          "transaction_ms": 2.0802500657737255,
+          "open_and_begin_ms": 1.763083040714264
+        },
+        {
+          "admitted": false,
+          "transaction_ms": 2.0305421203374863,
+          "open_and_begin_ms": 1.692458987236023
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 0.8304580114781857,
+          "open_and_begin_ms": 0.17483346164226532
+        },
+        {
+          "admitted": false,
+          "transaction_ms": 2.209083642810583,
+          "open_and_begin_ms": 1.702374778687954
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 0.9235003963112831,
+          "open_and_begin_ms": 0.1611672341823578
+        },
+        {
+          "admitted": false,
+          "transaction_ms": 1.9966247491538525,
+          "open_and_begin_ms": 1.6931667923927307
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 1.3269591145217419,
+          "open_and_begin_ms": 0.1716669648885727
+        },
+        {
+          "admitted": false,
+          "transaction_ms": 2.2527500987052917,
+          "open_and_begin_ms": 1.691209152340889
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 0.6727920845150948,
+          "open_and_begin_ms": 0.1832921989262104
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 0.7996251806616783,
+          "open_and_begin_ms": 0.18850015476346016
+        },
+        {
+          "admitted": false,
+          "transaction_ms": 2.060874830931425,
+          "open_and_begin_ms": 1.7254170961678028
+        },
+        {
+          "admitted": false,
+          "transaction_ms": 2.119667362421751,
+          "open_and_begin_ms": 1.7049582675099373
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 0.8019581437110901,
+          "open_and_begin_ms": 0.20283274352550507
+        },
+        {
+          "admitted": false,
+          "transaction_ms": 2.050042152404785,
+          "open_and_begin_ms": 1.7150831408798695
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 0.6808750331401825,
+          "open_and_begin_ms": 0.20345812663435936
+        },
+        {
+          "admitted": false,
+          "transaction_ms": 5.075250286608934,
+          "open_and_begin_ms": 4.700582940131426
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 2.0723333582282066,
+          "open_and_begin_ms": 0.17916737124323845
+        }
+      ]
+    },
+    "independent": {
+      "transaction": {
+        "samples": 24,
+        "median_ms": 1.511458307504654,
+        "p95_ms": 1.9394583068788052
+      },
+      "open_and_begin": {
+        "samples": 24,
+        "median_ms": 0.8601462468504906,
+        "p95_ms": 1.630833838135004
+      },
+      "raw": [
+        {
+          "admitted": false,
+          "transaction_ms": 1.9394583068788052,
+          "open_and_begin_ms": 1.6369172371923923
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 0.40895864367485046,
+          "open_and_begin_ms": 0.071709044277668
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 0.4022088833153248,
+          "open_and_begin_ms": 0.10075001046061516
+        },
+        {
+          "admitted": false,
+          "transaction_ms": 2.072333823889494,
+          "open_and_begin_ms": 1.630833838135004
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 0.5468330346047878,
+          "open_and_begin_ms": 0.10520778596401215
+        },
+        {
+          "admitted": false,
+          "transaction_ms": 1.858541276305914,
+          "open_and_begin_ms": 1.6272910870611668
+        },
+        {
+          "admitted": false,
+          "transaction_ms": 1.8535000272095203,
+          "open_and_begin_ms": 1.612167339771986
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 0.46829087659716606,
+          "open_and_begin_ms": 0.09729107841849327
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 0.3958330489695072,
+          "open_and_begin_ms": 0.11108303442597389
+        },
+        {
+          "admitted": false,
+          "transaction_ms": 1.8529579974710941,
+          "open_and_begin_ms": 1.6282922588288784
+        },
+        {
+          "admitted": false,
+          "transaction_ms": 1.8396656960248947,
+          "open_and_begin_ms": 1.6155405901372433
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 1.187541987746954,
+          "open_and_begin_ms": 0.10912492871284485
+        },
+        {
+          "admitted": false,
+          "transaction_ms": 1.8382919952273369,
+          "open_and_begin_ms": 1.612124964594841
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 0.5112076178193092,
+          "open_and_begin_ms": 0.10458286851644516
+        },
+        {
+          "admitted": false,
+          "transaction_ms": 1.8448340706527233,
+          "open_and_begin_ms": 1.6159173101186752
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 0.37904223427176476,
+          "open_and_begin_ms": 0.11429237201809883
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 0.34791696816682816,
+          "open_and_begin_ms": 0.0877920538187027
+        },
+        {
+          "admitted": false,
+          "transaction_ms": 1.8414999358356,
+          "open_and_begin_ms": 1.617917325347662
+        },
+        {
+          "admitted": false,
+          "transaction_ms": 1.93875003606081,
+          "open_and_begin_ms": 1.6060001216828823
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 0.4670829512178898,
+          "open_and_begin_ms": 0.10020798072218895
+        },
+        {
+          "admitted": false,
+          "transaction_ms": 1.835374627262354,
+          "open_and_begin_ms": 1.6069170087575912
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 0.3915000706911087,
+          "open_and_begin_ms": 0.08633406832814217
+        },
+        {
+          "admitted": false,
+          "transaction_ms": 1.8919999711215496,
+          "open_and_begin_ms": 1.6112090088427067
+        },
+        {
+          "admitted": true,
+          "transaction_ms": 0.38729188963770866,
+          "open_and_begin_ms": 0.0917091965675354
+        }
+      ]
+    }
+  },
+  "native_end_to_end": {
+    "committed": {
+      "samples": 12,
+      "median_ms": 111.11108376644552,
+      "p95_ms": 114.53170888125896
+    },
+    "refused": {
+      "samples": 12,
+      "median_ms": 86.58760460093617,
+      "p95_ms": 89.88620806485415
+    },
+    "raw": [
+      {
+        "admitted": true,
+        "operation_ms": 111.75487469881773,
+        "receipt": "sha256:d3e94a0eb213637a59702d633c1b2b4b174d366aaf96f87d828810aeed027b20",
+        "index": 0
+      },
+      {
+        "admitted": false,
+        "operation_ms": 86.07229124754667,
+        "receipt": null,
+        "index": 1
+      },
+      {
+        "admitted": true,
+        "operation_ms": 109.04254205524921,
+        "receipt": "sha256:3e4bbc8cda0c644f4407c305e08fa9315f236cd5230367b387af7c4203f18194",
+        "index": 0
+      },
+      {
+        "admitted": false,
+        "operation_ms": 85.56433441117406,
+        "receipt": null,
+        "index": 1
+      },
+      {
+        "admitted": false,
+        "operation_ms": 87.67700009047985,
+        "receipt": null,
+        "index": 0
+      },
+      {
+        "admitted": true,
+        "operation_ms": 112.66700038686395,
+        "receipt": "sha256:987a6414d2a6ae80de40d028c489eee2cd48a60b342460b9227f7e3ab9d6e68f",
+        "index": 1
+      },
+      {
+        "admitted": false,
+        "operation_ms": 89.88620806485415,
+        "receipt": null,
+        "index": 0
+      },
+      {
+        "admitted": true,
+        "operation_ms": 114.53170888125896,
+        "receipt": "sha256:2d23d5bde7ce914ead45a682e34328e476890656d1ec41d168cdf04b0369d571",
+        "index": 1
+      },
+      {
+        "admitted": false,
+        "operation_ms": 86.59399999305606,
+        "receipt": null,
+        "index": 0
+      },
+      {
+        "admitted": true,
+        "operation_ms": 111.46395839750767,
+        "receipt": "sha256:3ed5bd56a694186886137d401e0b30231403663c1b43b1f0f31452212f9561b6",
+        "index": 1
+      },
+      {
+        "admitted": false,
+        "operation_ms": 84.80616705492139,
+        "receipt": null,
+        "index": 0
+      },
+      {
+        "admitted": true,
+        "operation_ms": 109.09725027158856,
+        "receipt": "sha256:ddaee5c5b2881791b40ddd2fd2bf94beb352604af44603747206237c01adc6e3",
+        "index": 1
+      },
+      {
+        "admitted": true,
+        "operation_ms": 110.71220925077796,
+        "receipt": "sha256:340a8cbb911d3195c766ca8c0adef9511b62a6fe7f9cf8d79e4e37687b66a6b8",
+        "index": 0
+      },
+      {
+        "admitted": false,
+        "operation_ms": 86.76499966531992,
+        "receipt": null,
+        "index": 1
+      },
+      {
+        "admitted": false,
+        "operation_ms": 85.75508370995522,
+        "receipt": null,
+        "index": 0
+      },
+      {
+        "admitted": true,
+        "operation_ms": 109.38020888715982,
+        "receipt": "sha256:83216900c6c1f5eeedcc739f3b348dead93f2a5e3e5788274a8c4a6d240944ba",
+        "index": 1
+      },
+      {
+        "admitted": false,
+        "operation_ms": 87.03420823439956,
+        "receipt": null,
+        "index": 0
+      },
+      {
+        "admitted": true,
+        "operation_ms": 112.94162506237626,
+        "receipt": "sha256:c5dc4f082193217ed091363433d17417ad5ff133a7d10477007c675283891fe9",
+        "index": 1
+      },
+      {
+        "admitted": true,
+        "operation_ms": 109.97591726481915,
+        "receipt": "sha256:a234fc28faf94370dce65d53ba7f1bbfcfef143f0e72bc87b4b26b8163199732",
+        "index": 0
+      },
+      {
+        "admitted": false,
+        "operation_ms": 86.28133404999971,
+        "receipt": null,
+        "index": 1
+      },
+      {
+        "admitted": false,
+        "operation_ms": 86.62141719833016,
+        "receipt": null,
+        "index": 0
+      },
+      {
+        "admitted": true,
+        "operation_ms": 110.75820913538337,
+        "receipt": "sha256:fb39842527e9eca6172ba6d547ff416b20c8c3d0914080045db1def403f51360",
+        "index": 1
+      },
+      {
+        "admitted": false,
+        "operation_ms": 86.58120920881629,
+        "receipt": null,
+        "index": 0
+      },
+      {
+        "admitted": true,
+        "operation_ms": 112.48204065486789,
+        "receipt": "sha256:70fd249fb06869d75bcc2bd86e5c9fedbc60fbe841a35feba60dede702e23ff0",
+        "index": 1
+      }
+    ]
+  },
+  "limitations": [
+    "Both coordination measurements start before connection and end after durable transaction",
+    "Native coordination journals exact bound terms and principal ceilings; the baseline journals paired workload decisions",
+    "End-to-end measures prepare, reserve, evidence, effect and receipt; setup and later recovery are outside the timed window",
+    "The independent accounting baseline supplies no end-to-end governance comparison"
+  ],
+  "implementation_commit": "71354dcd9dbb02baf83ca2a380659f16d7b926f8",
+  "environment": {
+    "python": "3.13.9",
+    "platform": "macOS arm64",
+    "sqlite": "3.50.4",
+    "cedarpy": "4.12.2"
+  }
+}

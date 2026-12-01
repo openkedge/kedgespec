@@ -1,0 +1,79 @@
+{
+  "python": "3.13.9",
+  "dependencies": [
+    {
+      "name": "attrs",
+      "version": "26.1.0",
+      "requires": []
+    },
+    {
+      "name": "cedarpy",
+      "version": "4.12.2",
+      "requires": [
+        "maturin>=1.8,<2 ; extra == 'dev'",
+        "parameterized==0.9.0 ; extra == 'dev'",
+        "pip-tools>=7.4.1 ; extra == 'dev'",
+        "pytest-benchmark>=4.0.0 ; extra == 'dev'",
+        "pytest>=9.0.3 ; extra == 'dev'"
+      ]
+    },
+    {
+      "name": "jsonschema",
+      "version": "4.26.0",
+      "requires": [
+        "attrs>=22.2.0",
+        "fqdn; extra == 'format'",
+        "fqdn; extra == 'format-nongpl'",
+        "idna; extra == 'format'",
+        "idna; extra == 'format-nongpl'",
+        "isoduration; extra == 'format'",
+        "isoduration; extra == 'format-nongpl'",
+        "jsonpointer>1.13; extra == 'format'",
+        "jsonpointer>1.13; extra == 'format-nongpl'",
+        "jsonschema-specifications>=2023.03.6",
+        "referencing>=0.28.4",
+        "rfc3339-validator; extra == 'format'",
+        "rfc3339-validator; extra == 'format-nongpl'",
+        "rfc3986-validator>0.1.0; extra == 'format-nongpl'",
+        "rfc3987-syntax>=1.1.0; extra == 'format-nongpl'",
+        "rfc3987; extra == 'format'",
+        "rpds-py>=0.25.0",
+        "uri-template; extra == 'format'",
+        "uri-template; extra == 'format-nongpl'",
+        "webcolors>=1.11; extra == 'format'",
+        "webcolors>=24.6.0; extra == 'format-nongpl'"
+      ]
+    },
+    {
+      "name": "jsonschema-specifications",
+      "version": "2025.9.1",
+      "requires": [
+        "referencing>=0.31.0"
+      ]
+    },
+    {
+      "name": "PyYAML",
+      "version": "6.0.3",
+      "requires": []
+    },
+    {
+      "name": "referencing",
+      "version": "0.37.0",
+      "requires": [
+        "attrs>=22.2.0",
+        "rpds-py>=0.7.0",
+        "typing-extensions>=4.4.0; python_version < '3.13'"
+      ]
+    },
+    {
+      "name": "rpds-py",
+      "version": "2026.9.1",
+      "requires": []
+    },
+    {
+      "name": "typing_extensions",
+      "version": "4.16.0",
+      "requires": []
+    }
+  ]
+}

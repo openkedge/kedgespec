@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=77"]
+requires = ["setuptools>=84.1.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "kedgespec"
-version = "0.8.0a1"
+version = "0.8.0a2"
 description = "Agent Controls as Code reference evaluator and cross-plane compiler"
 readme = "README.md"
 requires-python = ">=3.11"
