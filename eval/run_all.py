@@ -11,7 +11,7 @@ from pathlib import Path
 from pin_loader import PINNED_COMMIT, dependency_versions, local_provenance, sha256, verify_snapshot, write_env_manifest
 
 HERE = Path(__file__).resolve().parent
-PROTOCOL = "acac-evaluation/revision5-m9a.1"
+PROTOCOL = "acac-evaluation/revision7"
 
 
 def write(path: Path, data: dict) -> None:
@@ -84,7 +84,7 @@ def main() -> int:
     (output / "results").mkdir()
     manifest = {
         "protocol": PROTOCOL,
-        "manuscript_revision": "Revision 5 corrected qualification",
+        "manuscript_revision": "Revision 7",
         "specification_version": None,
         "started_at": datetime.now(UTC).isoformat(),
         "llm_study": "NOT_EXECUTED",
@@ -105,6 +105,7 @@ def main() -> int:
         from run_e2_modality import run_e2
         from run_e3_aggregate import SEEDS as e3_seeds, run_e3
         from run_e4_reasoning import SEEDS as e4_seeds, run_e4
+        from run_e6_distributed_rpc import run_e6
         from verify_cedar_refinement import run_refinement_verification
 
         suite = unittest.defaultTestLoader.discover(str(HERE), pattern="test_*.py")
@@ -116,7 +117,7 @@ def main() -> int:
         manifest["seeds"] = {"E3": e3_seeds, "E4": e4_seeds}
         results = {}
         for name, run in (("refinement", run_refinement_verification), ("e1", run_e1),
-                          ("e2", run_e2), ("e3", run_e3), ("e4", run_e4)):
+                          ("e2", run_e2), ("e3", run_e3), ("e4", run_e4), ("e6", run_e6)):
             results[name] = run()
             write(output / "results" / f"{name}_raw.json", results[name])
             print(f"{name} complete", flush=True)

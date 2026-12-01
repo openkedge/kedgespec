@@ -38,7 +38,9 @@ from oracles import (
     ReservationIdentity,
     SingleUseEvidenceStore,
     StaticClauseSpec,
+    SuffixTransition,
     SupportAtom,
+    check_lemma1_preservation_discharge,
     check_static_coverage,
     oracle_can_reuse,
     oracle_node_validity,
@@ -942,12 +944,123 @@ class TestReservationCorrespondence(unittest.TestCase):
         # 4. Capacity contraction (reject vs drain) & verified recovery
         self.assertEqual(m.contract_capacity(1, mode="reject"), "REJECTED_EXCEEDS_ACTIVE_LIABILITY")
         self.assertEqual(m.contract_capacity(1, mode="drain"), "DRAINING")
+        self.assertEqual(m.drain_watermark, 2)
+        self.assertTrue(m.invariant_holds())
         id3 = self._ident("op-3", "i3", 1, "sha256:i3")
         self.assertEqual(m.reserve(id3, 30, T0), (False, "CAPACITY_DRAINING"))
         self.assertEqual(m.recover(id2, verified_recovery_receipt=False), (False, "UNVERIFIED_RECOVERY"))
         self.assertEqual(m.recover(id2, verified_recovery_receipt=True), (True, "RECONCILED"))
         self.assertFalse(m.draining)
+        self.assertEqual(m.drain_watermark, 1)
+        self.assertTrue(m.invariant_holds())
         self.assertEqual(m.reserve(id3, 30, T0), (True, "RESERVED"))
+        self.assertTrue(m.invariant_holds())
+
+    def test_proposition3_dynamic_draining_watermark_monotonic_convergence(self) -> None:
+        """Rev 7 Prop. 3: Dynamic capacity contraction B=5 -> B'=2 preserves
+        sum(q_j) <= max(B_t, W_t) and strictly decreases W_t across Release/Recover."""
+        m = BoundedReservationModel(budget_id="disruption", cap=5, accounting_epoch=1)
+        id1 = self._ident("op-d1", "i1", 2, "sha256:d1")
+        id2 = self._ident("op-d2", "i2", 2, "sha256:d2")
+        id3 = self._ident("op-d3", "i3", 1, "sha256:d3")
+        for ident in (id1, id2, id3):
+            self.assertEqual(m.reserve(ident, 30, T0), (True, "RESERVED"))
+            self.assertTrue(m.invariant_holds())
+        self.assertEqual(m.active_liability, 5)
+        self.assertEqual(m.begin_effect(id1, T0 + timedelta(seconds=1)), (True, "EFFECT_PENDING"))
+        self.assertEqual(
+            m.commit(CommitReceipt("rd1", "op-d1", "sha256:d1", "i1", "inc-1", 2)),
+            (True, "COMMITTED"),
+        )
+        self.assertEqual(m.begin_effect(id2, T0 + timedelta(seconds=1)), (True, "EFFECT_PENDING"))
+        self.assertEqual(m.mark_unknown("op-d2"), (True, "OUTCOME_UNKNOWN"))
+
+        # Contract B: 5 -> 2 in draining mode; W_t starts at 5 > B'=2
+        self.assertEqual(m.contract_capacity(2, mode="drain"), "DRAINING")
+        self.assertTrue(m.draining)
+        self.assertEqual(m.cap, 2)
+        self.assertEqual(m.drain_watermark, 5)
+        self.assertEqual(m.effective_bound, 5)
+        self.assertTrue(m.invariant_holds())
+
+        # New reservations MUST be blocked while draining
+        id4 = self._ident("op-d4", "i4", 1, "sha256:d4")
+        self.assertEqual(m.reserve(id4, 30, T0 + timedelta(seconds=2)), (False, "CAPACITY_DRAINING"))
+
+        # Step 1: Unused TTL expiry on id3 reduces active liability 5 -> 4, tightening W_t 5 -> 4
+        self.assertEqual(m.expire_unused(T0 + timedelta(seconds=31)), 1)
+        self.assertEqual(m.active_liability, 4)
+        self.assertEqual(m.drain_watermark, 4)
+        self.assertTrue(m.draining)
+        self.assertTrue(m.invariant_holds())
+
+        # Step 2: Fenced non-commit release on id2 reduces active liability 4 -> 2 <= B'=2, exiting draining
+        self.assertEqual(m.release_unknown(id2, terminal_non_commit_fenced=True), (True, "RELEASED"))
+        self.assertEqual(m.active_liability, 2)
+        self.assertFalse(m.draining)
+        self.assertEqual(m.drain_watermark, 2)
+        self.assertEqual(m.effective_bound, 2)
+        self.assertTrue(m.invariant_holds())
+
+        # Step 3: Now cap=2 holds directly; q=1 still rejected while 2/2 occupied, succeeds after id1 recovers
+        self.assertEqual(m.reserve(id4, 30, T0 + timedelta(seconds=32)), (False, "INSUFFICIENT_CAPACITY"))
+        self.assertEqual(m.recover(id1, verified_recovery_receipt=True), (True, "RECONCILED"))
+        self.assertEqual(m.active_liability, 0)
+        self.assertEqual(m.reserve(id4, 30, T0 + timedelta(seconds=33)), (True, "RESERVED"))
+        self.assertTrue(m.invariant_holds())
+
+
+class TestLemma1PreservationDischarge(unittest.TestCase):
+    """Rev 7 Lemma 1: Verify operational premise discharge across all 7 preservation classes."""
+
+    def test_all_seven_preservation_classes_positive_and_negative(self) -> None:
+        # 1. Immutable operation binding
+        ok, _ = check_lemma1_preservation_discharge(
+            "immutable_operation_binding",
+            (SuffixTransition("TARGET_MUTATION", invalidates_clause=False, permitted_by_operational_premise=True),),
+            clause_depends_only_on_immutable_fields=True,
+        )
+        self.assertTrue(ok)
+        ok_bad, code_bad = check_lemma1_preservation_discharge(
+            "immutable_operation_binding", (), clause_depends_only_on_immutable_fields=False
+        )
+        self.assertFalse(ok_bad)
+        self.assertEqual(code_bad, "PREMISE_VIOLATED_MUTABLE_DEP")
+
+        # 2-5. Suffix-excluding operational premises (positive discharge vs broken assumption)
+        cases = (
+            ("monotonic_historical_evidence", "HISTORY_ERASURE"),
+            ("non_revocable_lease", "EARLY_LEASE_REVOCATION"),
+            ("revocable_authority", "AUTHORITY_EPOCH_ADVANCE"),
+            ("coordinated_reservation", "UNSERIALIZED_OCCUPANCY_WRITE"),
+        )
+        for cls_name, inv_kind in cases:
+            ok_pos, _ = check_lemma1_preservation_discharge(
+                cls_name,
+                (
+                    SuffixTransition("UNRELATED_EVENT", invalidates_clause=False, permitted_by_operational_premise=True),
+                    SuffixTransition(inv_kind, invalidates_clause=True, permitted_by_operational_premise=False),
+                ),
+            )
+            self.assertTrue(ok_pos, cls_name)
+            ok_neg, _ = check_lemma1_preservation_discharge(
+                cls_name,
+                (SuffixTransition(inv_kind, invalidates_clause=True, permitted_by_operational_premise=True),),
+            )
+            self.assertFalse(ok_neg, cls_name)
+
+        # 6-7. Commit-boundary evaluation (empty suffix) vs stale post-eval mutation
+        for cls_name in ("admission_time_revalidation", "atomic_target_predicate"):
+            ok_pos, _ = check_lemma1_preservation_discharge(
+                cls_name, (), evaluated_at_commit_boundary=True
+            )
+            self.assertTrue(ok_pos, cls_name)
+            ok_neg, _ = check_lemma1_preservation_discharge(
+                cls_name,
+                (SuffixTransition("LATE_MUTATION", invalidates_clause=True, permitted_by_operational_premise=True),),
+                evaluated_at_commit_boundary=True,
+            )
+            self.assertFalse(ok_neg, cls_name)
 
 
 class TestOverlappingSupportAndScopedReuse(unittest.TestCase):
@@ -1012,6 +1125,79 @@ class TestBoundedCedarRefinement(unittest.TestCase):
             cex = res["cases"][mut]["minimal_counterexample"]
             self.assertIsNotNone(cex, mut)
             self.assertTrue(cex["native_confirmed"], mut)
+
+
+class TestNativeUpstreamCrossChecks(unittest.TestCase):
+    """Cross-check upstreamed native KedgeSpec 0.8.0a3 modules against independent oracles."""
+
+    def test_native_static_coverage_matches_oracle(self) -> None:
+        from kedgespec.compiler.coverage import (
+            ProviderCapabilityContract as NativeProvider,
+            StaticClauseSpec as NativeClause,
+            check_static_coverage as native_check,
+        )
+
+        cl_o = StaticClauseSpec(
+            clause_id="h2", rule_id="H2", semantic_fragment="agg",
+            required_assurance_profile="P5", state_dependencies=("occ",),
+            allowed_preservation_classes=("coordinated_reservation",),
+            required_boundary="commit", requires_coordination=True,
+        )
+        cl_n = NativeClause(**cl_o.__dict__)
+        for status, coord in (("QUALIFIED", True), ("SELF_DECLARED_ONLY", True), ("UNKNOWN", True), ("QUALIFIED", False)):
+            p_o = ProviderCapabilityContract(
+                provider_id="p1", provider_version="0.8",
+                supported_fragments=frozenset({"agg"}),
+                qualification_status=status, qualified_profiles=frozenset({"P5"}),
+                supported_preservation_classes=frozenset({"coordinated_reservation"}),
+                supported_boundaries=frozenset({"commit"}),
+                has_coordination=coord,
+            )
+            p_n = NativeProvider(**p_o.__dict__)
+            self.assertEqual(check_static_coverage([cl_o], [p_o]).outcome, native_check([cl_n], [p_n]).outcome)
+
+    def test_native_runtime_witnesses_and_obligations_match_oracle(self) -> None:
+        from kedgespec.execution.witnesses import (
+            CoverageWitness as NativeWitness,
+            SingleUseEvidenceStore as NativeStore,
+            validate_runtime_witnesses as native_validate,
+        )
+        from kedgespec.obligations import ObligationAutomaton
+
+        w_kwargs = dict(
+            clause_id="c1", rule_id="M1", mandatory_semantic_id="msid-1",
+            action_descriptor_id="act-restart", operation_content_digest="sha256:op",
+            unique_operation_id="op-1", idempotency_scope="idem-1",
+            resource_id="i1", resource_incarnation="inc-1", principal="sre-agent",
+            provider_id="cedar", provider_version="4.12.2", authority_epoch=1,
+            evidence_id="ev-1", trusted_issuer="iss", preservation_class="revocable_authority",
+            consistency_boundary="b1", t_eval=T0, fenced_epoch_at_commit=1,
+            evidence_reusability="SINGLE_USE",
+        )
+        common = dict(
+            commit_op_id="op-1", commit_content_digest="sha256:op",
+            commit_resource_id="i1", commit_resource_incarnation="inc-1",
+            commit_mandatory_semantic_id="msid-1", commit_authority_epoch=1,
+            commit_boundary="b1", t_eff=T0 + timedelta(seconds=1),
+            qualified_providers={("cedar", "4.12.2"): frozenset({"c1"})},
+            trusted_issuers=frozenset({"iss"}),
+        )
+        ro = validate_runtime_witnesses(["c1"], [CoverageWitness(**w_kwargs)], single_use_store=SingleUseEvidenceStore(), **common)
+        rn = native_validate(["c1"], [NativeWitness(**w_kwargs)], single_use_store=NativeStore(), **common)
+        self.assertEqual(ro.admitted, rn.admitted)
+        self.assertEqual(ro.reasons, rn.reasons)
+
+        ora = ObligationTracker()
+        nat = ObligationAutomaton()
+        for tracker in (ora, nat):
+            tracker.effect_committed(
+                trigger_effect_id="r1", rule_id="O1", responsible="sre-agent",
+                required_outcome="verify_health", t_commit=T0, deadline_sec=300,
+                t_assess=T0, evidence_delivery_deadline_sec=360,
+            )
+            tracker.clock_tick(T0 + timedelta(seconds=310))
+        self.assertEqual(ora.trace_compliance(), nat.trace_compliance())
+        self.assertEqual(ora.trace_compliance(trace_completed=True), nat.trace_compliance(trace_completed=True))
 
 
 if __name__ == "__main__":

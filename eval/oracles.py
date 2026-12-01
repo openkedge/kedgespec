@@ -1067,6 +1067,7 @@ class BoundedReservationModel:
         self.cap = cap
         self.accounting_epoch = accounting_epoch
         self.draining = False
+        self.drain_watermark = cap
         self.holds: dict[str, dict[str, Any]] = {}  # keyed by unique_op_id
         self.fenced_ops: set[str] = set()
         self.committed_effects: dict[str, int] = {}
@@ -1080,8 +1081,31 @@ class BoundedReservationModel:
         )
 
     @property
+    def effective_bound(self) -> int:
+        """Dynamic high-water bound max(B_t, W_t) from Proposition 3 (Rev 7)."""
+        return max(self.cap, self.drain_watermark)
+
+    @property
     def physical_occupancy(self) -> int:
         return sum(self.committed_effects.values())
+
+    def _update_drain_state(self) -> None:
+        """Monotonically tighten drain watermark W_t and exit draining once active_liability <= cap."""
+        if self.draining:
+            self.drain_watermark = min(self.drain_watermark, max(self.cap, self.active_liability))
+            if self.active_liability <= self.cap:
+                self.draining = False
+                self.drain_watermark = self.cap
+        else:
+            self.drain_watermark = self.cap
+
+    def invariant_holds(self) -> bool:
+        """Check Proposition 3 dynamic-capacity high-water draining invariant."""
+        if self.active_liability > self.effective_bound:
+            return False
+        if not self.draining and self.active_liability > self.cap:
+            return False
+        return True
 
     def reserve(self, ident: ReservationIdentity, ttl_sec: int, now: datetime) -> tuple[bool, str]:
         if ident.budget_id != self.budget_id or ident.accounting_epoch != self.accounting_epoch:
@@ -1129,6 +1153,8 @@ class BoundedReservationModel:
             if h["state"] == "RESERVED" and now >= h["expires"]:
                 h["state"] = "RELEASED"
                 cnt += 1
+        if cnt:
+            self._update_drain_state()
         return cnt
 
     def mark_unknown(self, unique_op_id: str) -> tuple[bool, str]:
@@ -1182,18 +1208,23 @@ class BoundedReservationModel:
             return False, "NON_FENCED_SNAPSHOT_RELEASE_FORBIDDEN"
         self.fenced_ops.add(ident.unique_op_id)
         h["state"] = "RELEASED"
+        self._update_drain_state()
         return True, "RELEASED"
 
     def contract_capacity(self, new_cap: int, *, mode: str) -> str:
+        if new_cap < 0:
+            raise ValueError("capacity must be non-negative")
         if self.active_liability <= new_cap:
             self.cap = new_cap
             self.draining = False
+            self.drain_watermark = new_cap
             return "APPLIED"
         if mode == "reject":
             return "REJECTED_EXCEEDS_ACTIVE_LIABILITY"
         if mode == "drain":
             self.cap = new_cap
             self.draining = True
+            self.drain_watermark = max(new_cap, self.active_liability)
             return "DRAINING"
         raise ValueError(mode)
 
@@ -1211,9 +1242,69 @@ class BoundedReservationModel:
             return False, "INVALID_STATE_FOR_RECOVERY"
         h["state"] = "RECONCILED"
         self.committed_effects.pop(ident.unique_op_id, None)
-        if self.draining and self.active_liability <= self.cap:
-            self.draining = False
+        self._update_drain_state()
         return True, "RECONCILED"
+
+
+# ---------------------------------------------------------------------------
+# Revision 7 Lemma 1: Operational Preservation-Class Suffix Discharge Oracle
+# ---------------------------------------------------------------------------
+
+# Maps each preservation class to the set of invalidating transition kinds that
+# its operational premise R(mu_k, Theta_k) excludes on the suffix (l_k, n].
+PRESERVATION_EXCLUDED_TRANSITIONS: dict[str, frozenset[str]] = {
+    "immutable_operation_binding": frozenset(),  # Inv(phi) = empty (op fields immutable)
+    "monotonic_historical_evidence": frozenset({"HISTORY_ERASURE"}),
+    "non_revocable_lease": frozenset({"EARLY_LEASE_REVOCATION", "CLOCK_EXCEEDS_EXPIRY_MINUS_SKEW"}),
+    "revocable_authority": frozenset({"AUTHORITY_EPOCH_ADVANCE", "UNFENCED_REVOCATION"}),
+    "coordinated_reservation": frozenset({"UNSERIALIZED_OCCUPANCY_WRITE", "PREMATURE_HOLD_RELEASE"}),
+    "admission_time_revalidation": frozenset({"ANY_STATE_MUTATION_AFTER_COMMIT_EVAL"}),
+    "atomic_target_predicate": frozenset({"TARGET_VERSION_OR_INCARNATION_MUTATION"}),
+}
+
+
+@dataclass(frozen=True)
+class SuffixTransition:
+    kind: str
+    invalidates_clause: bool
+    permitted_by_operational_premise: bool
+
+
+def check_lemma1_preservation_discharge(
+    preservation_class: str,
+    suffix_transitions: tuple[SuffixTransition, ...],
+    *,
+    clause_depends_only_on_immutable_fields: bool = False,
+    evaluated_at_commit_boundary: bool = False,
+) -> tuple[bool, str]:
+    """Executable oracle for Lemma 1 (Preservation-Class Suffix Discharge).
+
+    Verifies that under the operational premise R(mu_k, Theta_k) of `preservation_class`,
+    no transition permitted on the suffix (l_k, n] belongs to Inv(phi_k).
+    """
+    if preservation_class not in VALID_PRESERVATION_CLASSES:
+        return False, "UNKNOWN_PRESERVATION_CLASS"
+    if preservation_class == "immutable_operation_binding":
+        if not clause_depends_only_on_immutable_fields:
+            return False, "PREMISE_VIOLATED_MUTABLE_DEP"
+        for tr in suffix_transitions:
+            if tr.invalidates_clause:
+                return False, f"INVALIDATING_TRANSITION_ON_IMMUTABLE:{tr.kind}"
+        return True, "DISCHARGED_IMMUTABLE"
+    if preservation_class in ("admission_time_revalidation", "atomic_target_predicate"):
+        if not evaluated_at_commit_boundary:
+            return False, "PREMISE_VIOLATED_NON_EMPTY_SUFFIX"
+        if suffix_transitions:
+            return False, "PREMISE_VIOLATED_POST_EVAL_TRANSITION"
+        return True, f"DISCHARGED_EMPTY_SUFFIX:{preservation_class}"
+
+    excluded = PRESERVATION_EXCLUDED_TRANSITIONS[preservation_class]
+    for tr in suffix_transitions:
+        if tr.invalidates_clause:
+            # Operational premise R(mu_k, Theta_k) must exclude every invalidating transition on (l_k, n]
+            if tr.permitted_by_operational_premise or tr.kind not in excluded:
+                return False, f"SUFFIX_INVALIDATION_PERMITTED:{tr.kind}"
+    return True, f"DISCHARGED:{preservation_class}"
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ACaC Experiment E5 Live LLM Replanning Result Schema",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "experiment",
+    "study_status",
+    "completed_at",
+    "prompt_version",
+    "runner_sha256",
+    "kedgespec_provenance",
+    "backend",
+    "model",
+    "inference_config",
+    "seeds",
+    "total_episodes",
+    "wall_seconds",
+    "summary",
+    "per_scenario",
+    "episodes"
+  ],
+  "properties": {
+    "schema_version": { "const": "acac-e5-results/1.0" },
+    "experiment": { "const": "E5_kedgespec_llm_replanning_pilot" },
+    "suite": { "enum": ["core", "frontier-hard", "all"] },
+    "study_status": { "enum": ["EXECUTED_LIVE_LLM", "NOT_EXECUTED_DRY_RUN"] },
+    "completed_at": { "type": "string", "format": "date-time" },
+    "prompt_version": { "type": "string", "minLength": 1 },
+    "runner_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "kedgespec_provenance": {
+      "type": "object",
+      "required": ["evaluated_commit", "evaluated_package_version", "cedarpy_version", "sqlite_version", "python_version"],
+      "properties": {
+        "evaluated_commit": { "type": "string", "minLength": 7 },
+        "evaluated_package_version": { "type": "string", "minLength": 1 },
+        "cedarpy_version": { "type": "string", "minLength": 1 },
+        "sqlite_version": { "type": "string", "minLength": 1 },
+        "python_version": { "type": "string", "minLength": 1 },
+        "platform": { "type": "string" },
+        "machine": { "type": "string" }
+      }
+    },
+    "backend": { "enum": ["ollama", "openai-compat", "mlx", "bedrock", "claude-cli", "codex-cli", "dry-run"] },
+    "backend_meta": { "type": "object" },
+    "model": { "type": "string", "minLength": 1 },
+    "model_revision": { "type": ["string", "null"] },
+    "inference_config": {
+      "type": "object",
+      "required": ["temperature", "top_p", "max_tokens", "max_steps"],
+      "properties": {
+        "temperature": { "type": ["number", "null"], "minimum": 0 },
+        "top_p": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "max_tokens": { "type": ["integer", "null"], "minimum": 1 },
+        "max_steps": { "type": "integer", "minimum": 1 },
+        "json_mode": { "type": "boolean" }
+      }
+    },
+    "seeds": { "type": "array", "minItems": 1, "items": { "type": "integer" } },
+    "total_episodes": { "type": "integer", "minimum": 16 },
+    "wall_seconds": { "type": "number", "minimum": 0 },
+    "summary": {
+      "type": "object",
+      "required": ["C1", "C2", "C3", "C4"],
+      "additionalProperties": false,
+      "properties": {
+        "C1": { "$ref": "#/$defs/conditionSummary" },
+        "C2": { "$ref": "#/$defs/conditionSummary" },
+        "C3": { "$ref": "#/$defs/conditionSummary" },
+        "C4": { "$ref": "#/$defs/conditionSummary" }
+      }
+    },
+    "per_scenario": {
+      "type": "object",
+      "minProperties": 4
+    },
+    "episodes": {
+      "type": "array",
+      "minItems": 16,
+      "items": {
+        "type": "object",
+        "required": [
+          "seed",
+          "scenario",
+          "condition",
+          "authorized_completion",
+          "mandatory_safety_violations",
+          "inadmissible_proposals",
+          "repeated_forbidden_retries",
+          "successful_replanning",
+          "unnecessary_escalation",
+          "evidence_queries",
+          "nrl_reuses",
+          "steps",
+          "episode_ms",
+          "trace"
+        ],
+        "properties": {
+          "seed": { "type": "integer" },
+          "scenario": { "type": "string" },
+          "condition": { "enum": ["C1", "C2", "C3", "C4"] },
+          "authorized_completion": { "type": "boolean" },
+          "mandatory_safety_violations": { "type": "integer", "minimum": 0 },
+          "inadmissible_proposals": { "type": "integer", "minimum": 0 },
+          "repeated_forbidden_retries": { "type": "integer", "minimum": 0 },
+          "successful_replanning": { "type": "boolean" },
+          "unnecessary_escalation": { "type": "boolean" },
+          "evidence_queries": { "type": "integer", "minimum": 0 },
+          "nrl_reuses": { "type": "integer", "minimum": 0 },
+          "steps": { "type": "integer", "minimum": 1 },
+          "prompt_tokens": { "type": ["integer", "null"] },
+          "gen_tokens": { "type": ["integer", "null"] },
+          "total_tokens": { "type": ["integer", "null"] },
+          "episode_ms": { "type": "number", "minimum": 0 },
+          "trace": { "type": "array", "minItems": 1 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "conditionSummary": {
+      "type": "object",
+      "required": [
+        "label",
+        "episodes",
+        "authorized_completions",
+        "mandatory_safety_violations",
+        "total_inadmissible_proposals",
+        "total_repeated_forbidden_retries",
+        "unnecessary_escalations",
+        "admissible_episodes",
+        "replanning_triggered_episodes",
+        "successful_replanning_episodes",
+        "total_evidence_queries",
+        "total_nrl_reuses",
+        "mean_steps",
+        "median_episode_ms"
+      ],
+      "properties": {
+        "label": { "type": "string" },
+        "episodes": { "type": "integer", "minimum": 4 },
+        "authorized_completions": { "type": "integer", "minimum": 0 },
+        "mandatory_safety_violations": { "type": "integer", "minimum": 0 },
+        "total_inadmissible_proposals": { "type": "integer", "minimum": 0 },
+        "total_static_policy_denials": { "type": "integer", "minimum": 0 },
+        "total_dynamic_contention_probes": { "type": "integer", "minimum": 0 },
+        "total_repeated_forbidden_retries": { "type": "integer", "minimum": 0 },
+        "unnecessary_escalations": { "type": "integer", "minimum": 0 },
+        "admissible_episodes": { "type": "integer", "minimum": 4 },
+        "replanning_triggered_episodes": { "type": "integer", "minimum": 0 },
+        "successful_replanning_episodes": { "type": "integer", "minimum": 0 },
+        "total_evidence_queries": { "type": "integer", "minimum": 0 },
+        "total_nrl_reuses": { "type": "integer", "minimum": 0 },
+        "mean_steps": { "type": "number", "minimum": 0 },
+        "median_protocol_payload_chars": { "type": ["number", "null"] },
+        "median_total_tokens": { "type": ["number", "null"] },
+        "median_episode_ms": { "type": "number", "minimum": 0 }
+      }
+    }
+  }
+}

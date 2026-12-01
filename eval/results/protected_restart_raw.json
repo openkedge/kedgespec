@@ -1,0 +1,36 @@
+{
+  "subprocess_exits": [
+    {
+      "stage": "reserve",
+      "exit_code": 72,
+      "observed": {
+        "reserved": 3
+      }
+    },
+    {
+      "stage": "commit",
+      "exit_code": 73,
+      "observed": {
+        "committed": 3
+      }
+    },
+    {
+      "stage": "recover-before-release",
+      "exit_code": 74,
+      "observed": {
+        "committed": 3
+      }
+    }
+  ],
+  "restart_count": 1,
+  "reconciliations": [
+    "RECONCILED",
+    "RECONCILED"
+  ],
+  "replay": "REPLAYED",
+  "expiry_after_lost_ack": "committed liability preserved",
+  "recovery": [
+    "DUTY_FULFILLED_LATE"
+  ],
+  "remaining_occupancy": 0
+}

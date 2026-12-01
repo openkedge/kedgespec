@@ -1,0 +1,46 @@
+{
+  "evaluated_repo": "https://github.com/openkedge/kedgespec",
+  "evaluated_commit": "97ecd67b8e8c44ddf9a9dbe60184259c50113c60",
+  "evaluated_package_version": "0.8.0a3",
+  "local_origin_main_commit": "97ecd67b8e8c44ddf9a9dbe60184259c50113c60",
+  "public_reachability": "separate check against GitHub; local ancestry is not proof",
+  "harness_checkout_commit": "97ecd67b8e8c44ddf9a9dbe60184259c50113c60",
+  "harness_source_sha256": {
+    "coordination_benchmark.py": "c162199fb63b5868fc16495db1ec83742563652f89618437a5b64eac08d62708",
+    "llm_study.py": "d5b0e85acf3915f5fb465f5d6df23483eec2aff8c7687755b01ae00a28518632",
+    "oracles.py": "2267982cca812851e0601a6f2b957388a7ddbf7a694d54cc53562c3cb42dea28",
+    "pin_loader.py": "3e7720855ea4235d72fbfc6ef28735e31a3ddfe82bccd9ee863e337621ec03cf",
+    "process_results.py": "4687674969d17269dc61478d2057d9402f724284d7dec1255ba7b0da385ebebe",
+    "protected_restart_scenarios.py": "63b35d61f026c7ad89572b31bf0648c48f535be0e8e38db67eda00e61f008fda",
+    "replay_revision4.py": "c48f9ee258c3741486770b8a7a9bea901144eddabb173776c1c0e918072b5936",
+    "run_all.py": "999db80373d14e7d82c06b4a2f414caa5f363051c914a12a122aea9d6a242bbd",
+    "run_e1_evolution.py": "fcc3df56d7c080741d5d58294a7172c65dfcf26678ecd0b47df95053575c830e",
+    "run_e2_modality.py": "56458abb0e60a136b766454a5f4d5069dfb1983237a3c75f38cb0f7f4a7b0ce0",
+    "run_e3_aggregate.py": "41e65ac7380714c18688ecc0e5d9a1b85f7f1b5fb7ef391a8f3dd00419f8fd55",
+    "run_e4_reasoning.py": "72780cad4b3edd28afe0f56b6d003635c04cdf431ec092f2837516b2bc0807aa",
+    "scc_reference.py": "137b3f96308cafda322b7d9bc1b9bbd681e80ae230d86900df5cd38dfc5199fd",
+    "test_conformance.py": "118261ebdf38911d29ae7093d7625242e6e62fa4839b930d4c7e88edfae62481",
+    "test_pin_loader.py": "1c75f54ad607841b5d2621d70fe7d35a193c1f40651951fbdcebd66dcba014ab",
+    "verify_cedar_refinement.py": "3452dc7b8f32128b3de43974a506bc2836e061b376355d4eb56fafc9597bb64e"
+  },
+  "python_version": "3.13.9",
+  "os_platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "cpu": "arm",
+  "cpu_count": 10,
+  "dependencies": {
+    "attrs": "26.1.0",
+    "cedarpy": "4.12.2",
+    "jsonschema": "4.26.0",
+    "jsonschema-specifications": "2025.9.1",
+    "PyYAML": "6.0.3",
+    "referencing": "0.37.0",
+    "rpds-py": "2026.9.1",
+    "typing-extensions": "4.16.0"
+  },
+  "provider_engines": {
+    "cedar": "4.12.2",
+    "sqlite": "3.50.4"
+  },
+  "source_extraction_method": "fresh git archive in a process-private directory with SHA-256 verification"
+}

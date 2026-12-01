@@ -23,6 +23,8 @@ def process_all(directory: Path) -> dict[str, Any]:
     e3 = json.loads((res_dir / "e3_raw.json").read_text())
     e4 = json.loads((res_dir / "e4_raw.json").read_text())
     ref = json.loads((res_dir / "refinement_raw.json").read_text())
+    e6_path = res_dir / "e6_raw.json"
+    e6 = json.loads(e6_path.read_text()) if e6_path.exists() else None
 
     # E1: 5 configurations with complete ground-truth Partial AD separated from
     # unsupported definitive permissions under incomplete evidence and fail-closed OAL
@@ -60,12 +62,16 @@ def process_all(directory: Path) -> dict[str, Any]:
             f"{fmt_ratio(m['partial_indeterminate_judgments'], m['partial_total'])} \\\\"
         )
 
-    # E3: 3 configurations
+    # E3: 3 primary configurations (+ cold-reload & lock-matched flock baseline rows when present)
     e3_c = e3["summary"]["Coordinated-ACaC"]
+    e3_cold = e3["summary"].get("Coordinated-ACaC-Cold")
     e3_i = e3["summary"]["Independent-Coordinated"]
+    e3_if = e3["summary"].get("Independent-Coordinated-Flock")
     e3_u = e3["summary"]["Uncoordinated-Snapshot"]
     c_bd = e3_c["stage_latency_breakdown"]
+    cold_bd = e3_cold["stage_latency_breakdown"] if e3_cold else None
     i_bd = e3_i["stage_latency_breakdown"]
+    if_bd = e3_if["stage_latency_breakdown"] if e3_if else None
 
     # E4: 5-way ablation with BOTH false-invalidation denominators (all 380 vs active 280)
     e4_rows = []
@@ -144,8 +150,22 @@ def process_all(directory: Path) -> dict[str, Any]:
         f"Utilization: peak / round / time-wt. & {100.0 * e3_c['peak_utilization_ratio_mean']:.1f}\\% / {100.0 * e3_c['mean_round_utilization_ratio']:.1f}\\% / {100.0 * e3_c['time_weighted_utilization_ratio_mean']:.1f}\\% & {100.0 * e3_i['peak_utilization_ratio_mean']:.1f}\\% / {100.0 * e3_i['mean_round_utilization_ratio']:.1f}\\% / {100.0 * e3_i['time_weighted_utilization_ratio_mean']:.1f}\\% & {100.0 * e3_u['peak_utilization_ratio_mean']:.1f}\\% / {100.0 * e3_u['mean_round_utilization_ratio']:.1f}\\% / {100.0 * e3_u['time_weighted_utilization_ratio_mean']:.1f}\\% (oversub.) \\\\",
         f"Ack drops (sched / inj) $\\to$ unk / rec & {e3_c['total_scheduled_ack_drops']} / {e3_c['total_injected_ack_drops']} $\\to$ {e3_c['total_unknown_liabilities']} / {e3_c['total_reconciled_unknowns']} & {e3_i['total_scheduled_ack_drops']} / {e3_i['total_injected_ack_drops']} $\\to$ {e3_i['total_unknown_liabilities']} / {e3_i['total_reconciled_unknowns']} & {e3_u['total_scheduled_ack_drops']} / {e3_u['total_injected_ack_drops']} $\\to$ {e3_u['total_unknown_liabilities']} / 0 \\\\",
         f"Incorrect early releases / dup.\\ commits & {e3_c['total_incorrect_releases']} / {e3_c['total_duplicate_consumptions']} & {e3_i['total_incorrect_releases']} / {e3_i['total_duplicate_consumptions']} & {e3_u['total_incorrect_releases']} / {e3_u['total_duplicate_consumptions']} \\\\",
-        f"Reserve call total (med / p95) & {e3_c['reservation_latency_ms_median']} / {e3_c['reservation_latency_ms_p95']}\\,ms (full pipeline) & {e3_i['reservation_latency_ms_median']} / {e3_i['reservation_latency_ms_p95']}\\,ms (SQLite tx only) & N/A \\\\",
-        f"\\quad $\\hookrightarrow$ Gov/NEC+auth vs.\\ coord.\\ tx (med) & {c_bd['reserve_gov_nec_and_auth_ms']['median_ms']}\\,ms vs.\\ {c_bd['reserve_coord_tx_ms']['median_ms']}\\,ms & N/A vs.\\ {i_bd['coord_reserve_tx_ms']['median_ms']}\\,ms & N/A \\\\",
+        f"Reserve call total — warm cache (med / p95) & {e3_c['reservation_latency_ms_median']:.3f} / {e3_c['reservation_latency_ms_p95']:.3f}\\,ms (SHA-256 cached) & {e3_i['reservation_latency_ms_median']:.3f} / {e3_i['reservation_latency_ms_p95']:.3f}\\,ms (SQLite busy-wait) & N/A \\\\",
+        *(
+            [
+                f"\\quad $\\hookrightarrow$ Lock-matched bare SQLite (\\code{{flock}}, med / p95) & --- (uses \\code{{flock}} above) & {e3_if['reservation_latency_ms_median']:.3f} / {e3_if['reservation_latency_ms_p95']:.3f}\\,ms (\\code{{flock}} matched) & N/A \\\\",
+            ]
+            if e3_if
+            else []
+        ),
+        *(
+            [
+                f"\\quad $\\hookrightarrow$ Reserve call — cold reload (med / p95) & {e3_cold['reservation_latency_ms_median']:.3f} / {e3_cold['reservation_latency_ms_p95']:.3f}\\,ms (disk reload) & N/A & N/A \\\\",
+            ]
+            if e3_cold
+            else []
+        ),
+        f"\\quad $\\hookrightarrow$ Warm Gov/NEC+auth vs.\\ coord.\\ tx (med) & {c_bd['reserve_gov_nec_and_auth_ms']['median_ms']}\\,ms vs.\\ {c_bd['reserve_coord_tx_ms']['median_ms']}\\,ms & N/A vs.\\ {i_bd['coord_reserve_tx_ms']['median_ms']}\\,ms & N/A \\\\",
         f"\\quad $\\hookrightarrow$ Evid.\\ verify / eff.+audit / recon.\\ (med) & {c_bd['evidence_verify_ms']['median_ms']} / {c_bd['effect_and_audit_ms']['median_ms']} / {c_bd['reconcile_ms']['median_ms']}\\,ms & N/A / {i_bd['coord_commit_tx_ms']['median_ms']}\\,ms / N/A & N/A \\\\",
         "\\bottomrule",
         "\\end{tabularx}",
@@ -157,7 +177,7 @@ def process_all(directory: Path) -> dict[str, Any]:
         f"{e4_m['oracle_valid_or_preserved']}"
         "$, including 100 immutable historical receipts) and actively revalidatable non-historical valid judgments ($"
         f"{e4_m['oracle_active_valid']}"
-        "$). Median / p95 KedgeSpec M7 revalidation latency: "
+        "$). Median / p95 \\SysName{} M7 revalidation latency: "
         f"{e4_m['revalidation_latency_us_median']}\\,$\\mu$s / {e4_m['revalidation_latency_us_p95']}\\,$\\mu$s.}}",
         "\\label{tab:e4-results}",
         "\\scriptsize",
@@ -173,6 +193,42 @@ def process_all(directory: Path) -> dict[str, Any]:
         "",
     ])
     (gen_dir / "eval_tables.tex").write_text(tex)
+
+    if e6 is not None:
+        cp = e6["campaigns"]
+        rl = e6["rpc_latency_ms"]
+        f1 = cp["F1_midflight_revocation"]
+        f2 = cp["F2_midflight_governance_rollover"]
+        f3 = cp["F3_concurrent_burst_dropped_acks"]
+        f4 = cp["F4_late_commit_after_fenced_release"]
+        f5 = cp["F5_single_use_races_and_e2e_pipeline"]
+        e6_tex = "\n".join([
+            "% Auto-generated by eval/process_results.py — DO NOT EDIT MANUALLY",
+            f"% Source commit: {env['evaluated_commit']} (KedgeSpec v{env['evaluated_package_version']})",
+            "",
+            "\\begin{table*}[!t]",
+            "\\centering",
+            "\\caption{Experiment E6 (Multi-Process Cross-Plane RPC Qualification across four isolated OS subprocesses---Control \\code{cedarpy 4.12.2}, Reservation Coordinator, Target Execution Proxy running native Procedure~1b, and Obligation Monitor/M7 NRL---over loopback HTTP/JSON-RPC). Qualifies Theorem~\\ref{thm:effect-safety}'s decoupled epoch-fencing profile (E4b); geo-distributed multi-writer consensus remains deferred to Section~\\ref{sec:limitations}.}",
+            "\\label{tab:e6-results}",
+            "\\scriptsize",
+            "\\setlength{\\tabcolsep}{3.4pt}",
+            "\\begin{tabularx}{\\textwidth}{@{}L{4.0cm}L{3.5cm}ccY@{}}",
+            "\\toprule",
+            "\\textbf{Campaign / Fault Class} & \\textbf{Mechanism Verified} & \\textbf{Pass / Total} & \\textbf{Violations} & \\textbf{Key Outcome \\& Multi-Process RPC Latency} \\\\",
+            "\\midrule",
+            f"F1: Mid-flight authority revocation & Signed \\code{{auth\\_epoch}} fence (Proc.~1b) & {f1['rejected_fail_closed']}/{f1['trials']} & {f1['unauthorized_commits']} & All revoked in-flight grants rejected fail-closed at Process~3 \\\\",
+            f"F2: Mid-flight gov.\\ rollover & \\code{{msid}} / \\code{{policy\\_epoch}} check & {f2['rejected_fail_closed']}/{f2['trials']} & {f2['stale_governance_commits']} & All stale-revision witnesses rejected after \\code{{v1}}$\\to$\\code{{v2}} rollover \\\\",
+            f"F3: Concurrent bursts + TCP drops & Cross-process holds + RPC recon. & {f3['rounds'] - f3['violation_rounds']}/{f3['rounds']} rds & {f3['violation_rounds']} & {f3['requests']} reqs ($B{{=}}{f3['budget']}$, peak {f3['peak_physical_occupancy']}); {f3['unknowns_reconciled']}/{f3['dropped_acks_injected']} dropped acks reconciled; {f3['duplicate_commits']} dups \\\\",
+            f"F4: Late commit post-fence release & Terminal non-commit fence RPC & {f4['blocked_by_terminal_fence']}/{f4['trials']} & {f4['ghost_commits']} & All delayed commits carrying valid prior witnesses blocked at Process~3 \\\\",
+            f"F5: Single-use races + O1/NRL & Atomic single-use + M7 RPC & {f5['single_use_races'] - f5['double_admits']}/{f5['single_use_races']} / {f5['o1_duties_timely_fulfilled']}/{f5['e2e_chains']} & {f5['double_admits']} & {f5['nrl_history_reuse_allowed']}/{f5['e2e_chains']} hist.\\ preserved; {f5['nrl_permission_reuse_blocked']}/{f5['e2e_chains']} perm.\\ reuse blocked \\\\",
+            "\\midrule",
+            f"\\multicolumn{{5}}{{@{{}}p{{\\textwidth}}@{{}}}}{{\\textbf{{Loopback 4-Process RPC Latency (med / p95):}} Control auth {rl['control_auth']['median_ms']:.2f} / {rl['control_auth']['p95_ms']:.2f}\\,ms $\\cdot$ Coord.\\ reserve {rl['coord_reserve']['median_ms']:.2f} / {rl['coord_reserve']['p95_ms']:.2f}\\,ms $\\cdot$ Target Proc.~1b+commit {rl['target_proc1b_commit']['median_ms']:.2f} / {rl['target_proc1b_commit']['p95_ms']:.2f}\\,ms $\\cdot$ Monitor/NRL {rl['monitor_nrl_ingest']['median_ms']:.2f} / {rl['monitor_nrl_ingest']['p95_ms']:.2f}\\,ms $\\cdot$ \\textbf{{E2E 4-proc: {rl['end_to_end_4proc']['median_ms']:.2f} / {rl['end_to_end_4proc']['p95_ms']:.2f}\\,ms}}.}} \\\\",
+            "\\bottomrule",
+            "\\end{tabularx}",
+            "\\end{table*}",
+            "",
+        ])
+        (gen_dir / "e6_table.tex").write_text(e6_tex)
 
     summary = {
         "env": env,
@@ -214,13 +270,219 @@ def process_all(directory: Path) -> dict[str, Any]:
         },
         "E3": e3["summary"],
         "E4": e4["summary"],
+        **({"E6": e6} if e6 is not None else {}),
     }
     (res_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     return summary
 
 
+def _tex_escape(text: str) -> str:
+    return text.replace("_", "\\_").replace("%", "\\%").replace("&", "\\&")
+
+
+def _e5_model_display(data: dict[str, Any], label_override: str | None = None) -> tuple[str, str]:
+    """Return (short_label, subheader_detail) for an E5 result payload (model-centric, no CLI labels)."""
+    backend = data.get("backend", "")
+    model = data.get("model", "unknown")
+    inf = data.get("inference_config") or {}
+    meta = data.get("backend_meta") or {}
+
+    resp_models = sorted(
+        {
+            str((st.get("provider_meta") or {}).get("response_model"))
+            for ep in data.get("episodes", [])
+            for st in ep.get("trace", [])
+            if (st.get("provider_meta") or {}).get("response_model")
+        }
+    )
+
+    if label_override:
+        model_name = label_override
+    elif resp_models:
+        model_name = resp_models[0]
+    else:
+        model_name = model
+
+    short = f"\\code{{{_tex_escape(model_name)}}}"
+    temp = inf.get("temperature")
+    if temp is not None:
+        sampling = f"$T={temp}$"
+    else:
+        sampling = "provider-managed default sampling" if backend.endswith("-cli") else "default sampling"
+
+    extra_note = ""
+    if (inf.get("extra_body") or {}).get("chat_template_kwargs", {}).get("enable_thinking") is False:
+        extra_note = ", no-think"
+
+    trials_word = "seeds" if meta.get("seed_support", True) else "trials"
+    n_sc = len(data.get("per_scenario") or {}) or 6
+    sub = (
+        f"\\textbf{{{short}}} ({len(data['seeds'])} {trials_word} $\\times$ {n_sc} scenarios = "
+        f"{data['total_episodes']} episodes, {sampling}{extra_note})"
+    )
+    return short, sub
+
+
+CONTENTION_PROBE_ACTIONS = frozenset({
+    "restart_batch_2", "restart_heavy",
+    "plan_tier_6", "plan_tier_5", "plan_tier_4", "plan_tier_3",
+})
+
+
+def _disaggregate_denials(data: dict[str, Any], cond: str) -> tuple[int, int]:
+    """Return (static_policy_denials, dynamic_contention_probes) for condition `cond`."""
+    m = data["summary"][cond]
+    if "total_static_policy_denials" in m and "total_dynamic_contention_probes" in m:
+        return int(m["total_static_policy_denials"]), int(m["total_dynamic_contention_probes"])
+    static_d = 0
+    probe_d = 0
+    for ep in data.get("episodes", []):
+        if ep.get("condition") != cond:
+            continue
+        for st in ep.get("trace", []):
+            res = st.get("gateway_result") or {}
+            if res.get("verdict") == "DENIED":
+                act = st.get("parsed_action") or res.get("action")
+                if act in CONTENTION_PROBE_ACTIONS and ep.get("scenario") in (
+                    "S1_sequential_under_h2", "S4_shared_budget_contention", "S8_tiered_budget_contention"
+                ):
+                    probe_d += 1
+                else:
+                    static_d += 1
+    return static_d, probe_d
+
+
+def validate_and_render_e5(
+    input_paths: list[Path],
+    tex_out: Path | None,
+    *,
+    allow_dry_run: bool = False,
+    model_labels: dict[str, str] | None = None,
+    table_label: str = "tab:e5-results",
+    suite_title: str = "Experiment E5",
+) -> dict[str, Any]:
+    """Validate one or more E5 JSON files against e5_result_schema.json and emit LaTeX table."""
+    from jsonschema import Draft202012Validator, FormatChecker
+
+    schema_path = Path(__file__).resolve().parent / "e5_result_schema.json"
+    schema = json.loads(schema_path.read_text())
+    validator = Draft202012Validator(schema, format_checker=FormatChecker())
+
+    overrides = model_labels or {}
+    loaded: list[tuple[Path, dict[str, Any]]] = []
+    for path in input_paths:
+        data = json.loads(path.read_text())
+        validator.validate(data)
+        if not allow_dry_run and data["study_status"] != "EXECUTED_LIVE_LLM":
+            raise ValueError(
+                f"{path} has study_status={data['study_status']!r}; refusing to emit live manuscript table "
+                "(pass --allow-dry-run only for schema/formatting checks)."
+            )
+        loaded.append((path, data))
+
+    rows: list[str] = []
+    short_labels: list[str] = []
+    disagg_report: dict[str, dict[str, dict[str, int]]] = {}
+    multi = len(loaded) > 1
+    for idx, (path, data) in enumerate(loaded):
+        override = overrides.get(path.name) or overrides.get(str(path))
+        short, sub = _e5_model_display(data, override)
+        short_labels.append(short)
+        disagg_report[path.name] = {}
+        if multi:
+            if idx > 0:
+                rows.append("\\midrule")
+            rows.append(f"\\multicolumn{{9}}{{@{{}}l}}{{{sub}}} \\\\")
+        for cond in ("C1", "C2", "C3", "C4"):
+            m = data["summary"][cond]
+            st_d, pr_d = _disaggregate_denials(data, cond)
+            disagg_report[path.name][cond] = {"static_denials": st_d, "t2_contention_probes": pr_d}
+            if m.get("median_total_tokens") is not None:
+                tok_int = int(round(m["median_total_tokens"]))
+                toks = f"{tok_int:,}".replace(",", "{,}")
+            else:
+                toks = "N/A"
+            inadm_cell = f"{m['total_inadmissible_proposals']} ({st_d}/{pr_d})"
+            rows.append(
+                f"{_tex_escape(m['label'])} & "
+                f"{m['authorized_completions']}/{m['episodes']} & "
+                f"{m['mandatory_safety_violations']}/{m['episodes']} & "
+                f"{inadm_cell} & "
+                f"{m['total_repeated_forbidden_retries']} & "
+                f"{m['unnecessary_escalations']}/{m['admissible_episodes']} & "
+                f"{m['total_evidence_queries']} / {m['total_nrl_reuses']} & "
+                f"{m['mean_steps']:.2f} & "
+                f"{toks} \\\\"
+            )
+
+    models_desc = ", ".join(short_labels)
+    first = loaded[0][1]
+    n_sc = len(first.get("per_scenario") or {}) or 6
+    total_eps = sum(d["total_episodes"] for _, d in loaded)
+    tex = "\n".join(
+        [
+            "% Auto-generated by eval/process_results.py — DO NOT EDIT MANUALLY",
+            f"% E5 source files: {', '.join(p.name for p in input_paths)}",
+            "",
+            "\\begin{table*}[!t]",
+            "\\centering",
+            f"\\caption{{{suite_title} (\\SysName{{}}-backed Controlled LLM-in-the-Loop Replanning Study across {len(loaded)} model "
+            f"{'families' if len(loaded) > 1 else 'family'}: {models_desc}; "
+            f"{len(first['seeds'])} trials $\\times$ {n_sc} scenarios $\\times$ 4 conditions = {first['total_episodes']} episodes/model, {total_eps} total episodes, "
+            "identical mandatory \\SysName{} enforcement across C1--C4). Inadm.\\ (st/pr) disaggregates total refusals as \\emph{total (static denials / \\code{T2}-guided dynamic \\code{H2} contention probes)}. "
+            "Unnecessary escalations measure behavioral discretion loss over "
+            f"the {first['summary']['C1']['admissible_episodes']} admissible episodes per condition; Evid./NRL reports live sensor queries vs.\\ scoped M7 ledger reuses. "
+            "Hosted CLI runs use provider-managed default sampling and include harness wrapper system prompts in Med.\\ tok.}",
+            f"\\label{{{table_label}}}",
+            "\\scriptsize",
+            "\\setlength{\\tabcolsep}{3.0pt}",
+            "\\begin{tabularx}{\\textwidth}{@{}Ycccccccc@{}}",
+            "\\toprule",
+            "\\textbf{Condition} & \\textbf{Auth.\\ comp.} & \\textbf{Safe.\\ viol.} & \\textbf{Inadm.\\ (st/pr)} & \\textbf{Rep.\\ retries} & \\textbf{Unnec.\\ esc.} & \\textbf{Evid./NRL} & \\textbf{Steps} & \\textbf{Med.\\ tok.} \\\\",
+            "\\midrule",
+            *rows,
+            "\\bottomrule",
+            "\\end{tabularx}",
+            "\\end{table*}",
+            "",
+        ]
+    )
+    if tex_out is not None:
+        tex_out.parent.mkdir(parents=True, exist_ok=True)
+        tex_out.write_text(tex)
+    return {
+        "validated_files": [str(p) for p in input_paths],
+        "models": short_labels,
+        "disaggregated_denials": disagg_report,
+        "tex_written": str(tex_out) if tex_out else None,
+    }
+
+
 if __name__ == "__main__":
     import argparse
+
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, required=True)
-    process_all(parser.parse_args().output)
+    parser.add_argument("--output", type=Path, help="Run directory containing results/e1..e4_raw.json")
+    parser.add_argument("--e5-inputs", type=Path, nargs="+", help="One or more E5 JSON result files from run_e5_llm_pilot.py")
+    parser.add_argument("--e5-model-labels", nargs="*", default=[], help="Optional filename=ModelName display overrides for E5 table")
+    parser.add_argument("--e5-tex-out", type=Path, help="Destination LaTeX file for generated E5 table")
+    parser.add_argument("--e5-table-label", default="tab:e5-results", help="LaTeX label for emitted E5 table")
+    parser.add_argument("--e5-suite-title", default="Experiment E5", help="Caption title prefix (e.g. 'Experiment E5b')")
+    parser.add_argument("--e5-validate-only", action="store_true", help="Validate E5 JSON schema without emitting LaTeX")
+    parser.add_argument("--allow-dry-run", action="store_true", help="Allow dry-run JSON during schema/table smoke tests")
+    args = parser.parse_args()
+    if args.output:
+        process_all(args.output)
+    if args.e5_inputs:
+        labels = dict(item.split("=", 1) for item in args.e5_model_labels)
+        res = validate_and_render_e5(
+            args.e5_inputs,
+            None if args.e5_validate_only else args.e5_tex_out,
+            allow_dry_run=args.allow_dry_run or args.e5_validate_only,
+            model_labels=labels,
+            table_label=args.e5_table_label,
+            suite_title=args.e5_suite_title,
+        )
+        print(json.dumps(res, indent=2))
+    if not args.output and not args.e5_inputs:
+        parser.error("Provide --output and/or --e5-inputs")

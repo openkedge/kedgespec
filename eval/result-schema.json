@@ -4,6 +4,16 @@
   "required": ["refinement", "e1", "e2", "e3", "e4"],
   "additionalProperties": false,
   "properties": {
+    "e6": {
+      "type": "object",
+      "required": ["experiment", "distinct_os_pids", "campaigns", "rpc_latency_ms"],
+      "properties": {
+        "experiment": {"type": "string"},
+        "distinct_os_pids": {"type": "integer", "minimum": 4},
+        "campaigns": {"type": "object", "minProperties": 5},
+        "rpc_latency_ms": {"type": "object", "minProperties": 5}
+      }
+    },
     "refinement": {
       "type": "object",
       "required": ["domain_size", "native_differential_checks", "native_differential_mismatches", "cases"],

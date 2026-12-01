@@ -185,7 +185,7 @@ def build_governance(budget_limit: int, agent_names: list[str], num_resources: i
     return doc
 
 
-def run_coordinated_trial(trial: dict) -> dict[str, Any]:
+def run_coordinated_trial(trial: dict, *, cache_active_policy: bool = True) -> dict[str, Any]:
     seed, n_agents, budget = (trial[k] for k in ("seed", "agents", "budget"))
     rounds = len(trial["rounds"])
     faults = []
@@ -251,7 +251,9 @@ def run_coordinated_trial(trial: dict) -> dict[str, Any]:
             clock = SimClock()
             issuer = TrustedIssuer("trusted_monitoring", token_bytes(32))
             verifier = TimedEvidenceVerifier({"health": issuer})
-            runtime = InstrumentedFaultyAckRestart(ws, verifier, clock=clock)
+            runtime = InstrumentedFaultyAckRestart(
+                ws, verifier, clock=clock, cache_active_policy=cache_active_policy
+            )
             creds = {a: token_bytes(32) for a in agents}
             for a, cred in creds.items():
                 runtime.target.enroll(a, f"spiffe://e3.test/{a}", cred)
@@ -490,8 +492,16 @@ def run_coordinated_trial(trial: dict) -> dict[str, Any]:
     }
 
 
-def run_independent_coordinated_trial(trial: dict) -> dict[str, Any]:
-    """Run the paired workload through a standalone SQLite transaction coordinator."""
+def run_independent_coordinated_trial(trial: dict, *, use_flock: bool = False) -> dict[str, Any]:
+    """Run the paired workload through a standalone SQLite transaction coordinator.
+
+    When use_flock=True, wraps SQLite BEGIN IMMEDIATE inside the exact same
+    kernel-blocking POSIX fcntl.flock(LOCK_EX) serialization used by KedgeSpec's
+    StateStore.locked(), isolating pure governance overhead from SQLite busy-handler
+    backoff sleeps (sqliteDefaultBusyCallback).
+    """
+    import fcntl
+
     seed, n_agents, budget = (trial[k] for k in ("seed", "agents", "budget"))
     rounds = len(trial["rounds"])
     faults = []
@@ -524,6 +534,7 @@ def run_independent_coordinated_trial(trial: dict) -> dict[str, Any]:
 
     with tempfile.TemporaryDirectory(prefix=f"e3_indep_{seed}_") as td:
         db_path = Path(td) / "indep_coord.sqlite3"
+        lock_path = Path(td) / "writer.lock"
         init_conn = sqlite3.connect(db_path, timeout=30.0)
         init_conn.execute("PRAGMA journal_mode=DELETE")
         init_conn.execute("PRAGMA synchronous=FULL")
@@ -564,32 +575,57 @@ def run_independent_coordinated_trial(trial: dict) -> dict[str, Any]:
             scheduled_ack_drops += bool(fault_id)
             barrier = threading.Barrier(n_agents)
 
+            def _do_reserve(conn: sqlite3.Connection, op_id: str, res_id: str, qty: int) -> bool:
+                conn.execute("PRAGMA synchronous=FULL")
+                conn.execute("BEGIN IMMEDIATE")
+                active = conn.execute(
+                    "SELECT COALESCE(SUM(qty), 0) FROM holds WHERE state IN ('RESERVED','EFFECT_PENDING','OUTCOME_UNKNOWN','COMMITTED')"
+                ).fetchone()[0]
+                if active + qty > budget:
+                    conn.execute("ROLLBACK")
+                    return False
+                conn.execute(
+                    "INSERT INTO holds(op_id, res_id, qty, state) VALUES(?, ?, ?, 'RESERVED')",
+                    (op_id, res_id, qty),
+                )
+                conn.execute("COMMIT")
+                return True
+
+            def _do_commit(conn: sqlite3.Connection, op_id: str, res_id: str, qty: int) -> None:
+                conn.execute("BEGIN IMMEDIATE")
+                conn.execute("INSERT INTO effects VALUES (?,?,?,0)", (op_id, res_id, qty))
+                conn.execute("UPDATE holds SET state='COMMITTED' WHERE op_id=?", (op_id,))
+                conn.execute("COMMIT")
+
             def worker(item: tuple[str, str, int]) -> dict[str, Any]:
                 op_id, res_id, qty = item
                 barrier.wait(timeout=10)
                 t0 = time.perf_counter()
                 conn = sqlite3.connect(db_path, timeout=30.0, isolation_level=None)
                 try:
-                    conn.execute("PRAGMA synchronous=FULL")
-                    conn.execute("BEGIN IMMEDIATE")
-                    active = conn.execute(
-                        "SELECT COALESCE(SUM(qty), 0) FROM holds WHERE state IN ('RESERVED','EFFECT_PENDING','OUTCOME_UNKNOWN','COMMITTED')"
-                    ).fetchone()[0]
-                    if active + qty > budget:
-                        conn.execute("ROLLBACK")
-                        return {"status": "REFUSED", "op_id": op_id, "reserved": False, "qty": qty, "res_tx_ms": (time.perf_counter() - t0) * 1000.0, "com_tx_ms": None}
-                    conn.execute(
-                        "INSERT INTO holds(op_id, res_id, qty, state) VALUES(?, ?, ?, 'RESERVED')",
-                        (op_id, res_id, qty),
-                    )
-                    conn.execute("COMMIT")
+                    if use_flock:
+                        with lock_path.open("a") as lf:
+                            fcntl.flock(lf.fileno(), fcntl.LOCK_EX)
+                            try:
+                                admitted = _do_reserve(conn, op_id, res_id, qty)
+                            finally:
+                                fcntl.flock(lf.fileno(), fcntl.LOCK_UN)
+                    else:
+                        admitted = _do_reserve(conn, op_id, res_id, qty)
                     res_ms = (time.perf_counter() - t0) * 1000.0
+                    if not admitted:
+                        return {"status": "REFUSED", "op_id": op_id, "reserved": False, "qty": qty, "res_tx_ms": res_ms, "com_tx_ms": None}
 
                     tc0 = time.perf_counter()
-                    conn.execute("BEGIN IMMEDIATE")
-                    conn.execute("INSERT INTO effects VALUES (?,?,?,0)", (op_id, res_id, qty))
-                    conn.execute("UPDATE holds SET state='COMMITTED' WHERE op_id=?", (op_id,))
-                    conn.execute("COMMIT")
+                    if use_flock:
+                        with lock_path.open("a") as lf:
+                            fcntl.flock(lf.fileno(), fcntl.LOCK_EX)
+                            try:
+                                _do_commit(conn, op_id, res_id, qty)
+                            finally:
+                                fcntl.flock(lf.fileno(), fcntl.LOCK_UN)
+                    else:
+                        _do_commit(conn, op_id, res_id, qty)
                     return {
                         "status": "OUTCOME_UNKNOWN" if op_id == fault_id else "COMMITTED",
                         "reserved": True, "op_id": op_id, "res_id": res_id, "qty": qty,
@@ -844,13 +880,17 @@ def _pct(vals: list[float], p: float) -> float:
 def run_e3() -> dict[str, Any]:
     grid = [(2, 3), (4, 3), (6, 3), (2, 5), (4, 5), (6, 5)]
     coord_trials: list[dict[str, Any]] = []
+    coord_cold_trials: list[dict[str, Any]] = []
     indep_trials: list[dict[str, Any]] = []
+    indep_flock_trials: list[dict[str, Any]] = []
     uncoord_trials: list[dict[str, Any]] = []
 
     manifest = [workload(seed, n, budget, 5) for seed in SEEDS for n, budget in grid]
     for trial in manifest:
-        coord_trials.append(run_coordinated_trial(trial))
-        indep_trials.append(run_independent_coordinated_trial(trial))
+        coord_trials.append(run_coordinated_trial(trial, cache_active_policy=True))
+        coord_cold_trials.append(run_coordinated_trial(trial, cache_active_policy=False))
+        indep_trials.append(run_independent_coordinated_trial(trial, use_flock=False))
+        indep_flock_trials.append(run_independent_coordinated_trial(trial, use_flock=True))
         uncoord_trials.append(run_uncoordinated_snapshot_trial(trial))
 
     def aggregate_trials(trials: list[dict[str, Any]], include_lat: bool) -> dict[str, Any]:
@@ -891,6 +931,16 @@ def run_e3() -> dict[str, Any]:
         if all_lats:
             out["reservation_latency_ms_median"] = round(statistics.median(all_lats), 3)
             out["reservation_latency_ms_p95"] = _pct(all_lats, 0.95)
+            by_n: dict[str, dict[str, float]] = {}
+            for n_val in sorted({t["agents"] for t in trials}):
+                n_lats = [x for t in trials if t["agents"] == n_val for x in t.get("latencies_ms", [])]
+                if n_lats:
+                    by_n[f"N={n_val}"] = {
+                        "median_ms": round(statistics.median(n_lats), 3),
+                        "p95_ms": _pct(n_lats, 0.95),
+                        "max_ms": round(max(n_lats), 3),
+                    }
+            out["latency_by_concurrency_ms"] = by_n
         stage_keys = list(trials[0].get("stage_latencies_ms", {}).keys())
         if stage_keys:
             breakdown: dict[str, dict[str, Any]] = {}
@@ -907,6 +957,7 @@ def run_e3() -> dict[str, Any]:
     drop_fields = ("latencies_ms", "round_utils", "stage_latencies_ms")
     clean_coord = [{k: v for k, v in t.items() if k not in drop_fields} for t in coord_trials]
     clean_indep = [{k: v for k, v in t.items() if k not in drop_fields} for t in indep_trials]
+    clean_indep_flock = [{k: v for k, v in t.items() if k not in drop_fields} for t in indep_flock_trials]
     clean_uncoord = [{k: v for k, v in t.items() if k not in drop_fields} for t in uncoord_trials]
     return {
         "experiment": "E3_aggregate_safety_and_utilization",
@@ -919,9 +970,10 @@ def run_e3() -> dict[str, Any]:
         "latency_boundaries": {
             "coordination_only": {
                 "native": "reserve_coord_tx_ms inside the target transaction, includes its own accounting and journal work, excludes acquisition",
-                "independent": "coord_reserve_tx_ms includes connection and lock acquisition plus its full reserve transaction",
-                "durability": "Both use SQLite rollback journal with synchronous FULL",
-                "comparability": "These instrumented boundaries differ; no equivalent timing ratio is asserted",
+                "independent_busy_wait": "coord_reserve_tx_ms without outer flock; concurrent BEGIN IMMEDIATE hits SQLite sqliteDefaultBusyCallback backoff sleeps (1,2,5,10,15,25ms)",
+                "independent_flock": "coord_reserve_tx_ms serialized via identical POSIX fcntl.flock(LOCK_EX) matching KedgeSpec StateStore.locked() for apples-to-apples p50/p95 comparison",
+                "durability": "All use SQLite rollback journal with synchronous FULL",
+                "comparability": "Independent-Coordinated-Flock matches KedgeSpec's kernel-blocking lock queueing; Independent-Coordinated isolates un-serialized SQLite busy-wait tail behavior",
             },
             "native_full_reservation": "reserve latency includes active governance, native authorization and accounting",
             "full_operation": "native prepare plus reserve plus evidence, effect and audit stages; no equivalent independent end-to-end baseline",
@@ -933,13 +985,19 @@ def run_e3() -> dict[str, Any]:
         },
         "summary": {
             "Coordinated-ACaC": aggregate_trials(coord_trials, include_lat=True),
+            "Coordinated-ACaC-Cold": aggregate_trials(coord_cold_trials, include_lat=True),
             "Independent-Coordinated": aggregate_trials(indep_trials, include_lat=True),
+            "Independent-Coordinated-Flock": aggregate_trials(indep_flock_trials, include_lat=True),
             "Uncoordinated-Snapshot": aggregate_trials(uncoord_trials, include_lat=False),
         },
-        "timing_samples_ms": {"native": [t["stage_latencies_ms"] for t in coord_trials],
-                              "independent": [t["stage_latencies_ms"] for t in indep_trials]},
+        "timing_samples_ms": {
+            "native": [t["stage_latencies_ms"] for t in coord_trials],
+            "independent": [t["stage_latencies_ms"] for t in indep_trials],
+            "independent_flock": [t["stage_latencies_ms"] for t in indep_flock_trials],
+        },
         "coordinated_trials": clean_coord,
         "independent_coordinated_trials": clean_indep,
+        "independent_coordinated_flock_trials": clean_indep_flock,
         "uncoordinated_trials": clean_uncoord,
     }
 

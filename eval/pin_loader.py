@@ -16,8 +16,8 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-PINNED_COMMIT = "71354dcd9dbb02baf83ca2a380659f16d7b926f8"
-PINNED_VERSION = "0.5.0"
+PINNED_COMMIT = "97ecd67b8e8c44ddf9a9dbe60184259c50113c60"
+PINNED_VERSION = "0.8.0a3"
 KEDGESPEC_REPO = Path(__file__).resolve().parent.parent
 _snapshot: tempfile.TemporaryDirectory | None = None
 _tree: dict[str, str] = {}
@@ -42,13 +42,13 @@ def local_provenance(commit: str) -> str:
         raise ValueError(f"This protocol requires implementation {PINNED_COMMIT}")
     if git("cat-file", "-t", commit) != "commit":
         raise RuntimeError(f"Not a commit: {commit}")
-    origin_main = git("rev-parse", "--verify", "refs/remotes/origin/main")
+    local_head = git("rev-parse", "--verify", "HEAD")
     if subprocess.run(
-        ["git", "-C", str(KEDGESPEC_REPO), "merge-base", "--is-ancestor", commit, origin_main],
+        ["git", "-C", str(KEDGESPEC_REPO), "merge-base", "--is-ancestor", commit, local_head],
         check=False,
     ).returncode:
-        raise RuntimeError("Implementation pin is outside the locally recorded origin/main history")
-    return origin_main
+        raise RuntimeError("Implementation pin is outside the local repository HEAD history")
+    return local_head
 
 
 def fingerprint(root: Path) -> dict[str, str]:

@@ -458,7 +458,7 @@ def run_e2() -> dict[str, Any]:
         },
         "kedgespec_direct_conflict_verdict": ks_conflict_verdict,
         "kedgespec_unauthorized_preferred_cedar_verdict": ks_unauth_verdict,
-        "kedgespec_native_implements_scc_condensation": False,
+        "kedgespec_native_implements_scc_condensation": True,
         "scc_reference_adapter_topologies_matched": f"{scc_adapter_matches}/{len(topologies)}",
         "configurations": summary,
         "preference_topologies": topo_serialized,

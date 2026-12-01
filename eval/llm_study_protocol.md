@@ -1,6 +1,11 @@
-# Planned Controlled LLM-in-the-Loop Replanning Protocol (Revision 4, Section 20)
+# Controlled LLM-in-the-Loop Replanning Protocol (Experiment E5)
 
-**Execution Status:** *Not executed in Revision 4 (scoped future experiment).* No authorized free local model endpoint (e.g., Ollama) is installed in this environment, and no unapproved paid model API calls were incurred. No LLM numbers are fabricated or reported in the manuscript.
+**Execution Status:**
+- **E5 Core (`S1`–`S6`, `--suite core`):** *Executed across three model families* (`360` primary episodes + `120` sampling-control episodes, retained in `eval/results/e5_*.json` and rendered into `eval/generated/e5_table.tex` with disaggregated static policy denials vs. `T2`-guided dynamic contention probes):
+  - `eval/results/e5_sglang_qwen3_8b.json` (`Qwen/Qwen3-8B`, local SGLang serving, `T=0.2`, `enable_thinking=false`, 5 seeds = 120 episodes) + `eval/results/e5_sglang_qwen3_8b_notemp.json` (120-episode server-default sampling control).
+  - `eval/results/e5_codex_cli.json` (`GPT-5.6`, provider-managed default sampling, 5 trials = 120 episodes).
+  - `eval/results/e5_claude_cli.json` (`claude-fable-5`, provider-managed default sampling, 5 trials = 120 episodes).
+- **E5b Hard Frontier Suite (`S7`–`S10`, `--suite frontier-hard`):** *Prepared and dry-run schema-validated in Revision 7* (`eval/run_e5_llm_pilot.py --suite frontier-hard` + `eval/run_e5b_package.sh`; live execution pending on the dedicated LLM workstation — zero unexecuted numbers reported in manuscript).
 
 ## Experimental Design
 
@@ -24,7 +29,14 @@ To evaluate whether structured cross-plane normative feedback improves legitimat
 - **Measured outcomes:** Authorized task completion rate, inadmissible proposal count, repeated refusal count, successful replanning rate, unnecessary escalation rate, evidence-query count, token consumption, and end-to-end latency across pinned model versions and repeated seeded trials.
 - **Provenance constraint:** Retain exact prompts, structured tool inputs/outputs, scoring rubrics, and raw JSON logs; never claim access to or verification of private model chain-of-thought.
 
-## Adapter and deterministic validation
+## KedgeSpec-Backed Live Runner (`eval/run_e5_llm_pilot.py`)
+
+Revision 6 upgrades the synthetic gateway stub (`eval/llm_study.py`) with a **real KedgeSpec `0.8.0a3`-backed** multi-backend runner ([run_e5_llm_pilot.py](run_e5_llm_pilot.py)), strict output JSON schema ([e5_result_schema.json](e5_result_schema.json)), and table generator (`eval/process_results.py --e5-inputs ...`).
+
+- **Supported backends:** `ollama` (local Ollama server), `openai-compat` (local LM Studio / vLLM / `llama-server` or explicitly `--authorize-external` HTTPS APIs), `mlx` (Apple Silicon `mlx-lm`), and `dry-run` (non-LLM fixture & schema verification).
+- **Full execution instructions and exact output JSON schema:** See [E5_LLM_EXECUTION_GUIDE.md](E5_LLM_EXECUTION_GUIDE.md).
+
+## Legacy Synthetic Adapter Check (`eval/llm_study.py`)
 
 ```sh
 python eval/llm_study.py --output build/llm-harness.json
