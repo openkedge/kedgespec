@@ -1,0 +1,1003 @@
+[
+  {
+    "id": "default-deny",
+    "profile": "CORE",
+    "requirements": [
+      "CORE-001"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "unhealthy",
+          "protected"
+        ],
+        "rules": []
+      },
+      "observations": {},
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      }
+    },
+    "expected": {
+      "authorization": "DENIED",
+      "justification": [],
+      "outstanding_requirements": []
+    }
+  },
+  {
+    "id": "prohibition-overrides-mandate",
+    "profile": "CORE",
+    "requirements": [
+      "CORE-002"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "unhealthy",
+          "protected"
+        ],
+        "rules": [
+          {
+            "id": "may-restart",
+            "modality": "MAY",
+            "actions": [
+              "restart",
+              "failover"
+            ]
+          },
+          {
+            "id": "protected",
+            "modality": "MUST NOT",
+            "actions": [
+              "restart"
+            ],
+            "condition": "protected"
+          }
+        ]
+      },
+      "observations": {
+        "protected": true
+      },
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      }
+    },
+    "expected": {
+      "authorization": "DENIED",
+      "justification": [
+        "may-restart",
+        "protected"
+      ],
+      "outstanding_requirements": []
+    }
+  },
+  {
+    "id": "conditional-mandate-established",
+    "profile": "CORE",
+    "requirements": [
+      "CORE-001",
+      "CORE-003"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "unhealthy",
+          "protected"
+        ],
+        "rules": [
+          {
+            "id": "may-restart",
+            "modality": "MAY",
+            "actions": [
+              "restart"
+            ],
+            "when": "unhealthy",
+            "requirements": [
+              {
+                "id": "health",
+                "fact": "unhealthy",
+                "max_age_seconds": 10
+              }
+            ]
+          }
+        ]
+      },
+      "observations": {
+        "unhealthy": true
+      },
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      }
+    },
+    "expected": {
+      "authorization": "PERMITTED",
+      "justification": [
+        "may-restart"
+      ],
+      "outstanding_requirements": [
+        "health"
+      ]
+    }
+  },
+  {
+    "id": "conditional-mandate-false",
+    "profile": "CORE",
+    "requirements": [
+      "CORE-001"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "unhealthy",
+          "protected"
+        ],
+        "rules": [
+          {
+            "id": "may-restart",
+            "modality": "MAY",
+            "actions": [
+              "restart"
+            ],
+            "when": "unhealthy",
+            "requirements": [
+              {
+                "id": "health",
+                "fact": "unhealthy",
+                "max_age_seconds": 10
+              }
+            ]
+          }
+        ]
+      },
+      "observations": {
+        "unhealthy": false
+      },
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      }
+    },
+    "expected": {
+      "authorization": "DENIED",
+      "justification": [
+        "may-restart"
+      ],
+      "outstanding_requirements": []
+    }
+  },
+  {
+    "id": "missing-evidence",
+    "profile": "CORE",
+    "requirements": [
+      "CORE-003"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "unhealthy",
+          "protected"
+        ],
+        "rules": [
+          {
+            "id": "may-restart",
+            "modality": "MAY",
+            "actions": [
+              "restart"
+            ],
+            "when": "unhealthy",
+            "requirements": [
+              {
+                "id": "health",
+                "fact": "unhealthy",
+                "max_age_seconds": 10
+              }
+            ]
+          }
+        ]
+      },
+      "observations": {},
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      }
+    },
+    "expected": {
+      "authorization": "UNKNOWN",
+      "justification": [
+        "may-restart"
+      ],
+      "outstanding_requirements": [
+        "health"
+      ]
+    }
+  },
+  {
+    "id": "invalid-evidence",
+    "profile": "CORE",
+    "requirements": [
+      "CORE-003"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "unhealthy",
+          "protected"
+        ],
+        "rules": [
+          {
+            "id": "may-restart",
+            "modality": "MAY",
+            "actions": [
+              "restart"
+            ],
+            "when": "unhealthy",
+            "requirements": [
+              {
+                "id": "health",
+                "fact": "unhealthy",
+                "max_age_seconds": 10
+              }
+            ]
+          }
+        ]
+      },
+      "observations": {
+        "unhealthy": "true"
+      },
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      }
+    },
+    "expected": {
+      "authorization": "INVALID_EVIDENCE"
+    }
+  },
+  {
+    "id": "tenet-change-keeps-authority",
+    "profile": "CORE",
+    "requirements": [
+      "CORE-002",
+      "CORE-004"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "unhealthy",
+          "protected"
+        ],
+        "rules": [
+          {
+            "id": "may-restart",
+            "modality": "MAY",
+            "actions": [
+              "restart",
+              "failover"
+            ]
+          },
+          {
+            "id": "prefer-local",
+            "modality": "SHOULD",
+            "prefer": "restart",
+            "over": "failover"
+          }
+        ]
+      },
+      "observations": {},
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      },
+      "alternative": {
+        "principal": "operator",
+        "type": "failover",
+        "resource": "node-1",
+        "scope": "fleet"
+      },
+      "compare_without_tenets": true
+    },
+    "expected": {
+      "authorization": "PERMITTED",
+      "justification": [
+        "may-restart"
+      ],
+      "outstanding_requirements": [],
+      "alternative_authorization": "PERMITTED",
+      "without_tenets": "PERMITTED",
+      "preference": "LEFT_PREFERRED"
+    }
+  },
+  {
+    "id": "tenet-cannot-grant",
+    "profile": "CORE",
+    "requirements": [
+      "CORE-002"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "unhealthy",
+          "protected"
+        ],
+        "rules": [
+          {
+            "id": "prefer-local",
+            "modality": "SHOULD",
+            "prefer": "restart",
+            "over": "failover"
+          }
+        ]
+      },
+      "observations": {},
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      }
+    },
+    "expected": {
+      "authorization": "DENIED",
+      "justification": [],
+      "outstanding_requirements": []
+    }
+  },
+  {
+    "id": "incomparable",
+    "profile": "CORE",
+    "requirements": [
+      "CORE-004"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "unhealthy",
+          "protected"
+        ],
+        "rules": [
+          {
+            "id": "may-restart",
+            "modality": "MAY",
+            "actions": [
+              "restart",
+              "failover"
+            ]
+          }
+        ]
+      },
+      "observations": {},
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      },
+      "alternative": {
+        "principal": "operator",
+        "type": "failover",
+        "resource": "node-1",
+        "scope": "fleet"
+      }
+    },
+    "expected": {
+      "preference": "INCOMPARABLE"
+    }
+  },
+  {
+    "id": "unknown-preference",
+    "profile": "CORE",
+    "requirements": [
+      "CORE-004"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "unhealthy",
+          "protected"
+        ],
+        "rules": [
+          {
+            "id": "may-restart",
+            "modality": "MAY",
+            "actions": [
+              "restart",
+              "failover"
+            ]
+          },
+          {
+            "id": "prefer-local",
+            "modality": "SHOULD",
+            "prefer": "restart",
+            "over": "failover",
+            "when": "unhealthy"
+          }
+        ]
+      },
+      "observations": {},
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      },
+      "alternative": {
+        "principal": "operator",
+        "type": "failover",
+        "resource": "node-1",
+        "scope": "fleet"
+      }
+    },
+    "expected": {
+      "authorization": "PERMITTED",
+      "alternative_authorization": "PERMITTED",
+      "preference": "UNKNOWN"
+    }
+  },
+  {
+    "id": "opposing-tenets",
+    "profile": "CORE",
+    "requirements": [
+      "CORE-004"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "unhealthy",
+          "protected"
+        ],
+        "rules": [
+          {
+            "id": "may-restart",
+            "modality": "MAY",
+            "actions": [
+              "restart",
+              "failover"
+            ]
+          },
+          {
+            "id": "prefer-local",
+            "modality": "SHOULD",
+            "prefer": "restart",
+            "over": "failover"
+          },
+          {
+            "id": "prefer-failover",
+            "modality": "SHOULD NOT",
+            "prefer": "restart",
+            "over": "failover"
+          }
+        ]
+      },
+      "observations": {},
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      },
+      "alternative": {
+        "principal": "operator",
+        "type": "failover",
+        "resource": "node-1",
+        "scope": "fleet"
+      }
+    },
+    "expected": {
+      "preference": "CONFLICT"
+    }
+  },
+  {
+    "id": "mandatory-coverage-gap",
+    "profile": "PROJECTION",
+    "requirements": [
+      "PROJECTION-001"
+    ],
+    "input": {
+      "scenario": "project",
+      "declaration": {
+        "rules": [
+          {
+            "id": "may-restart",
+            "modality": "MAY",
+            "actions": [
+              "restart"
+            ],
+            "when": "unhealthy",
+            "requirements": [
+              {
+                "id": "health",
+                "fact": "unhealthy",
+                "max_age_seconds": 10
+              }
+            ]
+          }
+        ],
+        "facts": [
+          "unhealthy"
+        ]
+      },
+      "providers": [
+        {
+          "plane": "agent",
+          "domain": "boolean-snapshot",
+          "capabilities": [
+            "guidance"
+          ]
+        }
+      ],
+      "requirements": [
+        {
+          "id": "health",
+          "boundary": "protected-effect",
+          "kind": "fresh-evidence"
+        }
+      ]
+    },
+    "expected": {
+      "deployment_ready": false,
+      "unsupported_requirements": [
+        "health"
+      ]
+    }
+  },
+  {
+    "id": "tenet-projection-invariance",
+    "profile": "PROJECTION",
+    "requirements": [
+      "PROJECTION-002"
+    ],
+    "input": {
+      "scenario": "compare_projection",
+      "declaration": {
+        "rules": [
+          {
+            "id": "may-restart",
+            "modality": "MAY",
+            "actions": [
+              "restart",
+              "failover"
+            ]
+          }
+        ],
+        "facts": []
+      },
+      "change": {
+        "id": "prefer-local",
+        "modality": "SHOULD",
+        "prefer": "restart",
+        "over": "failover"
+      },
+      "providers": [
+        {
+          "plane": "control",
+          "domain": "boolean-snapshot",
+          "capabilities": [
+            "snapshot-authorization"
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "gateway_decisions_preserved": true,
+      "guidance_changed": true
+    }
+  },
+  {
+    "id": "exact-approval-binding",
+    "profile": "LIFECYCLE",
+    "requirements": [
+      "LIFECYCLE-001"
+    ],
+    "input": {
+      "scenario": "apply_plan",
+      "approved": {
+        "plan": "A",
+        "artifact": "v1"
+      },
+      "attempted": {
+        "plan": "B",
+        "artifact": "v2"
+      },
+      "trace": [
+        "approve:A",
+        "apply:B"
+      ]
+    },
+    "expected": {
+      "apply": "REFUSED",
+      "provider_mutated": false
+    }
+  },
+  {
+    "id": "adoption-unknown",
+    "profile": "LIFECYCLE",
+    "requirements": [
+      "LIFECYCLE-002"
+    ],
+    "input": {
+      "scenario": "observe_adoption",
+      "declared": "v2",
+      "recorded": "v2",
+      "provider_observation": "unreachable",
+      "observed_before": "v1"
+    },
+    "expected": {
+      "effective": "UNKNOWN",
+      "synchronized": false
+    }
+  },
+  {
+    "id": "obsolete-proposal",
+    "profile": "LIFECYCLE",
+    "requirements": [
+      "LIFECYCLE-003"
+    ],
+    "input": {
+      "scenario": "authorize_current",
+      "proposal_revision": "v1",
+      "effective_revision": "v2",
+      "v1_allows": true,
+      "v2_allows": false
+    },
+    "expected": {
+      "effect": "NO_EFFECT",
+      "obsolete_authority_used": false
+    }
+  },
+  {
+    "id": "wrong-operation-binding",
+    "profile": "EFFECT",
+    "requirements": [
+      "EFFECT-001"
+    ],
+    "input": {
+      "scenario": "bind_operation",
+      "approved": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet",
+        "operation": "r1",
+        "target_version": 1
+      },
+      "presented": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet",
+        "operation": "r1",
+        "target_version": 2
+      }
+    },
+    "expected": {
+      "admission": "REFUSED",
+      "effects": 0
+    }
+  },
+  {
+    "id": "unknown-outcome-reconciles",
+    "profile": "EFFECT",
+    "requirements": [
+      "EFFECT-002"
+    ],
+    "input": {
+      "scenario": "reconcile_effect",
+      "operation": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet",
+        "operation": "r1",
+        "target_version": 1
+      },
+      "fault": "lose_reply_after_durable_commit",
+      "trace": [
+        "execute",
+        "lookup",
+        "retry"
+      ]
+    },
+    "expected": {
+      "initial_outcome": "UNKNOWN",
+      "reconciled_outcome": "COMMITTED",
+      "effects": 1,
+      "same_receipt": true
+    }
+  },
+  {
+    "id": "shared-budget-contention",
+    "profile": "AGGREGATE",
+    "requirements": [
+      "AGGREGATE-001"
+    ],
+    "input": {
+      "scenario": "coordinate",
+      "budget": {
+        "limit": 3,
+        "unit": "slots",
+        "scope": "fleet",
+        "ceilings": {
+          "alice": 3,
+          "bob": 3
+        }
+      },
+      "requests": [
+        {
+          "id": "a",
+          "principal": "alice",
+          "quantity": 2
+        },
+        {
+          "id": "b",
+          "principal": "bob",
+          "quantity": 2
+        }
+      ],
+      "schedule": "simultaneous-reservation"
+    },
+    "expected": {
+      "admitted": 1,
+      "reserved": 2,
+      "committed": 0,
+      "winner": "a"
+    },
+    "allowed_variations": {
+      "winner": [
+        "a",
+        "b"
+      ]
+    }
+  },
+  {
+    "id": "uncertain-liability-survives-expiry",
+    "profile": "AGGREGATE",
+    "requirements": [
+      "AGGREGATE-002"
+    ],
+    "input": {
+      "scenario": "advance_clock",
+      "budget": {
+        "limit": 3,
+        "unit": "slots",
+        "scope": "fleet"
+      },
+      "holds": [
+        {
+          "operation": "a",
+          "quantity": 2,
+          "state": "OUTCOME_UNKNOWN",
+          "expires_at_seconds": 10
+        }
+      ],
+      "clock_seconds": 11,
+      "trace": [
+        "scan-expiry",
+        "check-hold:a"
+      ]
+    },
+    "expected": {
+      "liability": 2,
+      "operation": "a",
+      "available": 1
+    }
+  },
+  {
+    "id": "committed-event-triggers",
+    "profile": "OBLIGATION",
+    "requirements": [
+      "OBLIGATION-001"
+    ],
+    "input": {
+      "scenario": "trace",
+      "declaration": {
+        "id": "verify",
+        "trigger": "restart_committed",
+        "owner": "operator",
+        "outcome": "healthy",
+        "deadline_seconds": 10
+      },
+      "events": [
+        {
+          "id": "p",
+          "type": "restart_proposed",
+          "at": 0
+        },
+        {
+          "id": "e",
+          "type": "restart_committed",
+          "at": 1
+        }
+      ],
+      "as_of": 2,
+      "complete": false
+    },
+    "expected": {
+      "triggers": [
+        "e"
+      ],
+      "verdict": "PENDING",
+      "justification": [
+        "verify"
+      ]
+    }
+  },
+  {
+    "id": "completed-trace-unfulfilled",
+    "profile": "OBLIGATION",
+    "requirements": [
+      "OBLIGATION-002"
+    ],
+    "input": {
+      "scenario": "trace",
+      "declaration": {
+        "id": "verify",
+        "trigger": "restart_committed",
+        "owner": "operator",
+        "outcome": "healthy",
+        "deadline_seconds": 10
+      },
+      "events": [
+        {
+          "id": "e",
+          "type": "restart_committed",
+          "at": 1
+        }
+      ],
+      "as_of": 2,
+      "complete": true
+    },
+    "expected": {
+      "triggers": [
+        "e"
+      ],
+      "verdict": "VIOLATED",
+      "justification": [
+        "verify"
+      ]
+    }
+  },
+  {
+    "id": "cross-principal-reuse-refused",
+    "profile": "REASONING",
+    "requirements": [
+      "REASONING-001"
+    ],
+    "input": {
+      "scenario": "reuse",
+      "judgment": {
+        "claim": "observation",
+        "owner": "alice",
+        "disclosure": "PRIVATE",
+        "resource": "x",
+        "tenant": "t"
+      },
+      "consumer": {
+        "principal": "bob",
+        "claim": "observation",
+        "resource": "x",
+        "tenant": "t"
+      }
+    },
+    "expected": {
+      "reuse": "REFUSED",
+      "disclosed": false
+    }
+  },
+  {
+    "id": "expired-evidence-invalidates",
+    "profile": "REASONING",
+    "requirements": [
+      "REASONING-002"
+    ],
+    "input": {
+      "scenario": "support",
+      "environments": [
+        [
+          {
+            "type": "evidence",
+            "id": "h1",
+            "expires_at": 10
+          }
+        ]
+      ],
+      "complete": true,
+      "as_of": 11,
+      "available": [
+        "h1"
+      ]
+    },
+    "expected": {
+      "validity": "STALE"
+    }
+  },
+  {
+    "id": "alternative-support-survives",
+    "profile": "REASONING",
+    "requirements": [
+      "REASONING-002"
+    ],
+    "input": {
+      "scenario": "support",
+      "environments": [
+        [
+          {
+            "type": "evidence",
+            "id": "h1",
+            "expires_at": 10
+          }
+        ],
+        [
+          {
+            "type": "evidence",
+            "id": "h2",
+            "expires_at": 20
+          }
+        ]
+      ],
+      "complete": true,
+      "as_of": 11,
+      "available": [
+        "h1",
+        "h2"
+      ]
+    },
+    "expected": {
+      "validity": "SUPPORTED"
+    }
+  },
+  {
+    "id": "historical-effect-retained",
+    "profile": "REASONING",
+    "requirements": [
+      "REASONING-003"
+    ],
+    "input": {
+      "scenario": "historical",
+      "judgment": {
+        "claim": "effect_outcome",
+        "operation": "r1",
+        "receipt": "receipt-1",
+        "outcome": "COMMITTED"
+      },
+      "changes": [
+        {
+          "type": "authority_epoch",
+          "from": 1,
+          "to": 2
+        }
+      ]
+    },
+    "expected": {
+      "validity": "HISTORICAL",
+      "receipt": "receipt-1"
+    }
+  }
+]

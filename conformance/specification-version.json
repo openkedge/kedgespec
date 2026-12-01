@@ -1,0 +1,14 @@
+{
+  "specification": "Agent Controls as Code",
+  "version": "0.1",
+  "protocol": "acac-conformance/1",
+  "profiles": {
+    "CORE": [],
+    "PROJECTION": ["CORE"],
+    "LIFECYCLE": ["PROJECTION"],
+    "EFFECT": ["CORE"],
+    "AGGREGATE": ["EFFECT"],
+    "OBLIGATION": ["EFFECT"],
+    "REASONING": ["CORE"]
+  }
+}
