@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.0a4
+
+- Establish explicit three-layer runtime witness trust boundary (`UntrustedWitnessClaim` -> `TrustedWitnessVerifier` -> sealed `VerifiedWitness` -> fail-closed `admit_verified_witnesses` / `validate_runtime_witnesses`) with fail-closed defaults and separate non-qualified `analyze_witnesses_structural`.
+- Require full validated-epoch alignment (`alpha_validated == alpha_fence == alpha_commit`), exact clause-to-rule binding, idempotency scope, delegated authority, reservation quantity/budget/accounting epoch checks, unknown-enum rejection, negative clock-skew rejection, and duplicate-witness rejection.
+- Add `SQLiteSingleUseEvidenceStore` (`DURABLE_SINGLE_HOST`) and explicit `AVAILABLE -> RESERVED_FOR_OPERATION -> CONSUMED` lifecycle with all-or-nothing transactional multi-evidence acquisition alongside `InProcessSingleUseStore` (`IN_PROCESS_ONLY`).
+- Harden `LocalRestart._active()` policy cache to read-once content-addressed loading (`read_compilation_from_bytes`), monotonic generation/policy-epoch rollback detection, and pre-commit active-policy revalidation.
+- Add 28-case adversarial witness matrix, 10-case single-use durability/cross-process suite, and 7-case governance-cache TOCTOU/rollback suite.
+
+## 0.8.0a3
+
+- Upstream native Tarjan SCC preference choice (`preferences.py`), five-outcome `check_static_coverage` (`compiler/coverage.py`), fourteen-field runtime witness validation (`execution/witnesses.py`), separated fulfillment/delivery `ObligationAutomaton` (`obligations.py`), and SHA-256 content-validated active-policy caching (`execution/admission.py`).
+
 ## 0.8.0a2
 
 - Add the Agent Controls as Code reference draft, portable vectors, and profile traceability.

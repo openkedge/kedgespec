@@ -181,21 +181,35 @@ def compile_governance(
     return compiled
 
 
-def read_compilation(directory: Path) -> Compilation:
-    """Verify the manifest and installed artifact bytes against a deterministic rebuild."""
-    manifest = read_document(directory / MANIFEST)
+def read_compilation_from_bytes(raw_files: dict[str, bytes]) -> Compilation:
+    """Verify manifest and artifact bytes strictly from an in-memory snapshot (read-once)."""
+    manifest_raw = raw_files.get(MANIFEST)
+    if manifest_raw is None:
+        raise ValidationError("missing compiled manifest artifact")
+    try:
+        manifest = json.loads(manifest_raw.decode("utf-8"))
+    except (ValueError, UnicodeError) as exc:
+        raise ValidationError(f"invalid compiled manifest JSON: {exc}") from exc
     version = (
         manifest.get("version", VERSION) if isinstance(manifest, dict) else VERSION
     )
     validate_structure("compilation-manifest", manifest, version)
-    verified = {}
+    verified: dict[str, bytes] = {}
+    expected_names = {MANIFEST}
     for artifact in manifest["artifacts"]:
-        content = (directory / artifact["name"]).read_bytes()
+        name = artifact["name"]
+        expected_names.add(name)
+        content = raw_files.get(name)
+        if content is None:
+            raise ValidationError(f"missing compiled artifact {name}")
         if bytes_digest(content) != artifact["digest"]:
             raise ValidationError(
-                f"compiled artifact digest mismatch for {artifact['name']}"
+                f"compiled artifact digest mismatch for {name}"
             )
-        verified[artifact["name"]] = content
+        verified[name] = content
+    extra = sorted(set(raw_files) - expected_names)
+    if extra:
+        raise ValidationError(f"unexpected release artifacts present: {', '.join(extra)}")
     try:
         source = json.loads(verified[SOURCE])
     except (KeyError, ValueError, UnicodeError) as exc:
@@ -219,3 +233,16 @@ def read_compilation(directory: Path) -> Compilation:
             json.loads(verified[cedar.BINDINGS]),
         )
     return Compilation(compiled.spec, manifest, verified, compiled.cedar, projection)
+
+
+def read_compilation(directory: Path) -> Compilation:
+    """Verify the manifest and installed artifact bytes against a deterministic rebuild."""
+    manifest = read_document(directory / MANIFEST)
+    version = (
+        manifest.get("version", VERSION) if isinstance(manifest, dict) else VERSION
+    )
+    validate_structure("compilation-manifest", manifest, version)
+    raw_files: dict[str, bytes] = {MANIFEST: (directory / MANIFEST).read_bytes()}
+    for artifact in manifest["artifacts"]:
+        raw_files[artifact["name"]] = (directory / artifact["name"]).read_bytes()
+    return read_compilation_from_bytes(raw_files)

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kedgespec"
-version = "0.8.0a3"
+version = "0.8.0a4"
 description = "Agent Controls as Code reference evaluator and cross-plane compiler"
 readme = "README.md"
 requires-python = ">=3.11"

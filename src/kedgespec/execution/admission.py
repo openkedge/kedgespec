@@ -12,15 +12,15 @@ from typing import Protocol
 from ..adapters.cedar import CedarAdapter
 from ..case import Case, Observation, Proposal, Snapshot
 from ..compiler.analysis import MandatoryRule
-from ..compiler.pipeline import Compilation
+from ..compiler.pipeline import Compilation, read_compilation_from_bytes
 from ..evaluation import evaluate
 from ..judgments import JudgmentType, Verdict
-from ..lifecycle.providers import load_generation, read_pointer, verify_execution
+from ..lifecycle.providers import verify_execution
 from ..lifecycle.state import StateStore
-from ..lifecycle.workspace import Workspace
+from ..lifecycle.workspace import VERSION as LIFECYCLE_VERSION, Workspace
 from ..nir import AGGREGATE_VERSION, FreshEvidence, Reservation, TargetPrecondition
 from ..reasoning.execution import dependency, execution_record
-from ..serialization import ValidationError, canonical_json, validate_structure
+from ..serialization import ValidationError, canonical_json, digest, validate_structure
 from . import aggregate, duties
 from .contracts import FACT, VERSION, identity
 from .evidence import (
@@ -105,7 +105,26 @@ class LocalRestart:
         self.monitor = duties.Monitor(self.target, self.clock)
         self._cache_active_policy = cache_active_policy
         self._cache_lock = threading.Lock()
-        self._cached_entry: tuple[str, bytes, Path, tuple[tuple[str, bytes], ...], ActivePolicy] | None = None
+        self._cached_entry: tuple[
+            str, bytes, Path, tuple[tuple[str, bytes], ...], int, ActivePolicy
+        ] | None = None
+        self._high_water_generation: int = -1
+        self._high_water_policy_epoch: int = -1
+
+    @staticmethod
+    def _read_release_snapshot(directory: Path) -> dict[str, bytes]:
+        entries = sorted(p for p in directory.rglob("*") if p.is_file())
+        return {
+            p.relative_to(directory).as_posix(): p.read_bytes()
+            for p in entries
+        }
+
+    @staticmethod
+    def _hashes_from_snapshot(snapshot: dict[str, bytes]) -> tuple[tuple[str, bytes], ...]:
+        return tuple(
+            (name, hashlib.sha256(data).digest())
+            for name, data in sorted(snapshot.items())
+        )
 
     @staticmethod
     def _release_hashes(directory: Path) -> tuple[tuple[str, bytes], ...] | None:
@@ -119,33 +138,53 @@ class LocalRestart:
             return None
 
     def _active(self) -> ActivePolicy:
-        raw_state: str | None = None
-        raw_pointer: bytes | None = None
-        if self._cache_active_policy:
-            raw_state = self.state.read_raw()
-            try:
-                raw_pointer = self.workspace.pointer.read_bytes()
-            except OSError:
-                raw_pointer = None
+        """Load or content-validate active policy using read-once byte snapshots.
+
+        Must be called while holding self.state.locked() for cooperating-writer
+        serialization. Computes cache digests strictly from the exact bytes
+        reconstructed into ActivePolicy (eliminating cache-miss double-read
+        TOCTOU) and rejects generation or policy-epoch rollbacks.
+        """
+        raw_state = self.state.read_raw()
+        try:
+            raw_pointer = self.workspace.pointer.read_bytes()
+        except OSError:
+            raw_pointer = None
+
+        if self._cache_active_policy and raw_state is not None and raw_pointer is not None:
             with self._cache_lock:
                 entry = self._cached_entry
-            if (
-                entry is not None
-                and raw_state is not None
-                and raw_pointer is not None
-                and entry[0] == raw_state
-                and entry[1] == raw_pointer
-            ):
+            if entry is not None and entry[0] == raw_state and entry[1] == raw_pointer:
                 current_hashes = self._release_hashes(entry[2])
                 if current_hashes == entry[3]:
-                    return entry[4]
+                    return entry[5]
 
-        state = self.state.read()
+        # Cache miss or detected drift: parse strictly from the exact read-once bytes
+        if raw_state is None or raw_pointer is None:
+            with self._cache_lock:
+                self._cached_entry = None
+            raise AdmissionError(
+                "GOVERNANCE_UNRESOLVED", "no fully verified effect generation is active"
+            )
+        try:
+            state = json.loads(raw_state)
+            validate_structure(
+                "governance-state", state, state.get("version", LIFECYCLE_VERSION)
+            )
+            if state["workspace"] != self.workspace.id:
+                raise ValidationError("the state backend belongs to a different workspace")
+            pointer = json.loads(raw_pointer)
+            validate_structure("active-generation", pointer, LIFECYCLE_VERSION)
+            if pointer["workspace"] != self.workspace.id:
+                raise ValidationError("active generation belongs to a different workspace")
+        except (ValueError, UnicodeError, ValidationError) as exc:
+            with self._cache_lock:
+                self._cached_entry = None
+            raise AdmissionError("GOVERNANCE_UNRESOLVED", str(exc)) from exc
+
         deployed = state["deployed"]
-        status, pointer, _ = read_pointer(self.workspace)
         if (
             state["pending"] is not None
-            or status != "ACTIVE"
             or deployed is None
             or pointer != deployed["pointer"]
         ):
@@ -154,8 +193,28 @@ class LocalRestart:
             raise AdmissionError(
                 "GOVERNANCE_UNRESOLVED", "no fully verified effect generation is active"
             )
+
+        generation = int(state["generation"])
+        policy_epoch = int(state["policy_epoch"])
+        with self._cache_lock:
+            if (
+                generation < self._high_water_generation
+                or policy_epoch < self._high_water_policy_epoch
+            ):
+                self._cached_entry = None
+                raise AdmissionError(
+                    "GOVERNANCE_GENERATION_ROLLBACK",
+                    "active governance generation or policy epoch regressed",
+                )
+
+        release_dir = self.workspace.release_dir(pointer["release"])
         try:
-            compiled = load_generation(self.workspace, deployed["pointer"])
+            raw_files = self._read_release_snapshot(release_dir)
+            compiled = read_compilation_from_bytes(raw_files)
+            if digest(compiled.manifest) != pointer["compilation"]:
+                raise ValidationError(
+                    "active compilation differs from the pointer identity"
+                )
             if compiled.manifest != deployed["manifest"]:
                 raise ValidationError(
                     "active artifact manifest differs from verified deployment"
@@ -165,26 +224,23 @@ class LocalRestart:
             with self._cache_lock:
                 self._cached_entry = None
             raise AdmissionError("GOVERNANCE_UNRESOLVED", str(exc)) from exc
-        active = ActivePolicy(compiled, contract, state["policy_epoch"])
-        if self._cache_active_policy:
-            if raw_state is None:
-                raw_state = self.state.read_raw()
-            if raw_pointer is None:
-                try:
-                    raw_pointer = self.workspace.pointer.read_bytes()
-                except OSError:
-                    raw_pointer = None
-            release_dir = self.workspace.release_dir(pointer["release"])
-            hashes = self._release_hashes(release_dir)
-            if raw_state is not None and raw_pointer is not None and hashes is not None:
-                with self._cache_lock:
-                    self._cached_entry = (
-                        raw_state,
-                        raw_pointer,
-                        release_dir,
-                        hashes,
-                        active,
-                    )
+
+        active = ActivePolicy(compiled, contract, policy_epoch)
+        hashes = self._hashes_from_snapshot(raw_files)
+        with self._cache_lock:
+            self._high_water_generation = max(self._high_water_generation, generation)
+            self._high_water_policy_epoch = max(
+                self._high_water_policy_epoch, policy_epoch
+            )
+            if self._cache_active_policy:
+                self._cached_entry = (
+                    raw_state,
+                    raw_pointer,
+                    release_dir,
+                    hashes,
+                    generation,
+                    active,
+                )
         return active
 
     def current_contract(self) -> dict:
@@ -844,6 +900,17 @@ class LocalRestart:
                     raise sqlite3.IntegrityError("target compare-and-swap failed")
                 # The operation and its outcome are still uncommitted and can be rolled back.
                 self._before_commit()
+                # Re-validate active governance generation & content hashes immediately prior to commit
+                rechecked = self._active()
+                if (
+                    rechecked.epoch != active.epoch
+                    or rechecked.contract["governance"]["enforcement_digest"]
+                    != contract["governance"]["enforcement_digest"]
+                ):
+                    raise AdmissionError(
+                        "STALE_EXECUTION_CONTRACT",
+                        "active governance changed before protected commit",
+                    )
                 ready_to_commit = self.clock.now()
                 if ready_to_commit < admission_time:
                     raise EvidenceError(

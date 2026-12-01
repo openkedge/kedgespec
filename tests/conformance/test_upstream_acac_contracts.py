@@ -19,7 +19,11 @@ from kedgespec.compiler.coverage import (
 )
 from kedgespec.evidence import inspect_snapshot
 from kedgespec.execution.admission import AdmissionError, LocalRestart
-from kedgespec.execution.evidence import HmacEvidenceVerifier, TrustedIssuer
+from kedgespec.execution.evidence import (
+    HmacEvidenceVerifier,
+    TrustedIssuer,
+    attest,
+)
 from kedgespec.execution.operations import restart
 from kedgespec.execution.witnesses import (
     CoverageWitness,
@@ -221,6 +225,8 @@ class NativeStaticAndRuntimeCoverageTests(unittest.TestCase):
             preservation_class="revocable_authority",
             consistency_boundary="b1",
             t_eval=T0,
+            authenticated_favorable_verdict=True,
+            evidence_integrity_verified=True,
             fenced_epoch_at_commit=7,
             last_valid_index=2,
             commit_index=3,
@@ -238,9 +244,37 @@ class NativeStaticAndRuntimeCoverageTests(unittest.TestCase):
             commit_authority_epoch=7,
             commit_boundary="b1",
             t_eff=T0 + timedelta(seconds=5),
+            required_clause_rules={"c_auth": "M1"},
             qualified_providers={("cedar-local", "4.12.2"): frozenset({"c_auth"})},
             trusted_issuers=frozenset({"issuer-a"}),
         )
+        # Fail-closed defaults: omitting authenticated_favorable_verdict/evidence_integrity_verified rejects
+        w_default = CoverageWitness(
+            clause_id="c_auth",
+            rule_id="M1",
+            mandatory_semantic_id="msid-1",
+            action_descriptor_id="act-restart",
+            operation_content_digest="sha256:op",
+            unique_operation_id="op-1",
+            idempotency_scope="idem-1",
+            resource_id="i1",
+            resource_incarnation="inc-1",
+            principal="sre-agent",
+            provider_id="cedar-local",
+            provider_version="4.12.2",
+            authority_epoch=7,
+            evidence_id="ev-1",
+            trusted_issuer="issuer-a",
+            preservation_class="revocable_authority",
+            consistency_boundary="b1",
+            t_eval=T0,
+            fenced_epoch_at_commit=7,
+        )
+        r_default = validate_runtime_witnesses(["c_auth"], [w_default], **kwargs)
+        self.assertFalse(r_default.admitted)
+        self.assertIn("EVIDENCE_INTEGRITY_FAILED:c_auth", r_default.reasons)
+        self.assertIn("UNFAVORABLE_OR_UNAUTHENTICATED_EVALUATION:c_auth", r_default.reasons)
+
         # Valid reestablished boundary predicate admitted
         w_ok = self._valid_witness(
             temporarily_false_before_last_valid=True,
@@ -277,6 +311,7 @@ class NativeStaticAndRuntimeCoverageTests(unittest.TestCase):
                 unique_operation_id=op_id,
                 evidence_id="single-use-approval-99",
                 evidence_reusability="SINGLE_USE",
+                single_use_protected_fencing=True,
             )
             barrier.wait(timeout=5)
             r = validate_runtime_witnesses(
@@ -359,20 +394,66 @@ class NativeObligationAutomatonTests(unittest.TestCase):
         self.assertEqual(auto.trace_compliance(), "ESTABLISHED_NONCOMPLIANT_PREFIX")
 
 
+class _FixedClock:
+    def __init__(self, t: datetime) -> None:
+        self._t = t
+
+    def now(self) -> datetime:
+        return self._t
+
+
 class ValidatedPolicyCacheTests(unittest.TestCase):
+    def _deploy_doc(self, workspace, doc: dict) -> dict:
+        write_json(workspace.path("source"), doc)
+        plan = create_plan(workspace)
+        LocalApproval().approve(workspace, plan, plan["id"])
+        res = apply(workspace, plan)
+        self.assertEqual("DEPLOYED", res["status"], res)
+        return res
+
+    def _setup_runtime(self, tmp: str):
+        workspace = initialize(Path(tmp), execution=True)
+        source = read_document(EXAMPLES / "governance.yaml")
+        self._deploy_doc(workspace, source)
+        issuer_key = b"k" * 32
+        issuer = TrustedIssuer("trusted_monitoring", issuer_key)
+        verifier = HmacEvidenceVerifier({"monitor": issuer})
+        clock = _FixedClock(T0)
+        warm = LocalRestart(workspace, verifier, clock=clock, cache_active_policy=True)
+        cold = LocalRestart(workspace, verifier, clock=clock, cache_active_policy=False)
+        cred = b"c" * 32
+        warm.target.enroll("sre-agent", "spiffe://prod/sre", cred)
+        warm.target.create("i-1", "inc-1", unhealthy=True)
+        return workspace, source, issuer, clock, warm, cold, cred
+
+    def _bound_op_and_evidence(self, warm: LocalRestart, cred: bytes, issuer: TrustedIssuer, op_id: str):
+        contract = warm.current_contract()
+        op = restart(
+            contract,
+            id=op_id,
+            principal="sre-agent",
+            workload="spiffe://prod/sre",
+            resource="i-1",
+            incarnation="inc-1",
+            state_version=0,
+            mode="graceful",
+            scope="production",
+        )
+        prep = warm.prepare(op, cred)
+        self.assertEqual("BOUND", prep["status"])
+        ev = attest(
+            op,
+            "monitor",
+            issuer,
+            value=True,
+            observed_at=T0,
+            expires_at=T0 + timedelta(seconds=25),
+        )
+        return op, prep["binding"], ev
+
     def test_cache_accelerates_and_detects_tamper(self):
         with TemporaryDirectory() as tmp:
-            workspace = initialize(Path(tmp), execution=True)
-            source = read_document(EXAMPLES / "governance.yaml")
-            write_json(workspace.path("source"), source)
-            plan = create_plan(workspace)
-            LocalApproval().approve(workspace, plan, plan["id"])
-            self.assertEqual("DEPLOYED", apply(workspace, plan)["status"])
-
-            issuer = TrustedIssuer("trusted_monitoring", b"k" * 32)
-            verifier = HmacEvidenceVerifier({"monitor": issuer})
-            warm = LocalRestart(workspace, verifier, cache_active_policy=True)
-            cold = LocalRestart(workspace, verifier, cache_active_policy=False)
+            workspace, _source, _key, _clock, warm, cold, _cred = self._setup_runtime(tmp)
 
             # Prime warm cache
             first = warm.current_contract()
@@ -390,13 +471,118 @@ class ValidatedPolicyCacheTests(unittest.TestCase):
 
             self.assertLess(warm_ms, cold_ms / 5.0)
 
-            # Out-of-band file tamper must immediately invalidate cache and fail closed
+            # 1. Artifact tampering before validation immediately fails closed
             pointer = warm.state.read()["deployed"]["pointer"]
             release_dir = workspace.release_dir(pointer["release"])
             cedar_file = release_dir / "cedar.policies.cedar"
             cedar_file.write_text(cedar_file.read_text() + "\n// tampered\n")
-            with self.assertRaises(AdmissionError):
+            with self.assertRaises(AdmissionError) as ctx:
                 warm.current_contract()
+            self.assertEqual(ctx.exception.code, "GOVERNANCE_UNRESOLVED")
+
+    def test_cache_detects_toctou_replacement_before_commit(self):
+        """Section 19: Artifact replacement after initial validation but before SQLite commit."""
+        from unittest.mock import patch
+
+        with TemporaryDirectory() as tmp:
+            workspace, _source, key, _clock, warm, _cold, cred = self._setup_runtime(tmp)
+            op, binding, ev = self._bound_op_and_evidence(warm, cred, key, "op-toctou-1")
+            pointer = warm.state.read()["deployed"]["pointer"]
+            cedar_file = workspace.release_dir(pointer["release"]) / "cedar.policies.cedar"
+
+            def tamper_mid_execute() -> None:
+                cedar_file.write_text(cedar_file.read_text() + "\n// mid-tx-tamper\n")
+
+            with patch.object(warm, "_before_commit", side_effect=tamper_mid_execute):
+                res = warm.execute(op, binding, cred, (ev,))
+            self.assertEqual(res["status"], "REJECTED")
+            self.assertEqual(res["code"], "GOVERNANCE_UNRESOLVED")
+            # Target mutation MUST have rolled back cleanly
+            self.assertEqual(warm.target.resource("i-1")["version"], 0)
+            self.assertEqual(warm.target.resource("i-1")["restart_count"], 0)
+
+    def test_cache_detects_manifest_replacement_and_pointer_rollback(self):
+        """Section 19: Manifest replacement and generation pointer/state rollback fail closed."""
+        with TemporaryDirectory() as tmp:
+            workspace, source, _key, _clock, warm, _cold, _cred = self._setup_runtime(tmp)
+            gen1_raw_state = warm.state.read_raw()
+            gen1_raw_pointer = workspace.pointer.read_bytes()
+
+            # Advance to generation 2 (mandatory revision bump with tighter freshness)
+            v2 = read_document(EXAMPLES / "governance.yaml")
+            v2["revision"] = "governed-restart-2"
+            v2["mandates"][0]["requirements"][0]["payload"]["max_age_seconds"] = 15
+            self._deploy_doc(workspace, v2)
+            c2 = warm.current_contract()
+            self.assertEqual(c2["governance"]["revision"], "governed-restart-2")
+
+            # Generation pointer rollback + state rollback to gen 1 MUST be rejected
+            import sqlite3
+            from contextlib import closing
+
+            with closing(sqlite3.connect(workspace.path("state_dir") / "state.sqlite")) as db:
+                db.execute("UPDATE workspace SET payload=? WHERE singleton=1", (gen1_raw_state,))
+                db.commit()
+            workspace.pointer.write_bytes(gen1_raw_pointer)
+            with self.assertRaises(AdmissionError) as ctx_rb:
+                warm.current_contract()
+            self.assertEqual(ctx_rb.exception.code, "GOVERNANCE_GENERATION_ROLLBACK")
+
+        with TemporaryDirectory() as tmp2:
+            workspace2, _source2, _key2, _clock2, warm2, _cold2, _cred2 = self._setup_runtime(tmp2)
+            warm2.current_contract()
+            pointer2 = warm2.state.read()["deployed"]["pointer"]
+            manifest_file = workspace2.release_dir(pointer2["release"]) / "manifest.json"
+            manifest_file.write_text('{"corrupted": true}\n')
+            with self.assertRaises(AdmissionError) as ctx_m:
+                warm2.current_contract()
+            self.assertEqual(ctx_m.exception.code, "GOVERNANCE_UNRESOLVED")
+
+    def test_cache_rejects_incompatible_mandatory_change_and_allows_tenet_only_activation(self):
+        """Section 19: Mandatory change invalidates in-flight op; tenet-only update stays compatible."""
+        with TemporaryDirectory() as tmp:
+            workspace, _source, key, _clock, warm, _cold, cred = self._setup_runtime(tmp)
+            # 1. Prepare op under gen 1, then activate a TENET-ONLY update (gen 2, same policy_epoch & msid)
+            op1, binding1, ev1 = self._bound_op_and_evidence(warm, cred, key, "op-tenet-compat")
+            v_tenet = read_document(EXAMPLES / "governance.yaml")
+            v_tenet["revision"] = "governed-restart-tenet-only"
+            v_tenet["tenets"][0]["advisory"] = "Updated advisory wording only."
+            self._deploy_doc(workspace, v_tenet)
+            c_tenet = warm.current_contract()
+            self.assertEqual(c_tenet["governance"]["revision"], "governed-restart-tenet-only")
+            res_ok = warm.execute(op1, binding1, cred, (ev1,))
+            self.assertEqual(res_ok["status"], "COMMITTED", res_ok)
+
+            # 2. Reset resource health, prepare op2 under gen 2, then activate INCOMPATIBLE mandatory change
+            warm.target.change("i-1", unhealthy=True)
+            contract2 = warm.current_contract()
+            op2 = restart(
+                contract2,
+                id="op-mand-incompat",
+                principal="sre-agent",
+                workload="spiffe://prod/sre",
+                resource="i-1",
+                incarnation="inc-1",
+                state_version=2,
+                mode="graceful",
+                scope="production",
+            )
+            prep2 = warm.prepare(op2, cred)
+            ev2 = attest(
+                op2,
+                "monitor",
+                key,
+                value=True,
+                observed_at=T0,
+                expires_at=T0 + timedelta(seconds=25),
+            )
+            v_mand = read_document(EXAMPLES / "governance.yaml")
+            v_mand["revision"] = "governed-restart-mand-change"
+            v_mand["mandates"][0]["requirements"][0]["payload"]["max_age_seconds"] = 10
+            self._deploy_doc(workspace, v_mand)
+            res_rej = warm.execute(op2, prep2["binding"], cred, (ev2,))
+            self.assertEqual(res_rej["status"], "REJECTED")
+            self.assertEqual(res_rej["code"], "STALE_EXECUTION_CONTRACT")
 
 
 if __name__ == "__main__":
