@@ -1,21 +1,26 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "kedgespec"
-version = "0.5.0"
+version = "0.8.0a1"
 description = "Agent Controls as Code reference evaluator and cross-plane compiler"
 readme = "README.md"
 requires-python = ">=3.11"
-license = {text = "Apache-2.0"}
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 dependencies = ["PyYAML>=6.0.1,<7", "jsonschema>=4.22,<5", "cedarpy==4.12.2"]
+
+[project.optional-dependencies]
+langgraph = ["langgraph==1.2.24"]
+telemetry = ["opentelemetry-api>=1.30,<2"]
 
 [project.scripts]
 kedgespec = "kedgespec.cli:main"
 
 [tool.setuptools]
-packages = ["kedgespec", "kedgespec.schemas", "kedgespec.adapters", "kedgespec.compiler", "kedgespec.sdk", "kedgespec.lifecycle", "kedgespec.importers", "kedgespec.execution", "kedgespec.reasoning", "kedgespec.adapters.kedgeflow"]
+packages = ["kedgespec", "kedgespec.schemas", "kedgespec.adapters", "kedgespec.compiler", "kedgespec.sdk", "kedgespec.lifecycle", "kedgespec.importers", "kedgespec.execution", "kedgespec.reasoning", "kedgespec.language", "kedgespec.adapters.kedgeflow"]
 package-dir = {"" = "src", "kedgespec.schemas" = "schemas"}
 
 [tool.setuptools.package-data]

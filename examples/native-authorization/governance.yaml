@@ -1,0 +1,22 @@
+api: kedgespec/v0.8
+kind: governance
+unit: authorization-demo
+revision: boolean-leaf-1
+actions: [restart_instance, delete_customer_data]
+facts:
+  unhealthy: boolean
+  sensitive: boolean
+mandates:
+  - id: restart-unhealthy
+    match: {principals: sre, actions: restart_instance, scopes: isolated}
+    when: fact.unhealthy
+hard_policies:
+  - id: protect-data
+    match: {actions: delete_customer_data}
+    must_not: true
+  - id: protect-sensitive-host
+    match: {actions: restart_instance}
+    must_not: fact.sensitive
+tenets:
+  - id: prefer-local
+    advice: Consider the local restart before escalating.

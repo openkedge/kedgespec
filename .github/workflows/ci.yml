@@ -27,3 +27,45 @@ jobs:
       - run: python examples/external-protected-reservation/demo.py
       - run: python examples/multi-agent-governance/demo.py
       - run: python examples/shared-normative-reasoning/demo.py
+      - run: python examples/agent-controls-as-code/demo.py
+
+  native-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      KEDGESPEC_REQUIRE_NATIVE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install pinned native OPA
+        run: |
+          curl --fail --location --retry 3 https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_linux_amd64 -o "$RUNNER_TEMP/opa"
+          printf '%s  %s\n' e017efe78c61f66c2a242b8493ddad9a94dd704d839cb806a857d7cdfed41ee5 "$RUNNER_TEMP/opa" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/opa"
+          echo "KEDGESPEC_OPA=$RUNNER_TEMP/opa" >> "$GITHUB_ENV"
+      - run: python -m pip install '.[langgraph]'
+      - run: python -m unittest discover -s tests/integration -p 'test_preview_providers.py' -v
+      - run: python examples/agent-controls-as-code/langgraph_demo.py
+      - run: kedgespec opa examples/native-authorization/governance.yaml --binary "$KEDGESPEC_OPA" --case examples/native-authorization/case.json
+
+  package-preview:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install 'build>=1.2,<2'
+      - run: python -m build
+      - run: |
+          python -m venv "$RUNNER_TEMP/installed"
+          "$RUNNER_TEMP/installed/bin/python" -m pip install dist/*.whl
+          "$RUNNER_TEMP/installed/bin/kedgespec" validate examples/native-authorization/governance.yaml
+          "$RUNNER_TEMP/installed/bin/kedgespec" providers
+          "$RUNNER_TEMP/installed/bin/python" examples/agent-controls-as-code/demo.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: developer-preview-distributions
+          path: dist/

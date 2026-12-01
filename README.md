@@ -78,7 +78,7 @@ kedgespec explain build/cross-plane-demo/reasoning.json
 
 The harness reports a preference for local restart. Cedar independently permits the admissible zone failover, denies customer-data deletion, and rejects incomplete mandatory bindings. The demo records both planes' source rules and evidence digests and compares a tenet change with a hard-policy change.
 
-Use `kedgespec plan OLD NEW --providers CONFIG` to compare structural changes and generated artifact digests. A successful build indicates the declared rules fit the stateless profile. The original SRE example's shared reservations and durable obligations exceed that profile, so compilation emits analysis artifacts and exits 3. Current evidence is caller-supplied. Production deployment, operational reservations, and atomic effect admission remain future work. [Compiler contract](spec/compiler.md) · [Evidence migration](spec/evidence-identity.md) · [Profile boundaries](spec/non-goals.md)
+Use `kedgespec plan OLD NEW --providers CONFIG` to compare structural changes and generated artifact digests. A successful build indicates the declared rules fit the stateless profile. The original SRE example's shared reservations and durable obligations exceed that profile, so compilation emits analysis artifacts and exits 3. Evidence in this stateless profile is caller-supplied. Dedicated effect and aggregate profiles cover the bounded local deployment described below. [Compiler contract](spec/compiler.md) · [Evidence migration](spec/evidence-identity.md) · [Profile boundaries](spec/non-goals.md)
 
 ## Local governance lifecycle
 
@@ -136,6 +136,18 @@ python examples/shared-normative-reasoning/demo.py --out build/shared-reasoning
 ```
 
 [Reasoning contract](spec/shared-reasoning.md) · [M7 verification](docs/milestones/07-shared-reasoning.md)
+
+## Developer preview
+
+The `0.8.0-alpha.1` preview adds concise YAML, local module locks, native OPA snapshot authorization, LangGraph orchestration, and operator commands for explaining decisions and inspecting capacity and duties.
+
+```sh
+python examples/agent-controls-as-code/demo.py --out build/preview
+kedgespec budget --workspace build/preview/workspace inspect disruption
+kedgespec obligations --workspace build/preview/workspace list --status pending
+```
+
+[Developer guide](docs/guides/developer-preview.md) · [Language reference](spec/language-reference.md) · [Release qualification](docs/milestones/08-developer-preview.md)
 
 ## Repository guide
 

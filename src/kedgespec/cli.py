@@ -8,6 +8,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
+from . import developer_cli
 from .case import load_case
 from .compiler.pipeline import compile_governance
 from .compiler.planning import transition
@@ -15,6 +16,7 @@ from .evaluation import evaluate
 from .importers import cedar as import_cedar
 from .importers import harness as import_harness
 from .importers.consistency import analyze
+from .language import resolve
 from .lifecycle.apply import apply
 from .lifecycle.approval import LocalApproval
 from .lifecycle.plan import create
@@ -218,6 +220,8 @@ def _lifecycle_args(commands) -> None:
     ):
         subparser = commands.add_parser(name, help=help_text)
         subparser.add_argument("--workspace", type=Path, required=True)
+        if name == "drift":
+            developer_cli.add_drift_arguments(subparser)
         if name in {"approve", "apply"}:
             subparser.add_argument("plan_file", type=Path)
         if name == "approve":
@@ -292,6 +296,17 @@ def _lifecycle(args) -> int:
         )
     if args.command in {"refresh", "drift"}:
         result = observe(workspace, persist=args.command == "refresh")
+        if args.command == "drift":
+            additional = developer_cli.reasoning_drift(args)
+            if additional:
+                result["findings"].extend(additional)
+                if (
+                    any(row["kind"] != "UNKNOWN_STATE" for row in additional)
+                    and result["status"] != "UNKNOWN"
+                ):
+                    result["status"] = "DRIFT"
+                elif result["status"] == "IN_SYNC":
+                    result["status"] = "UNKNOWN"
         _json(result)
         return (
             4
@@ -337,26 +352,42 @@ def main(argv: list[str] | None = None) -> int:
     compiler.add_argument("--out", required=True, type=Path)
     compiler.add_argument("--execution", type=Path)
     compiler.add_argument("--unit")
+    compiler.add_argument("--lock", type=Path)
     planner = commands.add_parser("plan", help="compare source and compiled artifacts")
     planner.add_argument("before", type=Path, nargs="?")
     planner.add_argument("after", type=Path, nargs="?")
     planner.add_argument("--providers", type=Path)
     planner.add_argument("--workspace", type=Path)
     planner.add_argument("--out", type=Path)
+    planner.add_argument("--finite", action="store_true")
+    planner.add_argument("--execution", type=Path)
     _lifecycle_args(commands)
     planner.add_argument("--witness", action="append", type=Path, default=[])
     explain = commands.add_parser(
         "explain", help="explain judgments in a saved evaluation report"
     )
-    explain.add_argument("report", type=Path)
+    explain.add_argument("report", type=Path, nargs="?")
     explain.add_argument(
         "--id", dest="identifier", help="select a single judgment by its full ID"
     )
+    developer_cli.arguments(commands, explain)
     args = parser.parse_args(argv)
 
     try:
+        if args.command in developer_cli.COMMANDS:
+            preview, status = developer_cli.dispatch(args)
+            if isinstance(preview, str):
+                print(preview, end="")
+            else:
+                _json(preview)
+            return status
         if args.command == "explain":
-            _explain_any(read_document(args.report), args.identifier)
+            if args.decision:
+                _json(developer_cli.explain(args))
+            elif args.report:
+                _explain_any(read_document(args.report), args.identifier)
+            else:
+                raise ValidationError("provide a report or a ledger decision")
             return 0
         if args.command in {
             "init",
@@ -372,14 +403,34 @@ def main(argv: list[str] | None = None) -> int:
         }:
             return _lifecycle(args)
         if args.command == "compile":
-            result = compile_governance(
-                read_document(args.spec),
-                read_document(args.providers),
-                execution=read_document(args.execution) if args.execution else None,
-                unit=args.unit,
+            providers = read_document(args.providers)
+            execution = read_document(args.execution) if args.execution else None
+            source = resolve(
+                args.spec, providers=providers, execution=execution, lock_path=args.lock
             )
+            unit = args.unit or (source.lock["unit"] if source.lock else None)
+            if source.lock and unit != source.lock["unit"]:
+                raise ValidationError(
+                    "compilation unit differs from the locked authoring unit"
+                )
+            result = compile_governance(
+                source.document, providers, execution=execution, unit=unit
+            )
+            source.check_capabilities(result.manifest)
             result.write(args.out)
-            print(json.dumps(result.manifest, indent=2, sort_keys=True))
+            if source.mapping:
+                write_json(
+                    args.out / "source.map.json", source.source_map(result.manifest)
+                )
+                if result.manifest["unsupported"]:
+                    for diagnostic in source.explain_gaps(result.manifest):
+                        site = diagnostic["source"]
+                        if site:
+                            print(
+                                f"{site['path']}:{site['line']}:{site['column']}: {diagnostic['code']} {diagnostic['detail']}",
+                                file=sys.stderr,
+                            )
+            _json(result.manifest)
             return 0 if result.ready or result.external_compatible else 3
         if args.command == "plan":
             witnesses = tuple(read_document(path) for path in args.witness)
@@ -392,23 +443,31 @@ def main(argv: list[str] | None = None) -> int:
                     Workspace.load(args.workspace),
                     source_path=args.before,
                     witnesses=witnesses,
+                    finite=args.finite,
                 )
             else:
                 if not (args.before and args.after and args.providers):
                     planner.error(
                         "source-to-source planning requires two governance files and --providers"
                     )
+                providers = read_document(args.providers)
+                execution = read_document(args.execution) if args.execution else None
                 plan = transition(
-                    read_document(args.before),
-                    read_document(args.after),
-                    read_document(args.providers),
+                    resolve(
+                        args.before, providers=providers, execution=execution
+                    ).document,
+                    resolve(
+                        args.after, providers=providers, execution=execution
+                    ).document,
+                    providers,
                     witnesses=witnesses,
+                    finite=args.finite,
                 )
             if args.out:
                 write_json(args.out, plan)
             _json(plan)
             return 0
-        document = read_document(args.spec)
+        document = resolve(args.spec).document
         spec = load_governance(document)
         if args.command == "validate":
             print(f"Valid KedgeSpec v{spec.version} governance {spec.revision}")

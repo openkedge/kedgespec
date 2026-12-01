@@ -1,0 +1,26 @@
+api: kedgespec/v0.8
+kind: module
+module: resource-allocation
+version: 0.1.0
+actions: [allocate_resource]
+parameters:
+  capacity: {type: integer, default: 8}
+facts:
+  capacity_low_impact: boolean
+mandates:
+  - id: allocate-within-ceiling
+    match: {principals: allocator, actions: allocate_resource, scopes: isolated}
+    require:
+      - {id: reserve-capacity, kind: reservation, budget: allocation, unit: slot, quantity: 1}
+tenets:
+  - id: allocate-efficiently
+    prefer: fact.capacity_low_impact
+    over: not fact.capacity_low_impact
+budgets:
+  - id: allocation
+    scope: isolated
+    unit: slot
+    limit: {param: capacity}
+    accounting: concurrent_occupancy
+    hold_for: 1m
+    ceilings: {allocator: 3}

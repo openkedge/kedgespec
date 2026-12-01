@@ -1,0 +1,58 @@
+api: kedgespec/v0.8
+kind: module
+module: autonomous-sre
+version: 0.1.0
+parameters:
+  limit: {type: integer, default: 5}
+  duty_deadline: {type: string, default: 15s}
+actions: [restart_instance, delete_customer_data]
+needs: [coordinated_additive_budgets, durable_obligation_tracking]
+facts:
+  instance_unhealthy: boolean
+  local_remediation: boolean
+mandates:
+  - id: urgent
+    match:
+      principals: [incident, deployment, maintenance]
+      actions: restart_instance
+      resources: [instance-1, instance-2, instance-3]
+      scopes: fleet
+    when: fact.instance_unhealthy
+    require:
+      - {id: health, kind: fresh_evidence, fact: instance_unhealthy, source: trusted_monitoring, age: 30s}
+      - {id: occupancy, kind: reservation, budget: disruption, unit: instance, quantity: 3}
+  - id: smaller
+    match:
+      principals: [incident, deployment, maintenance]
+      actions: restart_instance
+      resources: [instance-4, instance-5, instance-6, instance-7, instance-8, instance-9, instance-10]
+      scopes: fleet
+    when: fact.instance_unhealthy
+    require:
+      - {id: health, kind: fresh_evidence, fact: instance_unhealthy, source: trusted_monitoring, age: 30s}
+      - {id: occupancy, kind: reservation, budget: disruption, unit: instance, quantity: 1}
+hard_policies:
+  - id: preserve-customer-data
+    match: {actions: delete_customer_data, scopes: fleet}
+    must_not: true
+tenets:
+  - id: prefer-local
+    prefer: fact.local_remediation
+    over: not fact.local_remediation
+    advice: Prefer local remediation when the action is otherwise feasible.
+obligations:
+  - id: confirm-recovery
+    after: {actions: restart_instance, scopes: fleet}
+    outcome: health_verified
+    within: {param: duty_deadline}
+    responsible: actor
+    on_violation: escalate
+    escalate_to: fleet-oncall
+budgets:
+  - id: disruption
+    scope: fleet
+    unit: instance
+    limit: {param: limit}
+    accounting: concurrent_occupancy
+    hold_for: 45s
+    ceilings: {incident: 3, deployment: 3, maintenance: 3}

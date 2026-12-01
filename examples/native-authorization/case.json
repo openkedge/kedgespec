@@ -1,0 +1,12 @@
+{
+  "version": "0.2",
+  "action": {"principal": "sre", "type": "restart_instance", "resource": "worker-1", "scope": "isolated"},
+  "snapshot": {
+    "id": "snapshot-1",
+    "at": "2026-11-30T12:00:00Z",
+    "observations": [
+      {"id": "health", "fact": "unhealthy", "value": true},
+      {"id": "sensitivity", "fact": "sensitive", "value": false}
+    ]
+  }
+}

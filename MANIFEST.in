@@ -1,0 +1,8 @@
+include LICENSE README.md CONTRIBUTING.md SECURITY.md CHANGELOG.md ROADMAP.md
+recursive-include schemas *.json
+recursive-include examples *.py *.yaml *.json *.rs *.md
+recursive-include spec *.md
+recursive-include docs *.md *.json
+recursive-include research *.py *.md
+recursive-include benchmarks *.py *.md
+recursive-include tests *.py *.json *.md

@@ -27,3 +27,11 @@ The v0.6 profile coordinates concurrent occupancy, bounded delegated ceilings, p
 ## Milestone 7 — Shared normative reasoning
 
 The v0.7 ledger brings interoperable judgment records, alternative typed support sets, scoped reuse, counterfactuals and durable explanations to the reference profiles. [Reasoning contract](spec/shared-reasoning.md)
+
+## Milestone 8 — Developer preview
+
+Concise YAML and pinned local modules drive the existing compiler, lifecycle, aggregate coordinator and reasoning ledger. Native OPA and LangGraph exercise bounded optional profiles. The packaged alpha preview includes an integrated flagship and reproducible research artifacts. [Release qualification](docs/milestones/08-developer-preview.md)
+
+## Proposed Milestone 9 — Validate with design partners
+
+Reproduce the reported safety and autonomy measurements with independent teams, validate provider conformance and documentation usability, and qualify one explicitly approved remote deployment boundary. Use feedback from the implemented preview to select the next small integration.

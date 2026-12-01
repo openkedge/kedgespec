@@ -1,9 +1,13 @@
 """Structural governance diffs and narrowly attributable authority witnesses."""
 
+from itertools import product
+from math import prod
+
 from ..adapters.harness import RULE_GROUPS
 from ..case import load_case
 from ..evaluation import evaluate
 from ..judgments import JudgmentType, Verdict, reference_profile
+from .analysis import MandatoryRule, analyze_rule, walk
 from .pipeline import compile_governance
 
 
@@ -37,8 +41,113 @@ def _authority_rules(document: dict, group: str) -> dict:
     }
 
 
+def _finite_witnesses(old, new) -> tuple[tuple[dict, ...], dict]:
+    rules: tuple[MandatoryRule, ...] = (
+        *old.mandates,
+        *old.hard_policies,
+        *new.mandates,
+        *new.hard_policies,
+    )
+    facts = sorted({fact for rule in rules for fact in analyze_rule(rule).facts})
+    expressions = [rule.when for rule in rules] + [
+        rule.condition for rule in (*old.hard_policies, *new.hard_policies)
+    ]
+    if any(
+        node.op not in {"literal", "fact", "and", "or", "not"} or node.kind != "boolean"
+        for expr in expressions
+        for node in walk(expr)
+    ):
+        return (), {
+            "status": "UNDETERMINED",
+            "scope": "mandatory Boolean guards and finite selector partitions",
+            "cases": 0,
+        }
+    if any(
+        any(fact in spec.facts and spec.facts[fact] != "boolean" for spec in (old, new))
+        for fact in facts
+    ):
+        return (), {
+            "status": "UNDETERMINED",
+            "scope": "unsupported fact domain",
+            "cases": 0,
+        }
+    fields = (
+        ("principal", "principals"),
+        ("type", "actions"),
+        ("resource", "resources"),
+        ("scope", "scopes"),
+    )
+    labels = []
+    for _, prop in fields:
+        names = {key for rule in rules for key in getattr(rule.selector, prop)} - {"*"}
+        outside = "unlisted"
+        while outside in names:
+            outside += "-other"
+        labels.append(sorted(names | {outside}))
+    count = prod(map(len, labels)) * 3 ** len(facts)
+    if count > 256:
+        return (), {
+            "status": "UNDETERMINED",
+            "scope": "finite selector and three-valued Boolean domain",
+            "cases": count,
+            "limit": 256,
+        }
+    domain = []
+    common = [name in old.facts and name in new.facts for name in facts]
+    # An observation undeclared in one version has a different input contract.
+    if not all(common):
+        return (), {
+            "status": "UNDETERMINED",
+            "scope": "different mandatory fact declarations",
+            "cases": 0,
+        }
+    for index, assignment in enumerate(
+        product(*labels, product((None, False, True), repeat=len(facts)))
+    ):
+        *values, observed = assignment
+        domain.append(
+            {
+                "version": "0.2",
+                "action": dict(zip((name for name, _ in fields), values, strict=True)),
+                "snapshot": {
+                    "id": f"bounded-witness-{index}",
+                    "at": "2000-01-01T00:00:00Z",
+                    "observations": [
+                        {"id": name, "fact": name, "value": value}
+                        for name, value in zip(facts, observed, strict=True)
+                        if value is not None
+                    ],
+                },
+            }
+        )
+    return tuple(domain), {
+        "status": "ENUMERATED",
+        "scope": "finite selector partitions and three-valued Boolean facts",
+        "cases": count,
+    }
+
+
+def _direction_class(changes: dict, direction: str) -> str:
+    mandates = any(changes["mandates"].values())
+    hard = any(changes["hard_policies"].values())
+    if mandates and not hard:
+        return "MANDATE_" + direction
+    if hard and not mandates:
+        return (
+            "MANDATORY_STRENGTHENING"
+            if direction == "CONTRACTION"
+            else "MANDATORY_WEAKENING"
+        )
+    return "COMBINED_MANDATORY_CHANGE"
+
+
 def transition(
-    before: dict, after: dict, providers: dict, *, witnesses: tuple[dict, ...] = ()
+    before: dict,
+    after: dict,
+    providers: dict,
+    *,
+    witnesses: tuple[dict, ...] = (),
+    finite: bool = False,
 ) -> dict:
     old, new = (
         compile_governance(before, providers),
@@ -84,7 +193,7 @@ def transition(
         for group in ("mandates", "hard_policies")
     )
     authority_witnesses: list[dict] = []
-    authority = {
+    authority: dict = {
         "assurance": "FORMALLY_ESTABLISHED_IMPLICATION"
         if equivalent_inputs
         else "SEMANTIC_RELATIONSHIP_UNDETERMINED",
@@ -94,6 +203,30 @@ def transition(
         "scope": "Reference authorization at the supplied snapshot. Execution requirements and trace duties are separate.",
         "witnesses": authority_witnesses,
     }
+    if finite:
+        generated, coverage = _finite_witnesses(old.spec, new.spec)
+        authority["finite_comparison"] = coverage
+        witnesses = (*witnesses, *generated)
+        authority["dimensions"] = {
+            dimension: "STRUCTURALLY_EQUAL"
+            if before.get(group, []) == after.get(group, [])
+            else "CHANGED"
+            for dimension, group in (
+                ("delegated_authority", "mandates"),
+                ("mandatory_constraints", "hard_policies"),
+                ("preferences", "tenets"),
+                ("obligations", "obligations"),
+                ("aggregate", "budgets"),
+            )
+        }
+        authority["dimensions"]["requirements"] = (
+            "STRUCTURALLY_EQUAL"
+            if _requirements(before) == _requirements(after)
+            else "CHANGED"
+        )
+        authority["dimensions"]["justifications"] = (
+            "STRUCTURALLY_EQUAL" if before == after else "UNDETERMINED"
+        )
     for raw in witnesses:
         case = load_case(raw)
         if case.proposal is None:
@@ -117,6 +250,11 @@ def transition(
             {
                 "assurance": "COUNTEREXAMPLE_FOUND",
                 "direction": direction,
+                **(
+                    {"classification": _direction_class(changes, direction)}
+                    if finite
+                    else {}
+                ),
                 "before": lhs.to_dict(),
                 "after": rhs.to_dict(),
             }

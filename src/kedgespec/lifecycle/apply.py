@@ -6,7 +6,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from ..compiler.pipeline import Compilation, read_compilation
-from ..serialization import ValidationError, digest, read_document
+from ..serialization import ValidationError, digest
 from .approval import ApprovalVerifier, LocalApproval, verify_approval
 from .plan import budget_impacts, compatibility, desired, verify_plan
 from .providers import (
@@ -288,7 +288,7 @@ def apply(
                 "A prior activation must be resolved.",
             )
         try:
-            _, config, compiled = desired(workspace)
+            _, config, compiled, resolved = desired(workspace)
         except (ValidationError, OSError) as exc:
             return _reject(
                 store,
@@ -302,6 +302,8 @@ def apply(
             digest(config) != plan["provider_config_digest"]
             or compiled.spec.digest != plan["declared"]["digest"]
             or compiled.manifest != plan["manifest"]
+            or (resolved.lock["id"] if resolved.lock else None)
+            != plan["changes"].get("dependency_lock")
         ):
             return _reject(
                 store,
@@ -411,11 +413,13 @@ def apply(
                 *records[:-1],
             )
             pending = state["pending"]
+            current_source, current_config, _, current_resolution = desired(workspace)
             if (
                 Workspace.load(workspace.root).identity != workspace.identity
-                or digest(read_document(workspace.path("source")))
-                != plan["declared"]["digest"]
-                or digest(workspace.providers()) != plan["provider_config_digest"]
+                or digest(current_source) != plan["declared"]["digest"]
+                or digest(current_config) != plan["provider_config_digest"]
+                or (current_resolution.lock["id"] if current_resolution.lock else None)
+                != plan["changes"].get("dependency_lock")
                 or workspace.execution()
                 != plan["manifest"].get("execution", {}).get("configuration")
                 or inspect(workspace) != observed

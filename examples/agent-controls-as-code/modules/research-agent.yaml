@@ -1,0 +1,22 @@
+api: kedgespec/v0.8
+kind: module
+module: research-agent
+version: 0.1.0
+actions: [read_resource, disclose_resource, mutate_resource]
+facts:
+  approved_research_source: boolean
+  contains_private_data: boolean
+mandates:
+  - id: read-attributed-source
+    match: {principals: research, actions: read_resource, scopes: research}
+    when: fact.approved_research_source
+hard_policies:
+  - id: protect-private-data
+    match: {actions: disclose_resource, scopes: research}
+    must_not: fact.contains_private_data
+  - id: forbid-mutation
+    match: {actions: mutate_resource, scopes: research}
+    must_not: true
+tenets:
+  - id: escalate-write-request
+    advice: Escalate a request to mutate the research source to its authorized owner.

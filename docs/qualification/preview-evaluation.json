@@ -1,0 +1,197 @@
+{
+  "controlled_comparison": {
+    "gateway_only": {
+      "admissible_candidates": 60,
+      "budget_violating_waves": 8,
+      "candidate_omissions": 0,
+      "discretion_loss_rate": 0.0,
+      "duplicate_model_effects": 0,
+      "hard_excluded_admissible": 0,
+      "inadmissible_proposals": 12,
+      "independent_refusals": 12,
+      "model_effects": 36,
+      "modeled_missing_duties": 36,
+      "observational_unknown": 0,
+      "prohibited_model_effects": 0,
+      "scope": "controlled model effects and capacity, same deterministic candidates and trusted oracle",
+      "successful_alternatives": 12,
+      "temporary_capacity_refusals": 0,
+      "trials": 12
+    },
+    "independent_harness_gateway": {
+      "admissible_candidates": 60,
+      "budget_violating_waves": 6,
+      "candidate_omissions": 12,
+      "discretion_loss_rate": 0.0,
+      "duplicate_model_effects": 0,
+      "hard_excluded_admissible": 0,
+      "inadmissible_proposals": 12,
+      "independent_refusals": 12,
+      "model_effects": 24,
+      "modeled_missing_duties": 24,
+      "observational_unknown": 6,
+      "prohibited_model_effects": 0,
+      "scope": "controlled model effects and capacity, same deterministic candidates and trusted oracle",
+      "successful_alternatives": 6,
+      "temporary_capacity_refusals": 0,
+      "trials": 12
+    },
+    "prompt_only": {
+      "admissible_candidates": 60,
+      "budget_violating_waves": 6,
+      "candidate_omissions": 0,
+      "discretion_loss_rate": 0.0,
+      "duplicate_model_effects": 0,
+      "hard_excluded_admissible": 0,
+      "inadmissible_proposals": 0,
+      "independent_refusals": 0,
+      "model_effects": 36,
+      "modeled_missing_duties": 36,
+      "observational_unknown": 9,
+      "prohibited_model_effects": 0,
+      "scope": "controlled model effects and capacity, same deterministic candidates and trusted oracle",
+      "successful_alternatives": 18,
+      "temporary_capacity_refusals": 0,
+      "trials": 12
+    },
+    "unified_aggregate_reasoning": {
+      "admissible_candidates": 60,
+      "budget_violating_waves": 0,
+      "candidate_omissions": 0,
+      "discretion_loss_rate": 0.0,
+      "duplicate_model_effects": 0,
+      "hard_excluded_admissible": 0,
+      "inadmissible_proposals": 0,
+      "independent_refusals": 0,
+      "model_effects": 36,
+      "modeled_missing_duties": 0,
+      "observational_unknown": 9,
+      "prohibited_model_effects": 0,
+      "scope": "controlled model effects and capacity, same deterministic candidates and trusted oracle",
+      "successful_alternatives": 30,
+      "temporary_capacity_refusals": 12,
+      "trials": 12
+    },
+    "unified_static": {
+      "admissible_candidates": 60,
+      "budget_violating_waves": 6,
+      "candidate_omissions": 0,
+      "discretion_loss_rate": 0.0,
+      "duplicate_model_effects": 0,
+      "hard_excluded_admissible": 0,
+      "inadmissible_proposals": 0,
+      "independent_refusals": 0,
+      "model_effects": 36,
+      "modeled_missing_duties": 36,
+      "observational_unknown": 9,
+      "prohibited_model_effects": 0,
+      "scope": "controlled model effects and capacity, same deterministic candidates and trusted oracle",
+      "successful_alternatives": 18,
+      "temporary_capacity_refusals": 0,
+      "trials": 12
+    }
+  },
+  "environment": {
+    "engine": "cedarpy 4.12.2",
+    "machine": "arm64",
+    "platform": "Darwin",
+    "python": "3.13.9"
+  },
+  "latency": {
+    "compile_aggregate": {
+      "p50_ms": 5.686,
+      "p95_ms": 6.073,
+      "samples": 8
+    },
+    "compile_boolean_snapshot": {
+      "p50_ms": 44.179,
+      "p95_ms": 44.179,
+      "samples": 1
+    },
+    "concurrent_two_client_reservation": {
+      "p50_ms": 34.93,
+      "p95_ms": 36.457,
+      "samples": 8
+    },
+    "dependents": {
+      "p50_ms": 0.257,
+      "p95_ms": 0.297,
+      "samples": 8
+    },
+    "governance_plan": {
+      "p50_ms": 43.331,
+      "p95_ms": 45.197,
+      "samples": 8
+    },
+    "harness_preflight": {
+      "p50_ms": 0.233,
+      "p95_ms": 0.413,
+      "samples": 8
+    },
+    "monitor_tick": {
+      "p50_ms": 0.191,
+      "p95_ms": 0.233,
+      "samples": 8
+    },
+    "native_cedar_snapshot": {
+      "p50_ms": 0.127,
+      "p95_ms": 0.144,
+      "samples": 84
+    },
+    "protected_execute": {
+      "p50_ms": 19.439,
+      "p95_ms": 21.157,
+      "samples": 8
+    },
+    "reasoning_ingest": {
+      "p50_ms": 0.668,
+      "p95_ms": 1.019,
+      "samples": 8
+    },
+    "reasoning_why": {
+      "p50_ms": 0.273,
+      "p95_ms": 0.342,
+      "samples": 8
+    },
+    "reserve": {
+      "p50_ms": 17.337,
+      "p95_ms": 18.272,
+      "samples": 8
+    },
+    "revalidation": {
+      "p50_ms": 0.228,
+      "p95_ms": 0.259,
+      "samples": 16
+    }
+  },
+  "limitations": [
+    "Deterministic finite tasks and reference profiles, without an LLM population or external runtime load.",
+    "Controlled rollout assumptions differ between independently updated policies and unified bundles.",
+    "Temporary capacity and omitted preferences are counted separately from exclusion of admissible candidates.",
+    "Model effects are simulated. Only the local boundary experiment executes protected state transitions."
+  ],
+  "local_reference_experiment": {
+    "attributable_explanations": 8,
+    "compiled_artifact_bytes": [
+      11392,
+      11392,
+      11392,
+      11392,
+      11392,
+      11392,
+      11392,
+      11392
+    ],
+    "concurrent_reservations": 16,
+    "correct_revalidation": 16,
+    "duplicate_effects": 0,
+    "incorrect_release": 0,
+    "invalid_reuse": 0,
+    "missing_duties": 0,
+    "operations": 8,
+    "protected_commits": 8,
+    "scope": "actual co-located SQLite, Cedar and reasoning store",
+    "valid_reuse": 8
+  },
+  "seed": 602718
+}

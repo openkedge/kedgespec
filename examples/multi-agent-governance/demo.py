@@ -43,10 +43,11 @@ class LostReplyRestart(LocalRestart):
 
 
 class Fleet:
-    def __init__(self, directory):
-        self.workspace = initialize(directory, execution=True)
+    def __init__(self, directory, *, workspace=None):
+        self.workspace = workspace or initialize(directory, execution=True)
         self.source = read_document(HERE / "governance.json")
-        self.install(self.source)
+        if workspace is None:
+            self.install(self.source)
         self.clock = Clock()
         self.issuer = TrustedIssuer("trusted_monitoring", token_bytes(32))
         self.evidence = HmacEvidenceVerifier({"health": self.issuer})

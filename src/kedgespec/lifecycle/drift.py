@@ -199,9 +199,9 @@ def _normative(workspace: Workspace, deployed: dict, observed: dict) -> dict:
     except (OSError, ValueError, TypeError, KeyError):
         return {}
     changes = {}
-    for group in ("mandates", "hard_policies", "tenets", "obligations"):
-        a = {entry["id"]: entry for entry in previous[group]}
-        b = {entry["id"]: entry for entry in current["nir"][group]}
+    for group in ("mandates", "hard_policies", "tenets", "obligations", "budgets"):
+        a = {entry["id"]: entry for entry in previous.get(group, [])}
+        b = {entry["id"]: entry for entry in current["nir"].get(group, [])}
         changed = sorted(
             rule for rule in a.keys() | b.keys() if a.get(rule) != b.get(rule)
         )

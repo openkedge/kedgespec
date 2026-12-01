@@ -1,0 +1,25 @@
+api: kedgespec/v0.8
+kind: governance
+unit: fleet
+revision: incident-response-1
+actions: [restart_instance, delete_customer_data]
+facts:
+  prefer_during_incident: boolean
+imports:
+  - as: sre
+    source: modules/autonomous-sre.yaml
+    version: 0.1.0
+    inputs:
+      limit: 5
+      duty_deadline: 15s
+    delegate:
+      principals: [incident, deployment, maintenance]
+      actions: restart_instance
+      resources: "*"
+      scopes: fleet
+tenets:
+  - id: local-during-incident
+    prefer: fact.local_remediation
+    over: not fact.local_remediation
+    when: fact.prefer_during_incident
+    advice: Prefer local remediation during an active incident.

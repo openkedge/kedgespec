@@ -6,6 +6,7 @@ from ..adapters.harness import BUNDLE
 from ..compiler.pipeline import SOURCE, Compilation, compile_governance
 from ..compiler.planning import transition
 from ..execution.aggregate import plan_impacts
+from ..language import Resolution, resolve
 from ..serialization import ValidationError, digest, read_document, validate_structure
 from .drift import findings
 from .providers import inspect
@@ -32,19 +33,22 @@ def verify_plan(plan: dict) -> None:
         )
 
 
-def desired(workspace: Workspace) -> tuple[dict, dict, Compilation]:
-    source = read_document(workspace.path("source"))
+def desired(workspace: Workspace) -> tuple[dict, dict, Compilation, Resolution]:
     config = workspace.providers()
-    return (
-        source,
+    execution = workspace.execution()
+    source = resolve(workspace.path("source"), providers=config, execution=execution)
+    if source.lock is not None and source.lock["unit"] != workspace.config["unit"]:
+        raise ValidationError(
+            "the declaration's locked unit differs from the workspace governance unit"
+        )
+    compiled = compile_governance(
+        source.document,
         config,
-        compile_governance(
-            source,
-            config,
-            execution=workspace.execution(),
-            unit=workspace.config["unit"],
-        ),
+        execution=execution,
+        unit=workspace.config["unit"],
     )
+    source.check_capabilities(compiled.manifest)
+    return source.document, config, compiled, source
 
 
 def budget_impacts(workspace: Workspace, compiled: Compilation) -> list[dict]:
@@ -87,6 +91,7 @@ def create(
     *,
     source_path: Path | None = None,
     witnesses: tuple[dict, ...] = (),
+    finite: bool = False,
 ) -> dict:
     if source_path is not None and source_path.resolve() != workspace.path("source"):
         raise ValidationError(
@@ -95,7 +100,7 @@ def create(
     store = StateStore(workspace)
     with store.locked():
         state = store.read()
-        source, config, compiled = desired(workspace)
+        source, config, compiled, resolved = desired(workspace)
         observed = inspect(workspace)
         declared = {
             "unit": workspace.config["unit"],
@@ -143,7 +148,9 @@ def create(
                 **({"budgets": []} if "budgets" in source else {}),
             }
         if prior:
-            comparison = transition(prior, source, config, witnesses=witnesses)
+            comparison = transition(
+                prior, source, config, witnesses=witnesses, finite=finite
+            )
             comparison["authority"]["comparison_basis"] = (
                 "LAST_VERIFIED_SOURCE" if old else "EMPTY_DECLARATION"
             )
@@ -157,6 +164,8 @@ def create(
                 "coverage": {},
             }
         changes = comparison["changes"]
+        if resolved.lock:
+            comparison["dependency_lock"] = resolved.lock["id"]
         impacts = budget_impacts(workspace, compiled)
         if impacts or compiled.spec.budgets:
             changes["budget_impacts"] = impacts
