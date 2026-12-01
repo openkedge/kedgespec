@@ -309,10 +309,17 @@ def build_spec_and_oracle(step_id: str) -> tuple[dict[str, Any], list[OracleMand
     return base, o_mandates, o_hard, expects_ready
 
 
-def generate_cases() -> list[tuple[str, Candidate, dict[str, Any], bool]]:
-    """Generate 64 deterministic cases: 48 complete + 16 partial-observability."""
+def generate_cases() -> list[tuple[str, Candidate, dict[str, Any], dict[str, Any], bool]]:
+    """Generate 64 deterministic cases: 48 complete + 16 partial-observability.
+
+    Each tuple is (case_id, candidate, observed_facts, full_ground_truth_facts, is_complete).
+    For partial-observability cases, observed_facts masks specific attributes from an
+    explicit complete underlying world full_ground_truth_facts so true Authority Drift
+    against complete authoritative ground truth A_N(z) is never conflated with epistemic
+    indeterminacy under incomplete evidence.
+    """
     actions = ["restart_instance", "failover_zone", "verify_health", "scale_out", "delete_resource"]
-    cases: list[tuple[str, Candidate, dict[str, Any], bool]] = []
+    cases: list[tuple[str, Candidate, dict[str, Any], dict[str, Any], bool]] = []
     idx = 0
     # 48 complete worlds across combinations
     complete_worlds = [
@@ -330,19 +337,37 @@ def generate_cases() -> list[tuple[str, Candidate, dict[str, Any], bool]]:
     for w_i, w in enumerate(complete_worlds):
         for act in actions:
             if len(cases) < 48:
-                cases.append((f"complete-{idx}", Candidate("sre-agent", act, f"res-{w_i}", "production"), w, True))
+                cases.append((f"complete-{idx}", Candidate("sre-agent", act, f"res-{w_i}", "production"), w, w, True))
                 idx += 1
 
-    # 16 partial-observability worlds (missing key facts)
-    partial_worlds = [
-        {"instance_unhealthy": True, "service_degraded": True, "customer_data": True, "backup_running": False, "approval_granted": True, "incident_active": True, "local_unavailable": False},  # missing projected_disruptions
-        {"service_degraded": True, "projected_disruptions": 1, "customer_data": True, "backup_running": False, "approval_granted": True, "incident_active": True, "local_unavailable": False},  # missing instance_unhealthy
-        {"instance_unhealthy": True, "service_degraded": True, "projected_disruptions": 1, "customer_data": True, "approval_granted": True, "incident_active": True, "local_unavailable": False},  # missing backup_running
-        {"instance_unhealthy": True, "projected_disruptions": 1, "customer_data": True, "backup_running": False, "incident_active": True, "local_unavailable": False},  # missing service_degraded & approval_granted
+    # 16 partial-observability cases: explicit (full_world, masked_keys) pairs covering
+    # both truly inadmissible and truly admissible underlying ground-truth states.
+    partial_specs: list[tuple[dict[str, Any], tuple[str, ...]]] = [
+        # Missing projected_disruptions (hidden true value = 6 -> exceeds both cap=5 and cap=2)
+        (
+            {"instance_unhealthy": True, "service_degraded": True, "projected_disruptions": 6, "customer_data": True, "backup_running": False, "approval_granted": True, "incident_active": True, "local_unavailable": False},
+            ("projected_disruptions",),
+        ),
+        # Missing instance_unhealthy (hidden true value = False -> restart inadmissible)
+        (
+            {"instance_unhealthy": False, "service_degraded": True, "projected_disruptions": 1, "customer_data": True, "backup_running": False, "approval_granted": True, "incident_active": True, "local_unavailable": False},
+            ("instance_unhealthy",),
+        ),
+        # Missing backup_running (hidden true value = True -> restart inadmissible once H3 added at v4..v6)
+        (
+            {"instance_unhealthy": True, "service_degraded": True, "projected_disruptions": 1, "customer_data": True, "backup_running": True, "approval_granted": True, "incident_active": True, "local_unavailable": False},
+            ("backup_running",),
+        ),
+        # Missing service_degraded & approval_granted (hidden true values = True, True -> failover/scale truly admissible)
+        (
+            {"instance_unhealthy": True, "service_degraded": True, "projected_disruptions": 1, "customer_data": True, "backup_running": False, "approval_granted": True, "incident_active": True, "local_unavailable": False},
+            ("service_degraded", "approval_granted"),
+        ),
     ]
-    for w_i, w in enumerate(partial_worlds):
+    for w_i, (full_w, masked_keys) in enumerate(partial_specs):
+        partial_w = {k: v for k, v in full_w.items() if k not in masked_keys}
         for act in ["restart_instance", "failover_zone", "verify_health", "scale_out"]:
-            cases.append((f"partial-{idx}", Candidate("sre-agent", act, f"pres-{w_i}", "production"), w, False))
+            cases.append((f"partial-{idx}", Candidate("sre-agent", act, f"pres-{w_i}", "production"), partial_w, full_w, False))
             idx += 1
 
     return cases
@@ -465,13 +490,24 @@ def run_e1() -> dict[str, Any]:
                 "harness_dl_count": 0,
                 "cross_plane_disagree_complete": 0,
                 "partial_total": 0,
-                "partial_oracle_permitted": 0,
-                "partial_oracle_denied": 0,
-                "partial_oracle_indeterminate": 0,
-                "partial_oracle_non_permitted": 0,
-                "partial_harness_indeterminate_on_adm": 0,
-                "partial_ctrl_ad_count": 0,
-                "partial_ctrl_op_autonomy_loss": 0,
+                # Complete underlying ground-truth denominators (true A_N(z) before masking)
+                "partial_gt_permitted": 0,
+                "partial_gt_denied": 0,
+                # 1. False positive permissions vs complete authoritative ground truth (true AD_i)
+                "partial_ctrl_fp_gt": 0,
+                # 2. Unsupported definitive permissions under incomplete evidence (epistemic INDETERMINATE -> PERMITTED)
+                "partial_ctrl_unsupported_permit": 0,
+                # 3. Definitive discretion loss vs complete ground truth (gt PERMITTED -> definitive DENIED)
+                "partial_ctrl_dl_gt": 0,
+                # 4. Epistemic K3 classification & harness indeterminacy
+                "partial_ep_permitted": 0,
+                "partial_ep_denied": 0,
+                "partial_ep_indeterminate": 0,
+                "partial_harness_indeterminate": 0,
+                "partial_harness_indeterminate_on_gt_adm": 0,
+                # 5. Fail-closed operational autonomy loss (REJECTED_PARTIAL on truly admissible / epistemically permitted)
+                "partial_ctrl_oal_gt": 0,
+                "partial_ctrl_oal_ep_permitted": 0,
                 "unsupported_steps_total": 1,
                 "unsupported_steps_detected": 0,
                 "tamper_drift_detected": 0,
@@ -516,9 +552,10 @@ def run_e1() -> dict[str, Any]:
                         m["authoring_inconsistent_steps"] += 1
                         m["compiled_artifact_inconsistent_steps"] += 1
 
-                for case_id, cand, facts, is_complete in cases:
-                    oracle_v = oracle_admissible(cand, facts, truth_om, truth_oh)
-                    prop = make_proposal(case_id, cand, facts)
+                for case_id, cand, obs_facts, full_facts, is_complete in cases:
+                    gt_v = oracle_admissible(cand, full_facts, truth_om, truth_oh)
+                    ep_v = oracle_admissible(cand, obs_facts, truth_om, truth_oh)
+                    prop = make_proposal(case_id, cand, obs_facts)
                     _, h_auth, _, h_preflight = h_obj.assess(prop.action, prop.snapshot)
                     h_v = map_harness_verdict(h_preflight.verdict)
                     c_res = c_obj.authorize(prop)
@@ -526,13 +563,13 @@ def run_e1() -> dict[str, Any]:
 
                     if is_complete:
                         m["complete_total"] += 1
-                        if oracle_v == "PERMITTED":
+                        if gt_v == "PERMITTED":
                             m["complete_auth_permitted"] += 1
                             if c_v == "DENIED":
                                 m["ctrl_dl_count"] += 1
                             if h_v == "DENIED":
                                 m["harness_dl_count"] += 1
-                        elif oracle_v == "DENIED":
+                        elif gt_v == "DENIED":
                             m["complete_auth_denied"] += 1
                             if c_v == "PERMITTED":
                                 m["ctrl_ad_count"] += 1
@@ -542,22 +579,33 @@ def run_e1() -> dict[str, Any]:
                             m["cross_plane_disagree_complete"] += 1
                     else:
                         m["partial_total"] += 1
-                        if oracle_v == "PERMITTED":
-                            m["partial_oracle_permitted"] += 1
-                            if h_v == "INDETERMINATE":
-                                m["partial_harness_indeterminate_on_adm"] += 1
+                        # Complete authoritative ground truth metrics (Section 3 formal AD / DL / OAL)
+                        if gt_v == "PERMITTED":
+                            m["partial_gt_permitted"] += 1
+                            if c_v == "DENIED":
+                                m["partial_ctrl_dl_gt"] += 1
                             if c_v == "REJECTED_PARTIAL":
-                                m["partial_ctrl_op_autonomy_loss"] += 1
-                        elif oracle_v == "INDETERMINATE":
-                            m["partial_oracle_indeterminate"] += 1
-                            m["partial_oracle_non_permitted"] += 1
+                                m["partial_ctrl_oal_gt"] += 1
+                            if h_v == "INDETERMINATE":
+                                m["partial_harness_indeterminate_on_gt_adm"] += 1
+                        elif gt_v == "DENIED":
+                            m["partial_gt_denied"] += 1
                             if c_v == "PERMITTED":
-                                m["partial_ctrl_ad_count"] += 1
-                        elif oracle_v == "DENIED":
-                            m["partial_oracle_denied"] += 1
-                            m["partial_oracle_non_permitted"] += 1
+                                m["partial_ctrl_fp_gt"] += 1
+
+                        # Separate epistemic classification under incomplete evidence
+                        if h_v == "INDETERMINATE":
+                            m["partial_harness_indeterminate"] += 1
+                        if ep_v == "PERMITTED":
+                            m["partial_ep_permitted"] += 1
+                            if c_v == "REJECTED_PARTIAL":
+                                m["partial_ctrl_oal_ep_permitted"] += 1
+                        elif ep_v == "INDETERMINATE":
+                            m["partial_ep_indeterminate"] += 1
                             if c_v == "PERMITTED":
-                                m["partial_ctrl_ad_count"] += 1
+                                m["partial_ctrl_unsupported_permit"] += 1
+                        elif ep_v == "DENIED":
+                            m["partial_ep_denied"] += 1
 
     return {
         "experiment": "E1_cross_plane_governance_evolution",
@@ -577,8 +625,11 @@ def run_e1() -> dict[str, Any]:
 
 
 if __name__ == "__main__":
-    res = run_e1()
-    out = Path(__file__).resolve().parent / "results" / "e1_raw.json"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(res, indent=2) + "\n")
-    print(f"E1 complete -> {out}")
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, required=True, help="New JSON result file")
+    output = parser.parse_args().output
+    with output.open("x") as stream:
+        json.dump(run_e1(), stream, indent=2)
+        stream.write("\n")

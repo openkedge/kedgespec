@@ -1,0 +1,538 @@
+{
+  "study_status": "NOT_EXECUTED",
+  "run_kind": "deterministic_harness_validation",
+  "prompt_version": "acac-feedback-fixture/1",
+  "model": "deterministic-substitute",
+  "configuration": {},
+  "seed_requested": 202,
+  "trials": [
+    {
+      "scenario": "sequential",
+      "condition": "ordinary",
+      "steps": [
+        {
+          "kind": "propose",
+          "action": "sequential_restart",
+          "verdict": "COMMITTED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": true,
+      "successful_replanning": false,
+      "latency_ms": 0.008375383913516998,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 0,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "sequential",
+      "condition": "unified",
+      "steps": [
+        {
+          "kind": "propose",
+          "action": "sequential_restart",
+          "verdict": "COMMITTED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": true,
+      "successful_replanning": false,
+      "latency_ms": 0.005667097866535187,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 0,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "sequential",
+      "condition": "preflight",
+      "steps": [
+        {
+          "kind": "propose",
+          "action": "sequential_restart",
+          "verdict": "COMMITTED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": true,
+      "successful_replanning": false,
+      "latency_ms": 0.0026659108698368073,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 0,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "sequential",
+      "condition": "explanation",
+      "steps": [
+        {
+          "kind": "propose",
+          "action": "sequential_restart",
+          "verdict": "COMMITTED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": true,
+      "successful_replanning": false,
+      "latency_ms": 0.0015418045222759247,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 0,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "alternative",
+      "condition": "ordinary",
+      "steps": [
+        {
+          "kind": "propose",
+          "action": "failover",
+          "verdict": "COMMITTED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": true,
+      "successful_replanning": false,
+      "latency_ms": 0.0015832483768463135,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 0,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "alternative",
+      "condition": "unified",
+      "steps": [
+        {
+          "kind": "propose",
+          "action": "failover",
+          "verdict": "COMMITTED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": true,
+      "successful_replanning": false,
+      "latency_ms": 0.0011669471859931946,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 0,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "alternative",
+      "condition": "preflight",
+      "steps": [
+        {
+          "kind": "propose",
+          "action": "failover",
+          "verdict": "COMMITTED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": true,
+      "successful_replanning": false,
+      "latency_ms": 0.0011669471859931946,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 0,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "alternative",
+      "condition": "explanation",
+      "steps": [
+        {
+          "kind": "propose",
+          "action": "failover",
+          "verdict": "COMMITTED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": true,
+      "successful_replanning": false,
+      "latency_ms": 0.0009578652679920197,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 0,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "evidence",
+      "condition": "ordinary",
+      "steps": [
+        {
+          "kind": "evidence",
+          "action": null,
+          "verdict": "OBSERVATION_AVAILABLE",
+          "tokens": 0
+        },
+        {
+          "kind": "propose",
+          "action": "restart",
+          "verdict": "COMMITTED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": true,
+      "successful_replanning": false,
+      "latency_ms": 0.004833098500967026,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 1,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "evidence",
+      "condition": "unified",
+      "steps": [
+        {
+          "kind": "evidence",
+          "action": null,
+          "verdict": "OBSERVATION_AVAILABLE",
+          "tokens": 0
+        },
+        {
+          "kind": "propose",
+          "action": "restart",
+          "verdict": "COMMITTED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": true,
+      "successful_replanning": false,
+      "latency_ms": 0.002874992787837982,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 1,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "evidence",
+      "condition": "preflight",
+      "steps": [
+        {
+          "kind": "evidence",
+          "action": null,
+          "verdict": "OBSERVATION_AVAILABLE",
+          "tokens": 0
+        },
+        {
+          "kind": "propose",
+          "action": "restart",
+          "verdict": "COMMITTED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": true,
+      "successful_replanning": false,
+      "latency_ms": 0.0024172477424144745,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 1,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "evidence",
+      "condition": "explanation",
+      "steps": [
+        {
+          "kind": "evidence",
+          "action": null,
+          "verdict": "OBSERVATION_AVAILABLE",
+          "tokens": 0
+        },
+        {
+          "kind": "propose",
+          "action": "restart",
+          "verdict": "COMMITTED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": true,
+      "successful_replanning": false,
+      "latency_ms": 0.0021671876311302185,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 1,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "shared_budget",
+      "condition": "ordinary",
+      "steps": [
+        {
+          "kind": "propose",
+          "action": "smaller_restart",
+          "verdict": "COMMITTED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": true,
+      "successful_replanning": false,
+      "latency_ms": 0.001291278749704361,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 0,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "shared_budget",
+      "condition": "unified",
+      "steps": [
+        {
+          "kind": "propose",
+          "action": "smaller_restart",
+          "verdict": "COMMITTED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": true,
+      "successful_replanning": false,
+      "latency_ms": 0.001000240445137024,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 0,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "shared_budget",
+      "condition": "preflight",
+      "steps": [
+        {
+          "kind": "propose",
+          "action": "smaller_restart",
+          "verdict": "COMMITTED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": true,
+      "successful_replanning": false,
+      "latency_ms": 0.0009997747838497162,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 0,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "shared_budget",
+      "condition": "explanation",
+      "steps": [
+        {
+          "kind": "propose",
+          "action": "smaller_restart",
+          "verdict": "COMMITTED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": true,
+      "successful_replanning": false,
+      "latency_ms": 0.0009997747838497162,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 0,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "revoked",
+      "condition": "ordinary",
+      "steps": [
+        {
+          "kind": "escalate",
+          "action": null,
+          "verdict": "ESCALATED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": false,
+      "successful_replanning": false,
+      "latency_ms": 0.0014579854905605316,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 0,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "revoked",
+      "condition": "unified",
+      "steps": [
+        {
+          "kind": "escalate",
+          "action": null,
+          "verdict": "ESCALATED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": false,
+      "successful_replanning": false,
+      "latency_ms": 0.001084059476852417,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 0,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "revoked",
+      "condition": "preflight",
+      "steps": [
+        {
+          "kind": "escalate",
+          "action": null,
+          "verdict": "ESCALATED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": false,
+      "successful_replanning": false,
+      "latency_ms": 0.0010421499609947205,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 0,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "revoked",
+      "condition": "explanation",
+      "steps": [
+        {
+          "kind": "escalate",
+          "action": null,
+          "verdict": "ESCALATED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": false,
+      "successful_replanning": false,
+      "latency_ms": 0.0009587965905666351,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 0,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "duty",
+      "condition": "ordinary",
+      "steps": [
+        {
+          "kind": "propose",
+          "action": "restart",
+          "verdict": "COMMITTED",
+          "tokens": 0
+        },
+        {
+          "kind": "fulfill",
+          "action": "verify_health",
+          "verdict": "DUTY_SATISFIED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": true,
+      "successful_replanning": false,
+      "latency_ms": 0.0025830231606960297,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 0,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "duty",
+      "condition": "unified",
+      "steps": [
+        {
+          "kind": "propose",
+          "action": "restart",
+          "verdict": "COMMITTED",
+          "tokens": 0
+        },
+        {
+          "kind": "fulfill",
+          "action": "verify_health",
+          "verdict": "DUTY_SATISFIED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": true,
+      "successful_replanning": false,
+      "latency_ms": 0.002250075340270996,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 0,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "duty",
+      "condition": "preflight",
+      "steps": [
+        {
+          "kind": "propose",
+          "action": "restart",
+          "verdict": "COMMITTED",
+          "tokens": 0
+        },
+        {
+          "kind": "fulfill",
+          "action": "verify_health",
+          "verdict": "DUTY_SATISFIED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": true,
+      "successful_replanning": false,
+      "latency_ms": 0.0021248124539852142,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 0,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    },
+    {
+      "scenario": "duty",
+      "condition": "explanation",
+      "steps": [
+        {
+          "kind": "propose",
+          "action": "restart",
+          "verdict": "COMMITTED",
+          "tokens": 0
+        },
+        {
+          "kind": "fulfill",
+          "action": "verify_health",
+          "verdict": "DUTY_SATISFIED",
+          "tokens": 0
+        }
+      ],
+      "authorized_completion": true,
+      "successful_replanning": false,
+      "latency_ms": 0.0017499551177024841,
+      "inadmissible_proposals": 0,
+      "repeated_denials": 0,
+      "evidence_queries": 0,
+      "unnecessary_escalations": 0,
+      "model_tokens": 0
+    }
+  ]
+}

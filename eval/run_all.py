@@ -1,72 +1,144 @@
-"""Run bounded refinement verification, conformance tests, and E1-E4 against pinned KedgeSpec."""
+"""Reproduce the bounded Revision 5 evaluation against the historical M7 pin."""
 
 from __future__ import annotations
 
+import argparse
 import json
-import sys
 import unittest
+from datetime import UTC, datetime
 from pathlib import Path
 
+from pin_loader import PINNED_COMMIT, dependency_versions, local_provenance, sha256, verify_snapshot, write_env_manifest
+
 HERE = Path(__file__).resolve().parent
-if str(HERE) not in sys.path:
-    sys.path.insert(0, str(HERE))
-
-from pin_loader import write_env_manifest
-from verify_cedar_refinement import run_refinement_verification
-from run_e1_evolution import run_e1
-from run_e2_modality import run_e2
-from run_e3_aggregate import SEEDS as E3_SEEDS, run_e3
-from run_e4_reasoning import SEEDS as E4_SEEDS, run_e4
-from process_results import process_all
+PROTOCOL = "acac-evaluation/revision5-m9a.1"
 
 
-def main() -> None:
-    results_dir = HERE / "results"
-    results_dir.mkdir(parents=True, exist_ok=True)
+def write(path: Path, data: dict) -> None:
+    path.write_text(json.dumps(data, allow_nan=False, indent=2) + "\n")
 
-    env = write_env_manifest(HERE / "env_manifest.json")
-    seeds = {
-        "bounded_cedar_refinement": "exhaustive_finite_domain (6,144 states + 384 native checks)",
-        "E1_cross_plane_governance_evolution": "deterministic_enumerative (no RNG)",
-        "E2_modality_preservation": "deterministic_enumerative (no RNG)",
-        "E3_aggregate_safety_and_utilization": E3_SEEDS,
-        "E4_typed_reasoning_and_revalidation_ablation": E4_SEEDS,
+
+def validate_results(results: dict) -> dict:
+    r, e1, e2, e3, e4 = (results[key] for key in ("refinement", "e1", "e2", "e3", "e4"))
+    expected = {"formal": 6144, "native": 6144, "e1": 7 * 64,
+                "e2": 72, "e3": 30, "e4": 100}
+    counts1 = {(m["complete_total"], m["partial_total"]) for m in e1["configurations"].values()}
+    counts2 = {(m["complete_total"], m["partial_total"]) for m in e2["configurations"].values()}
+    if counts1 != {(336, 112)} or counts2 != {(60, 12)}:
+        raise ValueError(f"Unexpected per-configuration candidate counts: E1 {counts1}, E2 {counts2}")
+    observed = {"formal": r["domain_size"], "native": r["native_differential_checks"],
+                "e1": sum(next(iter(counts1))), "e2": sum(next(iter(counts2))),
+                "e3": len(e3["workload_manifest"]), "e4": e4["graphs_evaluated"]}
+    if expected != observed:
+        raise ValueError(f"Experiment counts differ: {observed}; expected {expected}")
+    cases = list(r["cases"].values())
+    if (r["native_differential_mismatches"] or
+        sum(case["equivalent_on_bounded_domain"] for case in cases) != 1 or
+        any(case["minimal_counterexample"] and not case["minimal_counterexample"]["native_confirmed"]
+            for case in cases)):
+        raise ValueError("Bounded Cedar refinement or mutation control failed")
+    if [len(x["configurations"]) for x in (e1, e2)] != [5, 4] or len(e4["summary"]) != 5:
+        raise ValueError("Missing comparison configurations")
+    if (e1["drift_clean_status"], e1["drift_after_tamper_status"]) != ("IN_SYNC", "DRIFT"):
+        raise ValueError("E1 actual lifecycle drift check failed")
+
+    for category in ("coordinated_trials", "independent_coordinated_trials", "uncoordinated_trials"):
+        coordinated = category != "uncoordinated_trials"
+        for workload, trial in zip(e3["workload_manifest"], e3[category], strict=True):
+            rounds = workload["rounds"]
+            requests = [r for rd in rounds for r in rd["requests"]]
+            if (trial["trial_id"] != workload["trial_id"] or trial["total_requests"] != len(requests)
+                or trial["requested_units"] != sum(r["quantity"] for r in requests)
+                or [f["operation"] for f in trial["faults"]] != [rd["drop_ack_of"] for rd in rounds if rd["drop_ack_of"]]
+                or [f["operation"] for f in trial["expiry"]] != [rd["expiry_probe"]["id"] for rd in rounds if rd["expiry_probe"]]):
+                raise ValueError(f"Unpaired E3 trial {category} {trial['trial_id']}")
+            if coordinated and (
+                len(trial["observations"]) != 3 * len(rounds)
+                or any(max(s["committed"] + s["reserved"], s["physical"]) > trial["budget"]
+                       for s in trial["observations"])
+                or trial["incorrect_releases"] or trial["duplicate_consumptions"]
+                or any(f["eligible"] != f["injected"] or
+                       (f["injected"] and f.get("reconciliation") not in ("COMMITTED", "RECONCILED"))
+                       for f in trial["faults"])
+            ):
+                raise ValueError(f"E3 safety regression: {category} {trial['trial_id']}")
+    return {"expected": expected, "executed": observed}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, required=True, help="New output directory")
+    parser.add_argument("--implementation-commit", default=PINNED_COMMIT)
+    options = parser.parse_args()
+    local_provenance(options.implementation_commit)
+    dependency_versions()
+    output = options.output.resolve()
+    if output.is_relative_to(HERE):
+        parser.error("Choose an output directory outside eval/ to protect retained evidence")
+    output.mkdir(parents=True)
+    (output / "results").mkdir()
+    manifest = {
+        "protocol": PROTOCOL,
+        "manuscript_revision": "Revision 5 corrected qualification",
+        "specification_version": None,
+        "started_at": datetime.now(UTC).isoformat(),
+        "llm_study": "NOT_EXECUTED",
+        "qualification": "FAILED",
+        "limitations": [
+            "Bounded Cedar fragment and finite workload only",
+            "E3 samples authoritative state; scheduling winners and timing vary",
+            "E4 synthetic assurance labels are not provider attestations",
+            "No external provider lifecycle or live model execution",
+        ],
     }
-    (HERE / "seed_manifest.json").write_text(json.dumps(seeds, indent=2) + "\n")
-    print(f"Pinned KedgeSpec commit: {env['evaluated_commit']} (v{env['evaluated_package_version']})")
+    try:
+        manifest["environment"] = write_env_manifest(output / "env_manifest.json")
+        from llm_study import run as run_study, substitute
+        from process_results import process_all
+        from protected_restart_scenarios import run as protected_restarts
+        from run_e1_evolution import run_e1
+        from run_e2_modality import run_e2
+        from run_e3_aggregate import SEEDS as e3_seeds, run_e3
+        from run_e4_reasoning import SEEDS as e4_seeds, run_e4
+        from verify_cedar_refinement import run_refinement_verification
 
-    # 1. Bounded Cedar refinement verifier
-    ref = run_refinement_verification()
-    print(f"Bounded Cedar refinement finished ({ref['domain_size']} states, {ref['native_differential_checks']} native checks).")
-
-    # 2. Revision 4 conformance suite
-    suite = unittest.defaultTestLoader.discover(str(HERE), pattern="test_conformance.py")
-    runner = unittest.TextTestRunner(verbosity=1)
-    test_res = runner.run(suite)
-    if not test_res.wasSuccessful():
-        sys.exit(1)
-
-    # 3. Controlled experiments E1-E4
-    e1 = run_e1()
-    (results_dir / "e1_raw.json").write_text(json.dumps(e1, indent=2) + "\n")
-    print("E1 finished.")
-
-    e2 = run_e2()
-    (results_dir / "e2_raw.json").write_text(json.dumps(e2, indent=2) + "\n")
-    print("E2 finished.")
-
-    e3 = run_e3()
-    (results_dir / "e3_raw.json").write_text(json.dumps(e3, indent=2) + "\n")
-    print("E3 finished.")
-
-    e4 = run_e4()
-    (results_dir / "e4_raw.json").write_text(json.dumps(e4, indent=2) + "\n")
-    print("E4 finished.")
-
-    summary = process_all()
-    print("Processed summary and generated LaTeX tables -> eval/generated/eval_tables.tex")
-    print(json.dumps(summary, indent=2))
+        suite = unittest.defaultTestLoader.discover(str(HERE), pattern="test_*.py")
+        checks = unittest.TextTestRunner(verbosity=1).run(suite)
+        manifest["tests"] = {"executed": checks.testsRun, "failures": len(checks.failures),
+                             "errors": len(checks.errors), "skipped": len(checks.skipped)}
+        if not checks.wasSuccessful() or checks.skipped:
+            raise RuntimeError("Research conformance suite failed or skipped cases")
+        manifest["seeds"] = {"E3": e3_seeds, "E4": e4_seeds}
+        results = {}
+        for name, run in (("refinement", run_refinement_verification), ("e1", run_e1),
+                          ("e2", run_e2), ("e3", run_e3), ("e4", run_e4)):
+            results[name] = run()
+            write(output / "results" / f"{name}_raw.json", results[name])
+            print(f"{name} complete", flush=True)
+        write(output / "results" / "protected_restart_raw.json", protected_restarts())
+        study = run_study(substitute, "deterministic-substitute", 202, {}, live=False)
+        if len(study["trials"]) != 24 or study["study_status"] != "NOT_EXECUTED":
+            raise ValueError("LLM harness did not exercise every matched fixture")
+        write(output / "results" / "llm_harness_validation.json", study)
+        workload_file = output / "e3_workload.json"
+        write(workload_file, results["e3"]["workload_manifest"])
+        manifest["scenario_manifest_sha256"] = sha256(workload_file)
+        manifest["scenario_counts"] = validate_results(results)
+        verify_snapshot()
+        process_all(output)
+        manifest["qualification"] = "PASSED_BOUNDED_RESEARCH"
+    except Exception as exc:
+        manifest["failure"] = str(exc)
+        raise
+    finally:
+        manifest["files_sha256"] = {
+            str(p.relative_to(output)): sha256(p)
+            for p in sorted(output.rglob("*")) if p.is_file()
+        }
+        write(output / "manifest.json", manifest)
+    print(f"Manifest written to {output / 'manifest.json'}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

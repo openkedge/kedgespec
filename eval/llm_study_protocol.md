@@ -23,3 +23,13 @@ To evaluate whether structured cross-plane normative feedback improves legitimat
 ### Metrics & Governance Constraints
 - **Measured outcomes:** Authorized task completion rate, inadmissible proposal count, repeated refusal count, successful replanning rate, unnecessary escalation rate, evidence-query count, token consumption, and end-to-end latency across pinned model versions and repeated seeded trials.
 - **Provenance constraint:** Retain exact prompts, structured tool inputs/outputs, scoring rubrics, and raw JSON logs; never claim access to or verification of private model chain-of-thought.
+
+## Adapter and deterministic validation
+
+```sh
+python eval/llm_study.py --output build/llm-harness.json
+```
+
+The deterministic substitute validates all 24 matched cases. Its run status remains `NOT_EXECUTED`. The runner's current scenarios use a synthetic gateway and are suitable for protocol integration checks. A study making claims about real KedgeSpec provider behavior needs a provider-backed adapter and preregistered scoring before collection.
+
+A decision adapter accepts a JSON POST with the exact model identity, inference configuration, requested seed, scenario context, and allowed decision kinds. It returns one JSON object with `kind`, optional `action`, and optional aggregate `tokens`. The runner records these observable fields plus the gateway result. It does not request reasoning text. Use `--endpoint http://127.0.0.1:PORT/decide --model ID` for a local adapter. An external HTTPS endpoint requires `--authorize-external`. Pass the name of an environment variable with `--token-env` when the authorized adapter requires authentication. The adapter controls model invocation and records whether the declared seed is honored.

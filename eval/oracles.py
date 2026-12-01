@@ -1,12 +1,26 @@
-"""Independent pure-Python ground-truth oracles for ACaC Revision 4.
+"""Independent pure-Python ground-truth oracles for ACaC Revision 5.
 
 These oracles implement the formal semantics of Agent Controls as Code directly
 from the mathematical definitions in the manuscript, completely independently of
 KedgeSpec's codebase so the implementation is never graded against itself.
+
+Revision 5 updates:
+  - Separates static normative coverage analysis (`check_static_coverage`) from
+    runtime witness admission (`validate_runtime_witnesses`).
+  - Implements Theorem 6's last-successful-validation suffix induction semantics,
+    explicit C2 local clause soundness verification, continuous-invariant vs.
+    boundary-predicate distinction, and atomic single-use evidence fencing.
+  - Separates obligation fulfillment assessment from evidence-delivery assessment
+    and implements 5-category trace compliance (clock ticks never establish
+    underlying fulfillment nonfulfillment without authoritative observation or
+    a qualified completeness assumption).
+  - Embeds full 8-field reservation binding and receipt quantity correspondence
+    directly in reservation transition guards.
 """
 
 from __future__ import annotations
 
+import threading
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -127,7 +141,7 @@ def oracle_admissible(
 
 
 # ---------------------------------------------------------------------------
-# E2: Independent SCC-Condensation Preference Choice Oracle (Rev 4 Section 8)
+# E2: Independent SCC-Condensation Preference Choice Oracle
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -142,6 +156,7 @@ class PreferenceGraphResult:
 
 
 def tarjan_scc(nodes: list[str], adj: dict[str, set[str]]) -> list[list[str]]:
+    """O(|V| + |E|) Tarjan SCC decomposition of a constructed preference graph."""
     index_counter = [0]
     stack: list[str] = []
     on_stack: set[str] = set()
@@ -223,11 +238,8 @@ def oracle_preference_choice(
     facts: dict[str, Any],
     tenets: list[OracleTenet],
 ) -> PreferenceGraphResult:
-    """Compute strict directed preference graph and union of source SCCs.
-
-    Crucially, unknown higher-or-equal-precedence opposing tenet applicability
-    suppresses emission of a strict domination edge and records the pair in
-    unknown_pairs (unknown applicability never silently becomes certainty).
+    """Compute strict directed preference graph (O(|D|^2 |T|) pair evaluation)
+    and condense via Tarjan SCC (O(|D| + |E|)).
     """
     adm = sorted(admissible_names)
     definite_votes: dict[tuple[str, str], list[int]] = defaultdict(list)
@@ -270,9 +282,7 @@ def oracle_preference_choice(
             max_u_ab = max(u_ab) if u_ab else None
             max_u_ba = max(u_ba) if u_ba else None
 
-            # Can a -> b be strictly established?
             if max_ab is not None and (max_ba is None or max_ab > max_ba):
-                # Must not be blocked/tied by an opposing uncertain vote of >= precedence
                 if max_u_ba is not None and max_u_ba >= max_ab:
                     unknown_pairs.append((a_name, b_name))
                 else:
@@ -283,7 +293,6 @@ def oracle_preference_choice(
                 else:
                     edges.append((b_name, a_name))
             elif max_ab is not None and max_ba is not None and max_ab == max_ba:
-                # Could a strictly higher uncertain vote resolve the tie?
                 higher_u = any(
                     u is not None and u > max_ab for u in (max_u_ab, max_u_ba)
                 )
@@ -292,7 +301,6 @@ def oracle_preference_choice(
                 else:
                     conflicts.append((a_name, b_name))
             else:
-                # No definite votes in either direction
                 if max_u_ab is not None or max_u_ba is not None:
                     unknown_pairs.append((a_name, b_name))
 
@@ -300,7 +308,7 @@ def oracle_preference_choice(
 
 
 # ---------------------------------------------------------------------------
-# Coverage Witness & Rely-Guarantee Preservation Checker (Rev 4 Sections 3-6)
+# Revision 5 Section 4.1: Static Normative Coverage Procedure
 # ---------------------------------------------------------------------------
 
 VALID_PRESERVATION_CLASSES = {
@@ -313,10 +321,223 @@ VALID_PRESERVATION_CLASSES = {
     "atomic_target_predicate",
 }
 
+VALID_PREDICATE_KINDS = {
+    "boundary_predicate",
+    "continuous_invariant",
+    "transition_constraint",
+    "post_state_invariant",
+    "temporal_obligation",
+}
+
+
+@dataclass(frozen=True)
+class StaticClauseSpec:
+    clause_id: str
+    rule_id: str
+    semantic_fragment: str
+    required_assurance_profile: str
+    predicate_kind: str = "boundary_predicate"
+    state_dependencies: tuple[str, ...] = ()
+    allowed_preservation_classes: tuple[str, ...] = ()
+    required_boundary: str = "commit_boundary"
+    requires_coordination: bool = False
+    requires_evidence_mechanism: bool = False
+    requires_immediate_revocation: bool = False
+
+
+@dataclass(frozen=True)
+class ProviderCapabilityContract:
+    provider_id: str
+    provider_version: str
+    supported_fragments: frozenset[str]
+    qualification_status: str  # "QUALIFIED", "SELF_DECLARED_ONLY", "UNQUALIFIED", "UNKNOWN"
+    qualified_profiles: frozenset[str]
+    supported_preservation_classes: frozenset[str]
+    supported_boundaries: frozenset[str]
+    supported_predicate_kinds: frozenset[str] = frozenset(VALID_PREDICATE_KINDS)
+    trust_assumptions: frozenset[str] = frozenset()
+    incompatible_assumptions: frozenset[str] = frozenset()
+    has_coordination: bool = False
+    has_evidence_verification: bool = False
+
+
+@dataclass(frozen=True)
+class StaticCoverageResult:
+    """5-outcome static normative coverage analysis result (Rev 5 Sec. 4.1)."""
+    outcome: str  # COMPATIBLE_AND_QUALIFIED | STATICALLY_COMPATIBLE_UNQUALIFIED | UNSUPPORTED | INCOMPATIBLE | UNRESOLVED
+    clause_assignments: dict[str, str]
+    clause_outcomes: dict[str, str]
+    reasons: tuple[str, ...]
+
+
+def check_static_coverage(
+    clauses: list[StaticClauseSpec],
+    providers: list[ProviderCapabilityContract],
+) -> StaticCoverageResult:
+    """Compile-time static coverage check: CheckStaticCoverage(N, C).
+
+    Distinct from runtime witness validation. A provider's self-declared feature
+    list is insufficient to return COMPATIBLE_AND_QUALIFIED.
+    """
+    if not clauses:
+        return StaticCoverageResult(
+            outcome="COMPATIBLE_AND_QUALIFIED",
+            clause_assignments={},
+            clause_outcomes={},
+            reasons=(),
+        )
+
+    clause_assignments: dict[str, str] = {}
+    clause_outcomes: dict[str, str] = {}
+    reasons: list[str] = []
+    selected_providers: list[ProviderCapabilityContract] = []
+
+    for cl in clauses:
+        if cl.predicate_kind not in VALID_PREDICATE_KINDS:
+            clause_outcomes[cl.clause_id] = "UNRESOLVED"
+            reasons.append(f"UNKNOWN_PREDICATE_KIND:{cl.clause_id}")
+            continue
+        if not cl.allowed_preservation_classes:
+            clause_outcomes[cl.clause_id] = "UNRESOLVED"
+            reasons.append(f"UNSPECIFIED_PRESERVATION_CLASS:{cl.clause_id}")
+            continue
+
+        # Filter providers that support the fragment, boundary, predicate kind, and mechanisms
+        frag_matches = [p for p in providers if cl.semantic_fragment in p.supported_fragments]
+        if not frag_matches:
+            clause_outcomes[cl.clause_id] = "UNSUPPORTED"
+            reasons.append(f"NO_PROVIDER_FOR_FRAGMENT:{cl.clause_id}:{cl.semantic_fragment}")
+            continue
+
+        best_qualified: ProviderCapabilityContract | None = None
+        best_unqualified: ProviderCapabilityContract | None = None
+        best_unresolved: ProviderCapabilityContract | None = None
+        incompat_reasons: list[str] = []
+
+        for p in frag_matches:
+            if cl.predicate_kind not in p.supported_predicate_kinds:
+                incompat_reasons.append(f"PREDICATE_KIND_UNSUPPORTED:{cl.clause_id}:{p.provider_id}")
+                continue
+            if cl.required_boundary not in p.supported_boundaries:
+                incompat_reasons.append(f"BOUNDARY_UNSUPPORTED:{cl.clause_id}:{p.provider_id}")
+                continue
+            if cl.requires_coordination and not p.has_coordination:
+                incompat_reasons.append(f"COORDINATION_MISSING:{cl.clause_id}:{p.provider_id}")
+                continue
+            if cl.requires_evidence_mechanism and not p.has_evidence_verification:
+                incompat_reasons.append(f"EVIDENCE_MECH_MISSING:{cl.clause_id}:{p.provider_id}")
+                continue
+
+            # Compatible preservation class check against clause dependencies
+            compatible_pcs: list[str] = []
+            for pc in cl.allowed_preservation_classes:
+                if pc not in p.supported_preservation_classes:
+                    continue
+                if pc == "immutable_operation_binding" and cl.state_dependencies:
+                    incompat_reasons.append(f"IMMUTABLE_PC_WITH_MUTABLE_DEPS:{cl.clause_id}")
+                    continue
+                if pc == "non_revocable_lease" and cl.requires_immediate_revocation:
+                    incompat_reasons.append(f"LEASE_INCOMPATIBLE_WITH_IMMEDIATE_REVOCATION:{cl.clause_id}")
+                    continue
+                if cl.predicate_kind == "continuous_invariant" and pc == "admission_time_revalidation":
+                    incompat_reasons.append(f"CONTINUOUS_INVARIANT_NEEDS_CONTINUOUS_GUARD:{cl.clause_id}")
+                    continue
+                compatible_pcs.append(pc)
+
+            if not compatible_pcs:
+                incompat_reasons.append(f"NO_COMPATIBLE_PRESERVATION_CLASS:{cl.clause_id}:{p.provider_id}")
+                continue
+
+            # Local soundness qualification evidence check
+            if p.qualification_status == "QUALIFIED" and cl.required_assurance_profile in p.qualified_profiles:
+                best_qualified = p
+                break
+            elif p.qualification_status == "UNKNOWN":
+                best_unresolved = p
+            else:
+                best_unqualified = p
+
+        if best_qualified is not None:
+            clause_assignments[cl.clause_id] = best_qualified.provider_id
+            clause_outcomes[cl.clause_id] = "COMPATIBLE_AND_QUALIFIED"
+            selected_providers.append(best_qualified)
+        elif best_unqualified is not None:
+            clause_assignments[cl.clause_id] = best_unqualified.provider_id
+            clause_outcomes[cl.clause_id] = "STATICALLY_COMPATIBLE_UNQUALIFIED"
+            selected_providers.append(best_unqualified)
+            reasons.append(f"UNQUALIFIED_OR_SELF_DECLARED_ONLY:{cl.clause_id}:{best_unqualified.provider_id}")
+        elif best_unresolved is not None:
+            clause_outcomes[cl.clause_id] = "UNRESOLVED"
+            reasons.append(f"QUALIFICATION_UNRESOLVED:{cl.clause_id}:{best_unresolved.provider_id}")
+        else:
+            clause_outcomes[cl.clause_id] = "INCOMPATIBLE"
+            reasons.extend(incompat_reasons or [f"INCOMPATIBLE_PROVIDER:{cl.clause_id}"])
+
+    # Cross-provider trust assumption mutual compatibility check (Criterion 6)
+    all_assumptions: set[str] = set()
+    for p in selected_providers:
+        all_assumptions.update(p.trust_assumptions)
+    for p in selected_providers:
+        conflicts = all_assumptions.intersection(p.incompatible_assumptions)
+        if conflicts:
+            for c in sorted(conflicts):
+                reasons.append(f"MUTUALLY_INCOMPATIBLE_ASSUMPTIONS:{p.provider_id}:{c}")
+
+    # Aggregate overall outcome with strict precedence
+    if any(r.startswith("MUTUALLY_INCOMPATIBLE_ASSUMPTIONS:") for r in reasons):
+        overall = "INCOMPATIBLE"
+    elif any(v == "UNSUPPORTED" for v in clause_outcomes.values()):
+        overall = "UNSUPPORTED"
+    elif any(v == "INCOMPATIBLE" for v in clause_outcomes.values()):
+        overall = "INCOMPATIBLE"
+    elif any(v == "UNRESOLVED" for v in clause_outcomes.values()):
+        overall = "UNRESOLVED"
+    elif any(v == "STATICALLY_COMPATIBLE_UNQUALIFIED" for v in clause_outcomes.values()):
+        overall = "STATICALLY_COMPATIBLE_UNQUALIFIED"
+    else:
+        overall = "COMPATIBLE_AND_QUALIFIED"
+
+    return StaticCoverageResult(
+        outcome=overall,
+        clause_assignments=clause_assignments,
+        clause_outcomes=clause_outcomes,
+        reasons=tuple(sorted(set(reasons))),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Revision 5 Sections 3 & 4.2-4.4: Runtime Witness Validation (Theorem 6)
+# ---------------------------------------------------------------------------
+
+class SingleUseEvidenceStore:
+    """Thread-safe atomic single-use evidence fence (Rev 5 Sec. 4.3).
+
+    Checking whether single-use evidence is currently unconsumed is insufficient
+    under concurrency; evidence must be atomically reserved/consumed for exactly
+    one logical operation within the protected consistency boundary.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._consumed_by: dict[str, str] = {}  # evidence_id -> op_id
+
+    def atomic_consume(self, evidence_id: str, op_id: str) -> bool:
+        """Atomically consume evidence_id for op_id; returns False if already claimed."""
+        with self._lock:
+            existing = self._consumed_by.get(evidence_id)
+            if existing is not None:
+                return False
+            self._consumed_by[evidence_id] = op_id
+            return True
+
+    def consumed_by(self, evidence_id: str) -> str | None:
+        with self._lock:
+            return self._consumed_by.get(evidence_id)
+
 
 @dataclass(frozen=True)
 class CoverageWitness:
-    """14-field operational coverage witness (Rev 4 Section 5)."""
+    """14-field operational coverage witness with Theorem 6 suffix-validation fields."""
     clause_id: str
     rule_id: str
     mandatory_semantic_id: str
@@ -335,44 +556,76 @@ class CoverageWitness:
     preservation_class: str
     consistency_boundary: str
     t_eval: datetime
+    # C2 local clause soundness & integrity fields (Rev 5 Sec. 4.2)
+    authenticated_favorable_verdict: bool = True
+    evidence_integrity_verified: bool = True
+    delegated_authority_id: str = "M1"
+    # Temporal / preservation fields
     t_valid_until: datetime | None = None
     clock_skew_bound_sec: float = 0.0
     requires_immediate_revocation: bool = False
     is_historical_only: bool = False
     target_requires_current_validity: bool = True
     state_dependencies: tuple[str, ...] = ()
+    # Theorem 6 suffix-induction & revalidation fields (Rev 5 Sec. 3.1-3.5)
+    predicate_kind: str = "boundary_predicate"  # or "continuous_invariant"
+    last_valid_index: int = 0
+    commit_index: int = 1
+    temporarily_false_before_last_valid: bool = False
+    invalidated_after_last_valid: bool = False
+    revalidation_state: str = "NOT_NEEDED"  # NOT_NEEDED | SUCCEEDED | REQUESTED_INCOMPLETE | FAILED
     revalidated_at_commit: bool = False
     fenced_epoch_at_commit: int | None = None
     active_reservation_bound_op_id: str | None = None
     target_version_checked_atomically: bool = False
+    # Single-use vs reusable authority distinction (Rev 5 Sec. 4.3)
+    evidence_reusability: str = "REUSABLE"  # "REUSABLE" or "SINGLE_USE"
+    single_use_protected_fencing: bool = True
 
 
 @dataclass(frozen=True)
-class CompatibilityCheckResult:
-    compatible: bool
+class RuntimeWitnessValidationResult:
+    admitted: bool
     reasons: tuple[str, ...]
+    consumed_single_use_evidence: tuple[str, ...] = ()
 
 
-def check_coverage_compatibility(
+def validate_runtime_witnesses(
     required_clauses: list[str],
     witnesses: list[CoverageWitness],
     *,
     commit_op_id: str,
+    commit_action_descriptor_id: str = "act-restart",
     commit_content_digest: str,
+    commit_principal: str = "sre-agent",
     commit_resource_id: str,
     commit_resource_incarnation: str,
     commit_mandatory_semantic_id: str,
     commit_authority_epoch: int,
     commit_boundary: str,
     t_eff: datetime,
+    qualified_providers: dict[tuple[str, str], frozenset[str]] | None = None,
+    trusted_issuers: frozenset[str] | None = None,
     revoked_epochs: set[int] | None = None,
+    single_use_store: SingleUseEvidenceStore | None = None,
     used_single_use_evidence: set[str] | None = None,
-) -> CompatibilityCheckResult:
-    """Verify operational preservation-contract compatibility (Rev 4 Theorem 6)."""
+) -> RuntimeWitnessValidationResult:
+    """ValidateRuntimeWitnesses(operation, witnesses, commit_context) (Rev 5 Sec. 4.2).
+
+    Verifies C1 binding alignment, C2 local clause soundness (qualified provider +
+    authenticated favorable verdict), C3 suffix preservation from last successful
+    authoritative validation index l_k through commitment boundary n, atomic
+    single-use evidence consumption, and C4 joint consistency-boundary compatibility.
+
+    Note (Rev 5 Sec. 4.4): Runtime witness validation establishes commitment-boundary
+    admission only; post-state invariant preservation additionally requires the
+    effect transition itself to satisfy its qualified transition contract.
+    """
     revoked = revoked_epochs or set()
     used_ev = used_single_use_evidence or set()
     reasons: list[str] = []
     by_clause = {w.clause_id: w for w in witnesses}
+    single_use_to_consume: list[CoverageWitness] = []
 
     for cid in required_clauses:
         if cid not in by_clause:
@@ -380,26 +633,70 @@ def check_coverage_compatibility(
             continue
         w = by_clause[cid]
 
-        # C1: Operation, resource, and unique-attempt binding alignment
+        # C1: Exact governed-operation, action, principal, resource, and composite semantic binding
+        if w.action_descriptor_id != commit_action_descriptor_id:
+            reasons.append(f"ACTION_DESCRIPTOR_MISMATCH:{cid}")
         if w.operation_content_digest != commit_content_digest:
             reasons.append(f"CONTENT_DIGEST_MISMATCH:{cid}")
         if w.unique_operation_id != commit_op_id:
             reasons.append(f"UNIQUE_OP_ID_MISMATCH:{cid}")
+        if w.principal != commit_principal:
+            reasons.append(f"PRINCIPAL_MISMATCH:{cid}")
         if w.resource_id != commit_resource_id or w.resource_incarnation != commit_resource_incarnation:
             reasons.append(f"RESOURCE_BINDING_MISMATCH:{cid}")
-        if w.evidence_id in used_ev:
-            reasons.append(f"SINGLE_USE_WITNESS_REUSED:{cid}")
-
-        # Mandatory governance semantic compatibility (tenet-only source revision edits allowed)
         if w.mandatory_semantic_id != commit_mandatory_semantic_id:
             reasons.append(f"MANDATORY_SEMANTIC_MISMATCH:{cid}")
 
-        # C3: Operational preservation class proof obligations
+        # C2: Local clause soundness via qualified provider contract + authenticated favorable evaluation
+        if not w.evidence_integrity_verified:
+            reasons.append(f"EVIDENCE_INTEGRITY_FAILED:{cid}")
+        if trusted_issuers is not None and w.trusted_issuer not in trusted_issuers:
+            reasons.append(f"UNTRUSTED_ISSUER:{cid}")
+        if qualified_providers is not None:
+            prov_clauses = qualified_providers.get((w.provider_id, w.provider_version))
+            if prov_clauses is None or (cid not in prov_clauses and "*" not in prov_clauses):
+                reasons.append(f"UNQUALIFIED_PROVIDER_LOCAL_SOUNDNESS:{cid}")
+        if not w.authenticated_favorable_verdict:
+            reasons.append(f"UNFAVORABLE_OR_UNAUTHENTICATED_EVALUATION:{cid}")
+
+        # Single-use evidence pre-check (actual atomic consume occurs only after all checks pass)
+        if w.evidence_reusability == "SINGLE_USE":
+            if not w.single_use_protected_fencing:
+                reasons.append(f"SINGLE_USE_EVIDENCE_UNFENCED:{cid}")
+            if w.evidence_id in used_ev:
+                reasons.append(f"SINGLE_USE_WITNESS_REUSED:{cid}")
+            if single_use_store is not None and single_use_store.consumed_by(w.evidence_id) is not None:
+                reasons.append(f"SINGLE_USE_EVIDENCE_ALREADY_CONSUMED:{cid}")
+            single_use_to_consume.append(w)
+        elif w.evidence_id in used_ev:
+            reasons.append(f"SINGLE_USE_WITNESS_REUSED:{cid}")
+
+        # Theorem 6 suffix-induction & revalidation checks (Rev 5 Sec. 3.1-3.3)
+        if w.last_valid_index > w.commit_index:
+            reasons.append(f"INVALID_VALIDATION_INDEX:{cid}")
+        if w.t_eval > t_eff:
+            reasons.append(f"FUTURE_WITNESS_EVAL:{cid}")
+
+        # Continuous safety invariants cannot tolerate temporary violation even if valid at commit
+        if w.predicate_kind == "continuous_invariant" and w.temporarily_false_before_last_valid:
+            reasons.append(f"CONTINUOUS_INVARIANT_TEMPORARILY_VIOLATED:{cid}")
+
+        # Revalidation must succeed (requested/incomplete or failed never suffices)
+        if w.revalidation_state == "REQUESTED_INCOMPLETE":
+            reasons.append(f"REVALIDATION_INCOMPLETE:{cid}")
+        elif w.revalidation_state == "FAILED":
+            reasons.append(f"REVALIDATION_FAILED:{cid}")
+        elif w.temporarily_false_before_last_valid and w.revalidation_state != "SUCCEEDED":
+            reasons.append(f"REESTABLISHMENT_REQUIRES_SUCCESSFUL_REVALIDATION:{cid}")
+
+        # Suffix preservation: no invalidating transition on [l_k, n]
+        if w.invalidated_after_last_valid:
+            reasons.append(f"INVALIDATED_AFTER_LAST_SUCCESSFUL_VALIDATION:{cid}")
+
+        # C3: Operational preservation-class proof obligations
         if w.preservation_class not in VALID_PRESERVATION_CLASSES:
             reasons.append(f"UNKNOWN_PRESERVATION_CLASS:{cid}")
             continue
-        if w.t_eval > t_eff:
-            reasons.append(f"FUTURE_WITNESS_EVAL:{cid}")
 
         pc = w.preservation_class
         if pc == "immutable_operation_binding":
@@ -428,7 +725,7 @@ def check_coverage_compatibility(
             if w.consistency_boundary != commit_boundary:
                 reasons.append(f"INCOMPATIBLE_RESERVATION_BOUNDARY:{cid}")
         elif pc == "admission_time_revalidation":
-            if not w.revalidated_at_commit:
+            if not w.revalidated_at_commit or w.revalidation_state in ("REQUESTED_INCOMPLETE", "FAILED"):
                 reasons.append(f"NOT_REVALIDATED_AT_ADMISSION:{cid}")
             if w.consistency_boundary != commit_boundary:
                 reasons.append(f"REVALIDATION_OUTSIDE_COMMIT_BOUNDARY:{cid}")
@@ -438,21 +735,44 @@ def check_coverage_compatibility(
             if w.consistency_boundary != commit_boundary:
                 reasons.append(f"TARGET_CHECK_OUTSIDE_COMMIT_BOUNDARY:{cid}")
 
-        # C4: Joint consistency boundary alignment for stateful clauses
+        # C4: Joint consistency boundary compatibility for all stateful clauses
         if pc not in ("immutable_operation_binding", "monotonic_historical_evidence"):
             if w.consistency_boundary != commit_boundary:
                 if f"INCOMPATIBLE_CONSISTENCY_BOUNDARY:{cid}" not in reasons:
                     reasons.append(f"INCOMPATIBLE_CONSISTENCY_BOUNDARY:{cid}")
 
-    return CompatibilityCheckResult(compatible=(len(reasons) == 0), reasons=tuple(sorted(set(reasons))))
+    if reasons:
+        return RuntimeWitnessValidationResult(admitted=False, reasons=tuple(sorted(set(reasons))))
+
+    # Atomic single-use evidence consumption within the protected boundary (Sec. 4.3)
+    consumed: list[str] = []
+    if single_use_store is not None and single_use_to_consume:
+        for w in single_use_to_consume:
+            if not single_use_store.atomic_consume(w.evidence_id, commit_op_id):
+                reasons.append(f"SINGLE_USE_EVIDENCE_RACE_LOST:{w.clause_id}")
+            else:
+                consumed.append(w.evidence_id)
+        if reasons:
+            return RuntimeWitnessValidationResult(
+                admitted=False,
+                reasons=tuple(sorted(set(reasons))),
+                consumed_single_use_evidence=tuple(consumed),
+            )
+
+    return RuntimeWitnessValidationResult(
+        admitted=True,
+        reasons=(),
+        consumed_single_use_evidence=tuple(consumed),
+    )
 
 
 # ---------------------------------------------------------------------------
-# Repaired Obligation Timing Automaton (Rev 4 Section 9)
+# Revision 5 Section 5: Separated Fulfillment & Evidence-Delivery Obligation Model
 # ---------------------------------------------------------------------------
 
 @dataclass
 class DutyRecord:
+    """Obligation duty separating fulfillment assessment from evidence-delivery assessment."""
     duty_id: str
     trigger_effect_id: str
     rule_id: str
@@ -460,26 +780,48 @@ class DutyRecord:
     required_outcome: str
     t_commit: datetime
     t_deadline: datetime
-    state: str = "PENDING"
+    # Optional explicit evidence-delivery requirement (independent of fulfillment deadline)
+    evidence_delivery_deadline: datetime | None = None
+    # Qualified completeness assumption: only when True may absence of evidence past
+    # delivery deadline establish confirmed nonfulfillment
+    completeness_assumption_qualified: bool = False
+    # Independent Assessment 1: Fulfillment assessment
+    # UNKNOWN | TIMELY_FULFILLED | LATE_FULFILLED | CONFIRMED_NONFULFILLMENT
+    fulfillment_status: str = "UNKNOWN"
+    # Independent Assessment 2: Evidence-delivery assessment
+    # AWAITING_EVIDENCE | DELIVERED_ON_TIME | DELIVERED_LATE | DELIVERY_VIOLATED
+    evidence_delivery_status: str = "AWAITING_EVIDENCE"
+    # Operational lifecycle state
+    # PENDING | OVERDUE_UNVERIFIED | CLOSED_FULFILLED | CLOSED_NONFULFILLMENT | DISCHARGED | SUPERSEDED
+    operational_status: str = "PENDING"
     overdue_alert_recorded: bool = False
-    historical_violation_confirmed: bool = False
+    historical_fulfillment_violation: bool = False
+    historical_delivery_violation: bool = False
     fulfillment_t_occ: datetime | None = None
+    fulfillment_t_issue: datetime | None = None
     fulfillment_t_ingest: datetime | None = None
     evidence_id: str | None = None
     assessment_log: list[str] = field(default_factory=list)
 
 
 class ObligationTracker:
-    """7-state, 6-timestamp obligation automaton (Rev 4 Section 9).
+    """Revision 5 event-driven obligation automaton separating fulfillment from
+    evidence delivery and implementing 5-category trace compliance.
 
-    States: PENDING, OVERDUE_UNVERIFIED, TIMELY_FULFILLED, LATE_FULFILLED,
-            CONFIRMED_VIOLATION, DISCHARGED, SUPERSEDED.
-    Default deadline convention: trusted occurrence time t_occ <= t_deadline.
+    Key semantic invariants (Rev 5 Sec. 5):
+      - A clock tick alone NEVER establishes CONFIRMED_NONFULFILLMENT of the
+        underlying fulfillment duty unless a qualified completeness assumption
+        explicitly makes missing evidence conclusive.
+      - An explicitly declared evidence-delivery deadline may independently
+        become DELIVERY_VIOLATED without falsely declaring fulfillment failed.
+      - Late-arriving evidence proving t_occ <= t_deadline corrects fulfillment
+        assessment to TIMELY_FULFILLED while preserving historical overdue alerts.
+      - Late actual fulfillment (t_occ > t_deadline) or authorized discharge
+        NEVER retroactively erases an established historical violation.
     """
 
-    def __init__(self, evidence_delivery_grace_sec: int = 300) -> None:
+    def __init__(self) -> None:
         self.duties: dict[tuple[str, str], DutyRecord] = {}
-        self.grace = timedelta(seconds=evidence_delivery_grace_sec)
 
     def effect_committed(
         self,
@@ -491,12 +833,18 @@ class ObligationTracker:
         t_commit: datetime,
         deadline_sec: int,
         t_assess: datetime,
+        evidence_delivery_deadline_sec: int | None = None,
+        completeness_assumption_qualified: bool = False,
     ) -> DutyRecord:
         key = (trigger_effect_id, rule_id)
         if key in self.duties:
-            # Exactly-once logical duty creation on duplicate commit receipts
             return self.duties[key]
         t_deadline = t_commit + timedelta(seconds=deadline_sec)
+        t_deliv = (
+            t_commit + timedelta(seconds=evidence_delivery_deadline_sec)
+            if evidence_delivery_deadline_sec is not None
+            else None
+        )
         rec = DutyRecord(
             duty_id=f"{trigger_effect_id}:{rule_id}",
             trigger_effect_id=trigger_effect_id,
@@ -505,29 +853,66 @@ class ObligationTracker:
             required_outcome=required_outcome,
             t_commit=t_commit,
             t_deadline=t_deadline,
+            evidence_delivery_deadline=t_deliv,
+            completeness_assumption_qualified=completeness_assumption_qualified,
         )
         rec.assessment_log.append(f"CREATED@{t_assess.isoformat()}")
         self.duties[key] = rec
-        # Delayed commitment reconciliation may already be past deadline
-        if t_assess > t_deadline:
+        if t_assess > t_deadline or (t_deliv is not None and t_assess > t_deliv):
             self.clock_tick(t_assess)
         return rec
 
     def clock_tick(self, t_assess: datetime) -> None:
+        """Advance assessment time. Clock alone yields OVERDUE_UNVERIFIED, never
+        CONFIRMED_NONFULFILLMENT unless completeness_assumption_qualified is True.
+        """
         for rec in self.duties.values():
-            if rec.state == "PENDING" and t_assess > rec.t_deadline:
-                rec.overdue_alert_recorded = True
-                if t_assess > rec.t_deadline + self.grace:
-                    rec.state = "CONFIRMED_VIOLATION"
-                    rec.historical_violation_confirmed = True
-                    rec.assessment_log.append(f"CONFIRMED_VIOLATION@{t_assess.isoformat()}")
-                else:
-                    rec.state = "OVERDUE_UNVERIFIED"
+            if rec.operational_status in ("DISCHARGED", "SUPERSEDED", "CLOSED_FULFILLED", "CLOSED_NONFULFILLMENT"):
+                continue
+
+            if rec.fulfillment_status == "UNKNOWN" and t_assess > rec.t_deadline:
+                if not rec.overdue_alert_recorded:
+                    rec.overdue_alert_recorded = True
+                    rec.assessment_log.append(f"OVERDUE_ALERT@{t_assess.isoformat()}")
+                if rec.operational_status == "PENDING":
+                    rec.operational_status = "OVERDUE_UNVERIFIED"
                     rec.assessment_log.append(f"OVERDUE_UNVERIFIED@{t_assess.isoformat()}")
-            elif rec.state == "OVERDUE_UNVERIFIED" and t_assess > rec.t_deadline + self.grace:
-                rec.state = "CONFIRMED_VIOLATION"
-                rec.historical_violation_confirmed = True
-                rec.assessment_log.append(f"CONFIRMED_VIOLATION@{t_assess.isoformat()}")
+
+            if (
+                rec.evidence_delivery_deadline is not None
+                and rec.evidence_delivery_status == "AWAITING_EVIDENCE"
+                and t_assess > rec.evidence_delivery_deadline
+            ):
+                rec.evidence_delivery_status = "DELIVERY_VIOLATED"
+                rec.historical_delivery_violation = True
+                rec.assessment_log.append(f"EVIDENCE_DELIVERY_VIOLATED@{t_assess.isoformat()}")
+                # Only if a qualified completeness assumption makes missing evidence conclusive:
+                if rec.completeness_assumption_qualified and rec.fulfillment_status == "UNKNOWN":
+                    rec.fulfillment_status = "CONFIRMED_NONFULFILLMENT"
+                    rec.historical_fulfillment_violation = True
+                    rec.operational_status = "CLOSED_NONFULFILLMENT"
+                    rec.assessment_log.append(f"CONFIRMED_NONFULFILLMENT_BY_COMPLETENESS@{t_assess.isoformat()}")
+
+    def authoritative_nonfulfillment_observed(
+        self,
+        *,
+        trigger_effect_id: str,
+        rule_id: str,
+        evidence_id: str,
+        t_assess: datetime,
+    ) -> tuple[bool, str]:
+        """Authoritative observation establishes underlying nonfulfillment."""
+        rec = self.duties.get((trigger_effect_id, rule_id))
+        if rec is None:
+            return False, "UNKNOWN_DUTY"
+        if rec.fulfillment_status in ("TIMELY_FULFILLED", "LATE_FULFILLED"):
+            return False, "CONFLICTING_WITH_ESTABLISHED_FULFILLMENT"
+        rec.fulfillment_status = "CONFIRMED_NONFULFILLMENT"
+        rec.historical_fulfillment_violation = True
+        rec.operational_status = "CLOSED_NONFULFILLMENT"
+        rec.evidence_id = evidence_id
+        rec.assessment_log.append(f"AUTHORITATIVE_NONFULFILLMENT({evidence_id})@{t_assess.isoformat()}")
+        return True, "CONFIRMED_NONFULFILLMENT"
 
     def fulfillment_received(
         self,
@@ -551,26 +936,41 @@ class ObligationTracker:
             return False, "IMPERMISSIBLE_PRE_TRIGGER_EVIDENCE"
         if t_issue < t_occ or t_ingest < t_issue:
             return False, "INCONSISTENT_EVIDENCE_TIMESTAMPS"
-        if rec.state in ("DISCHARGED", "SUPERSEDED"):
+        if rec.operational_status in ("DISCHARGED", "SUPERSEDED"):
             return False, "DUTY_ALREADY_CLOSED"
 
         rec.fulfillment_t_occ = t_occ
+        rec.fulfillment_t_issue = t_issue
         rec.fulfillment_t_ingest = t_ingest
         rec.evidence_id = evidence_id
 
+        # Independent Evidence-Delivery Assessment
+        if rec.evidence_delivery_deadline is not None:
+            if t_ingest <= rec.evidence_delivery_deadline:
+                rec.evidence_delivery_status = "DELIVERED_ON_TIME"
+            else:
+                rec.evidence_delivery_status = "DELIVERED_LATE"
+                rec.historical_delivery_violation = True
+        else:
+            if t_ingest <= rec.t_deadline:
+                rec.evidence_delivery_status = "DELIVERED_ON_TIME"
+            else:
+                rec.evidence_delivery_status = "DELIVERED_LATE"
+
+        # Independent Fulfillment Assessment (anchored to trusted occurrence time t_occ)
         if t_occ <= rec.t_deadline:
-            # Timely occurrence! If an overdue alert or premature violation was
-            # recorded while evidence was in flight, append a corrected assessment
-            # while preserving the historical overdue alert in the audit log.
-            rec.state = "TIMELY_FULFILLED"
-            rec.historical_violation_confirmed = False
+            # Correct earlier epistemic UNKNOWN/OVERDUE_UNVERIFIED assessment;
+            # never delete historical overdue alert from audit log.
+            rec.fulfillment_status = "TIMELY_FULFILLED"
+            rec.operational_status = "CLOSED_FULFILLED"
             tag = "CORRECTED_TIMELY_AFTER_OVERDUE" if rec.overdue_alert_recorded else "TIMELY_FULFILLED"
             rec.assessment_log.append(f"{tag}@occ={t_occ.isoformat()},ingest={t_ingest.isoformat()}")
             return True, tag
         else:
             rec.overdue_alert_recorded = True
-            rec.historical_violation_confirmed = True
-            rec.state = "LATE_FULFILLED"
+            rec.fulfillment_status = "LATE_FULFILLED"
+            rec.historical_fulfillment_violation = True
+            rec.operational_status = "CLOSED_FULFILLED"
             rec.assessment_log.append(f"LATE_FULFILLED@occ={t_occ.isoformat()},ingest={t_ingest.isoformat()}")
             return True, "LATE_FULFILLED"
 
@@ -578,8 +978,8 @@ class ObligationTracker:
         rec = self.duties.get((trigger_effect_id, rule_id))
         if rec is None:
             return False
-        # Discharge closes future liability without erasing historical violation
-        rec.state = "DISCHARGED"
+        # Closes future operational liability without erasing established historical violations!
+        rec.operational_status = "DISCHARGED"
         rec.assessment_log.append(f"DISCHARGED({auth_id})@{t_assess.isoformat()}")
         return True
 
@@ -589,27 +989,240 @@ class ObligationTracker:
         rec = self.duties.get((trigger_effect_id, rule_id))
         if rec is None:
             return False
-        rec.state = "SUPERSEDED"
+        rec.operational_status = "SUPERSEDED"
         rec.assessment_log.append(f"SUPERSEDED({replacement_id},{auth_id})@{t_assess.isoformat()}")
         return True
 
-    def trace_historically_compliant(self) -> bool:
-        """Trace compliance requires NO confirmed historical violation AND NO open pending/overdue duties."""
+    def trace_compliance(self, *, trace_completed: bool = False) -> str:
+        """5-category trace compliance assessment (Rev 5 Sec. 5.4):
+          - ESTABLISHED_NONCOMPLIANT_PREFIX
+          - OVERDUE_UNRESOLVED
+          - INCONCLUSIVE_TRACE
+          - COMPLETED_COMPLIANT_TRACE
+          - ESTABLISHED_COMPLIANT_PREFIX
+        """
+        # 1. Any confirmed historical fulfillment or delivery violation => noncompliant
         for rec in self.duties.values():
-            if rec.historical_violation_confirmed:
-                return False
-            if rec.state in ("PENDING", "OVERDUE_UNVERIFIED", "CONFIRMED_VIOLATION", "LATE_FULFILLED"):
-                return False
-        return True
+            if rec.historical_fulfillment_violation or rec.historical_delivery_violation:
+                return "ESTABLISHED_NONCOMPLIANT_PREFIX"
+
+        # 2. Check unresolved/overdue duties
+        any_overdue_unresolved = False
+        any_pending_unresolved = False
+        for rec in self.duties.values():
+            if rec.operational_status == "OVERDUE_UNVERIFIED":
+                any_overdue_unresolved = True
+            elif rec.operational_status == "PENDING":
+                any_pending_unresolved = True
+
+        if any_overdue_unresolved:
+            return "INCONCLUSIVE_TRACE" if trace_completed else "OVERDUE_UNRESOLVED"
+        if any_pending_unresolved:
+            return "INCONCLUSIVE_TRACE" if trace_completed else "ESTABLISHED_COMPLIANT_PREFIX"
+        return "COMPLETED_COMPLIANT_TRACE" if trace_completed else "ESTABLISHED_COMPLIANT_PREFIX"
 
 
 # ---------------------------------------------------------------------------
-# E4: Independent Support-Set & Scoped Reuse Oracle (Rev 4 Sections 11-12)
+# Revision 5 Section 6: 8-Field Reservation Identity & Occupancy Model
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class ReservationIdentity:
+    """Full 8-field reservation identity embedded directly in transition guards."""
+    reservation_id: str
+    unique_op_id: str
+    operation_content_digest: str
+    principal: str
+    authority_epoch: int
+    resource_id: str
+    resource_incarnation: str
+    budget_id: str
+    quantity: int
+    accounting_epoch: int = 1
+
+
+@dataclass(frozen=True)
+class CommitReceipt:
+    """Qualified receipt establishing committed consumption <= reserved quantity."""
+    receipt_id: str
+    unique_op_id: str
+    operation_content_digest: str
+    resource_id: str
+    resource_incarnation: str
+    committed_quantity: int
+    qualified_issuer: bool = True
+
+
+class BoundedReservationModel:
+    """Reference 6-state bounded reservation automaton with explicit 8-field guards.
+
+    Distinguishes:
+      - IDEMPOTENT_REPLAY (identical request returning existing outcome)
+      - REJECTED_DUPLICATE_TRANSITION (invalid repeated transition)
+      - CONFLICTING_OP_ID_REUSE (same op_id with altered binding fields)
+    """
+
+    def __init__(self, budget_id: str, cap: int, accounting_epoch: int = 1) -> None:
+        self.budget_id = budget_id
+        self.cap = cap
+        self.accounting_epoch = accounting_epoch
+        self.draining = False
+        self.holds: dict[str, dict[str, Any]] = {}  # keyed by unique_op_id
+        self.fenced_ops: set[str] = set()
+        self.committed_effects: dict[str, int] = {}
+
+    @property
+    def active_liability(self) -> int:
+        return sum(
+            h["ident"].quantity
+            for h in self.holds.values()
+            if h["state"] in ("RESERVED", "EFFECT_PENDING", "OUTCOME_UNKNOWN", "COMMITTED")
+        )
+
+    @property
+    def physical_occupancy(self) -> int:
+        return sum(self.committed_effects.values())
+
+    def reserve(self, ident: ReservationIdentity, ttl_sec: int, now: datetime) -> tuple[bool, str]:
+        if ident.budget_id != self.budget_id or ident.accounting_epoch != self.accounting_epoch:
+            return False, "BUDGET_OR_EPOCH_MISMATCH"
+        if ident.quantity <= 0:
+            return False, "NON_POSITIVE_QUANTITY"
+
+        existing = self.holds.get(ident.unique_op_id)
+        if existing is not None:
+            if existing["ident"] == ident:
+                return True, "IDEMPOTENT_REPLAY"
+            return False, "CONFLICTING_OP_ID_REUSE"
+
+        if self.draining:
+            return False, "CAPACITY_DRAINING"
+        if self.active_liability + ident.quantity > self.cap:
+            return False, "INSUFFICIENT_CAPACITY"
+
+        self.holds[ident.unique_op_id] = {
+            "ident": ident,
+            "state": "RESERVED",
+            "expires": now + timedelta(seconds=ttl_sec),
+            "committed_receipt": None,
+        }
+        return True, "RESERVED"
+
+    def begin_effect(self, ident: ReservationIdentity, now: datetime) -> tuple[bool, str]:
+        h = self.holds.get(ident.unique_op_id)
+        if h is None:
+            return False, "UNKNOWN_RESERVATION"
+        if h["ident"] != ident:
+            return False, "CONFLICTING_OP_ID_REUSE"
+        if h["state"] == "EFFECT_PENDING":
+            return True, "IDEMPOTENT_REPLAY"
+        if h["state"] != "RESERVED":
+            return False, "REJECTED_DUPLICATE_TRANSITION"
+        if now >= h["expires"]:
+            return False, "RESERVATION_EXPIRED"
+        h["state"] = "EFFECT_PENDING"
+        return True, "EFFECT_PENDING"
+
+    def expire_unused(self, now: datetime) -> int:
+        cnt = 0
+        for h in self.holds.values():
+            if h["state"] == "RESERVED" and now >= h["expires"]:
+                h["state"] = "RELEASED"
+                cnt += 1
+        return cnt
+
+    def mark_unknown(self, unique_op_id: str) -> tuple[bool, str]:
+        h = self.holds.get(unique_op_id)
+        if h is None or h["state"] != "EFFECT_PENDING":
+            return False, "INVALID_TRANSITION"
+        h["state"] = "OUTCOME_UNKNOWN"
+        return True, "OUTCOME_UNKNOWN"
+
+    def commit(self, receipt: CommitReceipt) -> tuple[bool, str]:
+        if receipt.unique_op_id in self.fenced_ops:
+            return False, "OPERATION_TERMINALLY_FENCED"
+        h = self.holds.get(receipt.unique_op_id)
+        if h is None:
+            return False, "UNKNOWN_RESERVATION"
+        ident: ReservationIdentity = h["ident"]
+        if not receipt.qualified_issuer:
+            return False, "UNQUALIFIED_RECEIPT_ISSUER"
+        if (
+            receipt.operation_content_digest != ident.operation_content_digest
+            or receipt.resource_id != ident.resource_id
+            or receipt.resource_incarnation != ident.resource_incarnation
+        ):
+            return False, "RECEIPT_BINDING_MISMATCH"
+        if receipt.committed_quantity > ident.quantity or receipt.committed_quantity < 0:
+            return False, "COMMITTED_QUANTITY_EXCEEDS_RESERVED"
+
+        if h["state"] == "COMMITTED":
+            if h["committed_receipt"] == receipt:
+                return True, "IDEMPOTENT_REPLAY"
+            return False, "REJECTED_DUPLICATE_TRANSITION"
+        if h["state"] not in ("EFFECT_PENDING", "OUTCOME_UNKNOWN"):
+            return False, "INVALID_STATE_FOR_COMMIT"
+
+        h["state"] = "COMMITTED"
+        h["committed_receipt"] = receipt
+        self.committed_effects[receipt.unique_op_id] = receipt.committed_quantity
+        return True, "COMMITTED"
+
+    def release_unknown(self, ident: ReservationIdentity, *, terminal_non_commit_fenced: bool) -> tuple[bool, str]:
+        h = self.holds.get(ident.unique_op_id)
+        if h is None:
+            return False, "UNKNOWN_RESERVATION"
+        if h["ident"] != ident:
+            return False, "CONFLICTING_OP_ID_REUSE"
+        if h["state"] == "RELEASED":
+            return True, "IDEMPOTENT_REPLAY"
+        if h["state"] != "OUTCOME_UNKNOWN":
+            return False, "INVALID_STATE_FOR_RELEASE"
+        if not terminal_non_commit_fenced:
+            return False, "NON_FENCED_SNAPSHOT_RELEASE_FORBIDDEN"
+        self.fenced_ops.add(ident.unique_op_id)
+        h["state"] = "RELEASED"
+        return True, "RELEASED"
+
+    def contract_capacity(self, new_cap: int, *, mode: str) -> str:
+        if self.active_liability <= new_cap:
+            self.cap = new_cap
+            self.draining = False
+            return "APPLIED"
+        if mode == "reject":
+            return "REJECTED_EXCEEDS_ACTIVE_LIABILITY"
+        if mode == "drain":
+            self.cap = new_cap
+            self.draining = True
+            return "DRAINING"
+        raise ValueError(mode)
+
+    def recover(self, ident: ReservationIdentity, *, verified_recovery_receipt: bool = True) -> tuple[bool, str]:
+        if not verified_recovery_receipt:
+            return False, "UNVERIFIED_RECOVERY"
+        h = self.holds.get(ident.unique_op_id)
+        if h is None:
+            return False, "UNKNOWN_RESERVATION"
+        if h["ident"] != ident:
+            return False, "CONFLICTING_OP_ID_REUSE"
+        if h["state"] == "RECONCILED":
+            return True, "IDEMPOTENT_REPLAY"
+        if h["state"] != "COMMITTED":
+            return False, "INVALID_STATE_FOR_RECOVERY"
+        h["state"] = "RECONCILED"
+        self.committed_effects.pop(ident.unique_op_id, None)
+        if self.draining and self.active_liability <= self.cap:
+            self.draining = False
+        return True, "RECONCILED"
+
+
+# ---------------------------------------------------------------------------
+# E4: Independent Support-Set & Scoped Reuse Oracle
 # ---------------------------------------------------------------------------
 
 @dataclass(frozen=True)
 class SupportAtom:
-    kind: str  # "evidence", "tenet", "mandate", "authority", "policy", "reservation", "target_version"
+    kind: str
     key: str
     pin: str
     expires_at: datetime | None = None
@@ -618,15 +1231,15 @@ class SupportAtom:
 @dataclass
 class OracleJudgmentNode:
     id: str
-    claim: str  # "observation", "preference", "feasibility", "authorization", "effect", "obligation", "rationale"
+    claim: str
     owner: str
-    disclosure: str  # "SHARED" or "PRIVATE"
+    disclosure: str
     valid_until: datetime | None
     support_sets: tuple[tuple[SupportAtom, ...], ...]
     missing_dependency: bool = False
     resource_scope: str = "production/i1"
     governance_id: str = "gov-v1"
-    assurance: str = "VERIFIED"  # "VERIFIED" or "AGENT_REPORTED"
+    assurance: str = "VERIFIED"
     trusted_issuer: bool = True
 
 
@@ -635,18 +1248,7 @@ def oracle_node_validity(
     now: datetime,
     current_pins: dict[tuple[str, str], tuple[str, str]],
 ) -> str:
-    """Evaluate every overlapping support set with explicit precedence (Rev 4 Sec 11).
-
-    Precedence:
-      1. Committed effect receipts retain HISTORICAL_PRESERVED record existence.
-      2. Expiration (now >= valid_until) yields EXPIRED regardless of support sets.
-      3. Otherwise evaluate every support set S_l:
-         - S_l is VALID iff every atom d in S_l is VALID;
-         - S_l is INVALID if any atom d in S_l is expired/revoked/superseded;
-         - S_l is UNRESOLVED if no atom is INVALID and >=1 atom is missing.
-      4. Overall: SUPPORTED if any S_l is VALID; else UNRESOLVED if missing_dependency
-         or any S_l is UNRESOLVED; else INVALID.
-    """
+    """Evaluate every overlapping support set with explicit precedence."""
     if node.claim == "effect":
         return "HISTORICAL_PRESERVED"
     if node.valid_until is not None and now >= node.valid_until:
@@ -688,33 +1290,21 @@ def oracle_can_reuse(
     required_governance_id: str = "gov-v1",
     require_verified_assurance: bool = True,
 ) -> bool:
-    """Formal 9-condition scoped reasoning reuse predicate (Rev 4 Section 12)."""
-    # Trusted issuer & permitted disclosure
+    """Formal 9-condition scoped reasoning reuse predicate."""
     if not node.trusted_issuer:
         return False
     if node.owner != requester and node.disclosure != "SHARED":
         return False
-    # Compatible resource scope and governance identity
     if node.resource_scope != required_scope:
         return False
     if node.governance_id != required_governance_id:
         return False
-
-    # Historical effect receipts may be reused ONLY as historical evidence, NEVER as permission
     if node.claim == "effect":
         return target_claim == "historical_evidence"
-
-    # Agent-reported rationales cannot serve as verified factual/authorization grounds
     if require_verified_assurance and node.assurance != "VERIFIED":
         return False
-
-    # Never reuse single-operation reservations, authorizations, or effect grants across operations
     if target_claim in ("reservation", "authorization", "effect"):
         return False
-
-    # Compatible query semantics: observations reuse for observations/feasibility
     if node.claim != "observation":
         return False
-
-    # Current support validity + freshness
     return oracle_node_validity(node, now, current_pins) == "SUPPORTED"

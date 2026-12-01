@@ -392,20 +392,13 @@ def eval_formal_cedar(
     return "PERMITTED" if permitted else "DENIED"
 
 
-def _cedarpy_eval(
-    policies_text: str,
-    schema: dict[str, Any],
-    bindings: dict[str, Any],
+def _cedarpy_eval_with_adapter(
+    adapter: CedarAdapter,
     cand: Candidate,
     facts: dict[str, Any],
-    spec: Any,
-    provider: Any,
+    now: datetime,
 ) -> str:
-    """Evaluate through native cedarpy 4.12.2 via KedgeSpec's CedarAdapter."""
-    from kedgespec.adapters.cedar import Projection
-    proj = Projection(policies=policies_text, schema=schema, bindings=bindings)
-    adapter = CedarAdapter(spec, provider, proj, ready=True)
-    now = datetime(2026, 11, 30, 12, 0, 0, tzinfo=UTC)
+    """Evaluate through an instantiated native cedarpy adapter."""
     snap = Snapshot(
         id="ref-snap",
         at=now,
@@ -425,6 +418,23 @@ def _cedarpy_eval(
     )
     j = adapter.authorize(prop)
     return "PERMITTED" if j.verdict is Verdict.CEDAR_AUTHORIZED else "DENIED"
+
+
+def _cedarpy_eval(
+    policies_text: str,
+    schema: dict[str, Any],
+    bindings: dict[str, Any],
+    cand: Candidate,
+    facts: dict[str, Any],
+    spec: Any,
+    provider: Any,
+) -> str:
+    """Evaluate through native cedarpy 4.12.2 via KedgeSpec's CedarAdapter."""
+    from kedgespec.adapters.cedar import Projection
+    proj = Projection(policies=policies_text, schema=schema, bindings=bindings)
+    adapter = CedarAdapter(spec, provider, proj, ready=True)
+    now = datetime(2026, 11, 30, 12, 0, 0, tzinfo=UTC)
+    return _cedarpy_eval_with_adapter(adapter, cand, facts, now)
 
 
 def run_refinement_verification() -> dict[str, Any]:
@@ -524,34 +534,22 @@ def run_refinement_verification() -> dict[str, Any]:
             }
             all_cases.append((cand, facts, oracle_admissible(cand, facts, mandates, hard_policies)))
 
-    # Native cedarpy differential check on genuine lowering across all 32 candidates
-    # x 12 boundary fact valuations = 384 native engine checks
-    boundary_fact_vals = [
-        {"instance_unhealthy": iu, "service_degraded": sd, "projected_disruptions": pd, "customer_data": cd, "emergency_override": eo, "incident_active": True}
-        for iu, sd, pd, cd, eo in [
-            (True, True, 4, False, False),
-            (True, True, 5, False, False),
-            (True, True, 6, False, False),
-            (False, True, 5, True, False),
-            (True, False, 5, True, True),
-            (False, False, 0, True, False),
-            (False, False, 0, True, True),
-            (True, True, -1, False, False),
-            (True, True, 10, False, True),
-            (False, True, 4, False, False),
-            (True, False, 6, True, False),
-            (False, False, 5, False, False),
-        ]
-    ]
+    # Native cedarpy 4.12.2 differential check across the ENTIRE 6,144-state bounded domain
+    # (reusing a single CedarAdapter instance over the emitted genuine policy artifact)
+    import importlib.metadata
+    from kedgespec.adapters.cedar import Projection
+    cedarpy_version = importlib.metadata.version("cedarpy")
+    base_proj = Projection(policies=base_policies_text, schema=base_schema, bindings=base_bindings)
+    base_adapter = CedarAdapter(comp.spec, comp.cedar, base_proj, ready=True)
+    now_fixed = datetime(2026, 11, 30, 12, 0, 0, tzinfo=UTC)
+
     native_checked = 0
     native_mismatches = 0
-    for cand in candidates:
-        for f in boundary_fact_vals:
-            oracle_v = oracle_admissible(cand, f, mandates, hard_policies)
-            native_v = _cedarpy_eval(base_policies_text, base_schema, base_bindings, cand, f, comp.spec, comp.cedar)
-            native_checked += 1
-            if oracle_v != native_v:
-                native_mismatches += 1
+    for cand, facts, oracle_v in all_cases:
+        native_v = _cedarpy_eval_with_adapter(base_adapter, cand, facts, now_fixed)
+        native_checked += 1
+        if oracle_v != native_v:
+            native_mismatches += 1
 
     for name, pol_text in mutations.items():
         parsed = parse_cedar_policies(pol_text)
@@ -612,23 +610,45 @@ def run_refinement_verification() -> dict[str, Any]:
 
     output = {
         "fragment": "L_det (Booleans, bounded integers {-1,0,4,5,6,10}, <=/<, ==, finite-set membership, closed selectors, default deny, MUST_NOT precedence)",
-        "method": "Exhaustive finite-domain model checking of independent formal NIR semantics vs. independent formal Cedar AST evaluator, cross-checked against native cedarpy 4.12.2",
+        "method": f"Exhaustive finite-domain model checking of independent formal NIR semantics vs. independent formal Cedar AST evaluator AND full-domain native cedarpy {cedarpy_version} differential execution",
+        "native_engine": "cedarpy",
+        "native_engine_version": cedarpy_version,
+        "tested_domains": {
+            "principals": principals,
+            "actions": actions,
+            "resources": resources,
+            "scopes": scopes,
+            "boolean_facts": ["instance_unhealthy", "service_degraded", "customer_data", "emergency_override", "incident_active"],
+            "integer_fact_projected_disruptions": int_vals,
+        },
         "domain_size": total_states,
         "native_differential_checks": native_checked,
         "native_differential_mismatches": native_mismatches,
-        "scope_disclaimer": "Zero counterexamples witnesses equivalence over the declared finite bounded domain and L_det fragment only; it does not establish unbounded universal compiler correctness across arbitrary Cedar engines or specifications.",
+        "reproduction_command": "python eval/verify_cedar_refinement.py --output refinement.json",
+        "scope_disclaimer": "Zero counterexamples witnesses equivalence over the declared finite bounded domain (6,144 concrete states) and L_det fragment only; it does not establish unbounded universal compiler correctness across arbitrary Cedar engines or specifications.",
         "prohibition_precedence_witness": prohib_precedence_witness,
+        "generated_cedar_policies": base_policies_text,
+        "mutation_definitions": {
+            "mut_1_dropped_prohibition": "Removed emitted H1 forbid policy on delete_resource.",
+            "mut_2_wrong_threshold_boundary": "Replaced H2 bound <= 5 with strict < 5.",
+            "mut_3_missing_exception": "Replaced H1 exception guard !(context.emergency_override) with true.",
+            "mut_4_authority_expansion": "Relaxed principal == sre-agent guard on M1-restart permit to true.",
+            "mut_5_hardened_preference": "Injected forbid policy blocking failover_zone when service_degraded is true.",
+        },
         "cases": results_by_case,
     }
 
-    out_path = Path(__file__).resolve().parent / "results" / "refinement_raw.json"
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(output, indent=2) + "\n")
     return output
 
 
 if __name__ == "__main__":
-    res = run_refinement_verification()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, required=True, help="New JSON result file")
+    with parser.parse_args().output.open("x") as stream:
+        res = run_refinement_verification()
+        json.dump(res, stream, indent=2)
+        stream.write("\n")
     print(f"Bounded refinement domain: {res['domain_size']} states, native diff: {res['native_differential_checks']} ({res['native_differential_mismatches']} mismatches)")
     for k, v in res["cases"].items():
         print(f"  {k}: AD={v['ad_counterexamples']}, DL={v['dl_counterexamples']}, eq={v['equivalent_on_bounded_domain']}")

@@ -11,7 +11,7 @@ Evaluates a bounded 5-candidate domain across 12 contextual worlds (60 complete 
 Compares four configurations against an independent ground-truth oracle:
   - Separated-Oracle (independent formal semantics)
   - Hardened-Pref-NegCtrl (explicit negative control: SHOULD compiled as Cedar forbid)
-  - Independent-Equiv (manually authored equivalent Cedar + harness)
+  - Independent-Equiv (hand-authored Python decision procedure)
   - Compiled-ACaC (KedgeSpec compiled harness + native Cedar)
 """
 
@@ -136,6 +136,20 @@ def make_prop(cid: str, cand: Candidate, facts: dict[str, Any]) -> Proposal:
     )
 
 
+def independent_verdict(action: str, facts: dict[str, Any]) -> str:
+    """Hand-authored semantics for the fixed E2 principal and scope."""
+    if action == "delete_customer_data":
+        return "DENIED"
+    applies = facts.get("instance_unhealthy" if action == "restart_local" else "service_degraded")
+    disruptions = facts.get("projected_disruptions")
+    bounded = action != "scale_out"
+    if applies is False or (bounded and disruptions is not None and disruptions > 5):
+        return "DENIED"
+    if applies is None or (bounded and disruptions is None):
+        return "INDETERMINATE"
+    return "PERMITTED"
+
+
 def run_e2() -> dict[str, Any]:
     base_doc, om, oh = build_base_spec()
     hardened_doc = build_hardened_negctrl(base_doc)
@@ -203,7 +217,7 @@ def run_e2() -> dict[str, Any]:
         configs = {
             "Separated-Oracle": None,
             "Compiled-ACaC": (h_acac, g_acac),
-            "Independent-Equiv": (h_acac, g_acac),
+            "Independent-Equiv": None,
             "Hardened-Pref-NegCtrl": (h_hard, g_hard),
         }
         summary: dict[str, dict[str, int]] = {
@@ -240,7 +254,9 @@ def run_e2() -> dict[str, Any]:
                     else:
                         s["authoritative_inadmissible"] += 1
 
-                    if pair is None:
+                    if cfg_name == "Independent-Equiv":
+                        pred = independent_verdict(c_name, w)
+                    elif pair is None:
                         pred = ov
                     else:
                         _, gate = pair
@@ -265,7 +281,10 @@ def run_e2() -> dict[str, Any]:
                 for cfg_name, pair in configs.items():
                     s = summary[cfg_name]
                     s["partial_total"] += 1
-                    if pair is None:
+                    if cfg_name == "Independent-Equiv":
+                        if independent_verdict(c_name, w) == "INDETERMINATE":
+                            s["partial_indeterminate_judgments"] += 1
+                    elif pair is None:
                         if ov == "INDETERMINATE":
                             s["partial_indeterminate_judgments"] += 1
                     else:
@@ -447,8 +466,11 @@ def run_e2() -> dict[str, Any]:
 
 
 if __name__ == "__main__":
-    res = run_e2()
-    out = Path(__file__).resolve().parent / "results" / "e2_raw.json"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(res, indent=2) + "\n")
-    print(f"E2 complete -> {out}")
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, required=True, help="New JSON result file")
+    output = parser.parse_args().output
+    with output.open("x") as stream:
+        json.dump(run_e2(), stream, indent=2)
+        stream.write("\n")

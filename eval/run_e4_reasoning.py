@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import random
+import runpy
 import statistics
 import tempfile
 import time
@@ -365,8 +366,11 @@ def run_graph_trial(seed: int, perturbation: str, trial_idx: int) -> dict[str, A
             st: {
                 "nodes_evaluated": 0,
                 "oracle_valid_or_preserved": 0,
+                "oracle_active_valid": 0,
                 "oracle_invalid_or_unresolved": 0,
                 "false_invalidations": 0,
+                "active_false_invalidations": 0,
+                "historical_false_invalidations": 0,
                 "missed_invalidations": 0,
                 "valid_preserved": 0,
                 "historical_receipts_preserved": 0,
@@ -411,12 +415,19 @@ def run_graph_trial(seed: int, perturbation: str, trial_idx: int) -> dict[str, A
                 m["nodes_evaluated"] += 1
                 if truth_is_valid:
                     m["oracle_valid_or_preserved"] += 1
+                    is_hist = (name == "effect_node")
+                    if not is_hist:
+                        m["oracle_active_valid"] += 1
                     if pv:
                         m["valid_preserved"] += 1
-                        if name == "effect_node":
+                        if is_hist:
                             m["historical_receipts_preserved"] += 1
                     else:
                         m["false_invalidations"] += 1
+                        if is_hist:
+                            m["historical_false_invalidations"] += 1
+                        else:
+                            m["active_false_invalidations"] += 1
                 else:
                     m["oracle_invalid_or_unresolved"] += 1
                     if pv:
@@ -478,6 +489,21 @@ def run_graph_trial(seed: int, perturbation: str, trial_idx: int) -> dict[str, A
     }
 
 
+def integration_dataset() -> dict:
+    root = ensure_pinned_kedgespec()
+    fixture = root / "examples/shared-normative-reasoning/demo.py"
+    with tempfile.TemporaryDirectory(prefix="e4-protected-") as tmp:
+        directory = Path(tmp)
+        runpy.run_path(str(fixture))["demo"](directory)
+        evidence = json.loads((directory / "reasoning.json").read_text())
+    return {"source": str(fixture.relative_to(root)),
+            "checked": ["shared reservation", "protected restart", "native effect judgment",
+                        "triggered duty", "tenet invalidation", "evidence expiry", "authority revocation",
+                        "historical effect retention"],
+            "records": evidence,
+            "assurance_boundary": "Fixture includes attributed observations and reference-derived snapshot judgments alongside native effect and duty records."}
+
+
 def run_e4() -> dict[str, Any]:
     trials: list[dict[str, Any]] = []
     idx = 0
@@ -505,12 +531,16 @@ def run_e4() -> dict[str, Any]:
         "nodes_per_graph": 6,
         "reuse_checks_per_graph": 5,
         "summary": agg,
+        "protected_integration": integration_dataset(),
     }
 
 
 if __name__ == "__main__":
-    res = run_e4()
-    out = Path(__file__).resolve().parent / "results" / "e4_raw.json"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(res, indent=2) + "\n")
-    print(f"E4 complete -> {out}")
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, required=True, help="New JSON result file")
+    output = parser.parse_args().output
+    with output.open("x") as stream:
+        json.dump(run_e4(), stream, indent=2)
+        stream.write("\n")

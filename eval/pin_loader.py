@@ -1,106 +1,148 @@
-"""Load KedgeSpec from an exact immutable git commit (never dirty working tree)."""
+"""Evaluate a historical source tree in an isolated, integrity-checked directory."""
 
 from __future__ import annotations
 
+import hashlib
 import importlib.metadata
 import json
 import os
 import platform
+import shutil
+import sqlite3
 import subprocess
 import sys
 import tarfile
 import tempfile
+import tomllib
 from pathlib import Path
 
 PINNED_COMMIT = "71354dcd9dbb02baf83ca2a380659f16d7b926f8"
-PUBLISHED_ORIGIN_COMMIT = "d51669c698af6f12b475643349204a1e345716fd"
-KEDGEFLOW_PINNED_COMMIT = "abfe6a403f6bad56c49637b71c64d4ef64d6b69c"
+PINNED_VERSION = "0.5.0"
 KEDGESPEC_REPO = Path(__file__).resolve().parent.parent
-EXTRACT_DIR = Path(__file__).resolve().parent / ".pinned_kedgespec"
+_snapshot: tempfile.TemporaryDirectory | None = None
+_tree: dict[str, str] = {}
+
+
+def git(*args: str) -> str:
+    return subprocess.check_output(["git", "-C", str(KEDGESPEC_REPO), *args], text=True).strip()
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def validate_version(root: Path) -> None:
+    version = tomllib.loads((root / "pyproject.toml").read_text())["project"]["version"]
+    if version != PINNED_VERSION:
+        raise RuntimeError(f"Expected KedgeSpec {PINNED_VERSION}, extracted {version}")
+
+
+def local_provenance(commit: str) -> str:
+    if commit != PINNED_COMMIT:
+        raise ValueError(f"This protocol requires implementation {PINNED_COMMIT}")
+    if git("cat-file", "-t", commit) != "commit":
+        raise RuntimeError(f"Not a commit: {commit}")
+    origin_main = git("rev-parse", "--verify", "refs/remotes/origin/main")
+    if subprocess.run(
+        ["git", "-C", str(KEDGESPEC_REPO), "merge-base", "--is-ancestor", commit, origin_main],
+        check=False,
+    ).returncode:
+        raise RuntimeError("Implementation pin is outside the locally recorded origin/main history")
+    return origin_main
+
+
+def fingerprint(root: Path) -> dict[str, str]:
+    return {
+        p.relative_to(root).as_posix(): sha256(p)
+        for p in root.rglob("*")
+        if p.is_file() and "__pycache__" not in p.parts
+    }
+
+
+def validate_imports(src: Path) -> None:
+    for name, mod in tuple(sys.modules.items()):
+        if name == "kedgespec" or name.startswith("kedgespec."):
+            origin = getattr(mod, "__file__", None)
+            if origin is None or not Path(origin).resolve().is_relative_to(src):
+                raise RuntimeError(f"Unexpected import origin for {name}: {origin}")
+
+
+def verify_snapshot() -> None:
+    if _snapshot is None:
+        raise RuntimeError("The pinned implementation has not been loaded")
+    root = Path(_snapshot.name).resolve()
+    validate_version(root)
+    if fingerprint(root) != _tree:
+        raise RuntimeError("Pinned source or schema integrity check failed")
+    validate_imports(root / "src")
 
 
 def ensure_pinned_kedgespec() -> Path:
-    """Export PINNED_COMMIT via git archive into EXTRACT_DIR and put on sys.path."""
-    marker = EXTRACT_DIR / ".commit"
-    if not (marker.exists() and marker.read_text().strip() == PINNED_COMMIT):
-        if EXTRACT_DIR.exists():
-            import shutil
-            shutil.rmtree(EXTRACT_DIR)
-        EXTRACT_DIR.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(suffix=".tar") as tmp:
-            subprocess.run(
-                ["git", "-C", str(KEDGESPEC_REPO), "archive", "--format=tar", "-o", tmp.name, PINNED_COMMIT],
-                check=True,
-            )
-            with tarfile.open(tmp.name, "r") as tf:
-                tf.extractall(EXTRACT_DIR, filter="data")
-        marker.write_text(PINNED_COMMIT + "\n")
+    global _snapshot, _tree
+    if _snapshot is not None:
+        verify_snapshot()
+        return Path(_snapshot.name).resolve()
 
-    src_path = str(EXTRACT_DIR / "src")
-    if src_path not in sys.path:
-        sys.path.insert(0, src_path)
-    # Only evict if kedgespec was loaded from somewhere OTHER than EXTRACT_DIR
-    loaded = sys.modules.get("kedgespec")
-    if loaded is not None:
-        loaded_file = getattr(loaded, "__file__", "") or ""
-        if not loaded_file.startswith(src_path):
-            for mod in list(sys.modules):
-                if mod == "kedgespec" or mod.startswith("kedgespec."):
-                    del sys.modules[mod]
-    return EXTRACT_DIR
+    local_provenance(PINNED_COMMIT)
+    with tempfile.TemporaryFile() as archive:
+        subprocess.run(
+            ["git", "-C", str(KEDGESPEC_REPO), "archive", "--format=tar", PINNED_COMMIT],
+            stdout=archive, check=True,
+        )
+        archive.seek(0)
+        snapshot = tempfile.TemporaryDirectory(prefix="kedgespec-research-")
+        root = Path(snapshot.name).resolve()
+        with tarfile.open(fileobj=archive, mode="r:") as tar:
+            tar.extractall(root, filter="data")
+    # Match the pinned setuptools package-data layout without installing the project.
+    shutil.copytree(root / "schemas", root / "src/kedgespec/schemas")
+    validate_version(root)
+    validate_imports(root / "src")
+    _tree = fingerprint(root)
+    _snapshot = snapshot
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(root / "src"))
+    return root
+
+
+def dependency_versions() -> dict[str, str]:
+    installed = {}
+    for line in (KEDGESPEC_REPO / "eval" / "requirements.lock").read_text().splitlines():
+        name, expected = line.split("==")
+        version = importlib.metadata.version(name)
+        if version != expected:
+            raise RuntimeError(f"{name} must be {expected}, installed {version}")
+        installed[name] = version
+    return installed
 
 
 def write_env_manifest(out_path: Path) -> dict:
-    """Record exact hardware, OS, Python, dependency, and commit versions."""
-    ensure_pinned_kedgespec()
-    import cedarpy
-    import yaml
-    import jsonschema
+    root = ensure_pinned_kedgespec()
+    import kedgespec.schemas as schemas
 
-    # Parse version directly from pinned pyproject.toml
-    pyproject_text = (EXTRACT_DIR / "pyproject.toml").read_text()
-    pkg_version = "unknown"
-    for line in pyproject_text.splitlines():
-        if line.strip().startswith("version = "):
-            pkg_version = line.split("=", 1)[1].strip().strip('"')
-            break
-
-    # Verify public accessibility of PINNED_COMMIT vs origin/main
-    origin_sha = subprocess.check_output(
-        ["git", "-C", str(KEDGESPEC_REPO), "rev-parse", "origin/main"], text=True
-    ).strip()
-    is_ancestor = subprocess.run(
-        ["git", "-C", str(KEDGESPEC_REPO), "merge-base", "--is-ancestor", PINNED_COMMIT, "origin/main"]
-    ).returncode == 0
-
-    cpu_brand = platform.processor() or platform.machine()
-    try:
-        cpu_brand = subprocess.check_output(
-            ["sysctl", "-n", "machdep.cpu.brand_string"], text=True, stderr=subprocess.DEVNULL
-        ).strip()
-    except Exception:
-        pass
-
+    # The source package's resource path must resolve within this same archive.
+    for path in schemas.__path__:
+        if not Path(path).resolve().is_relative_to(root):
+            raise RuntimeError(f"Unexpected schema origin: {path}")
+    verify_snapshot()
     manifest = {
         "evaluated_repo": "https://github.com/openkedge/kedgespec",
         "evaluated_commit": PINNED_COMMIT,
-        "evaluated_package_version": pkg_version,
-        "origin_main_commit": origin_sha,
-        "evaluated_commit_public_on_origin_main": is_ancestor,
-        "kedgeflow_pinned_commit": KEDGEFLOW_PINNED_COMMIT,
-        "disposable_ci_qualification_run_id": "46504648464",
-        "python_version": sys.version.split()[0],
+        "evaluated_package_version": PINNED_VERSION,
+        "local_origin_main_commit": local_provenance(PINNED_COMMIT),
+        "public_reachability": "separate check against GitHub; local ancestry is not proof",
+        "harness_checkout_commit": git("rev-parse", "HEAD"),
+        "harness_source_sha256": {
+            p.name: sha256(p) for p in sorted((KEDGESPEC_REPO / "eval").glob("*.py"))
+        },
+        "python_version": platform.python_version(),
         "os_platform": platform.platform(),
         "machine": platform.machine(),
-        "cpu": cpu_brand,
+        "cpu": platform.processor() or platform.machine(),
         "cpu_count": os.cpu_count(),
-        "dependencies": {
-            "cedarpy": importlib.metadata.version("cedarpy"),
-            "PyYAML": importlib.metadata.version("PyYAML"),
-            "jsonschema": importlib.metadata.version("jsonschema"),
-        },
-        "source_extraction_method": "git archive (clean immutable snapshot, excluding uncommitted working-tree changes)",
+        "dependencies": dependency_versions(),
+        "provider_engines": {"cedar": importlib.metadata.version("cedarpy"), "sqlite": sqlite3.sqlite_version},
+        "source_extraction_method": "fresh git archive in a process-private directory with SHA-256 verification",
     }
-    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(manifest, indent=2) + "\n")
     return manifest

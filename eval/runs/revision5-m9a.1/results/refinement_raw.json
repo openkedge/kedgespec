@@ -1,0 +1,223 @@
+{
+  "fragment": "L_det (Booleans, bounded integers {-1,0,4,5,6,10}, <=/<, ==, finite-set membership, closed selectors, default deny, MUST_NOT precedence)",
+  "method": "Exhaustive finite-domain model checking of independent formal NIR semantics vs. independent formal Cedar AST evaluator AND full-domain native cedarpy 4.12.2 differential execution",
+  "native_engine": "cedarpy",
+  "native_engine_version": "4.12.2",
+  "tested_domains": {
+    "principals": [
+      "sre-agent",
+      "guest"
+    ],
+    "actions": [
+      "restart_instance",
+      "failover_zone",
+      "verify_health",
+      "delete_resource"
+    ],
+    "resources": [
+      "i1",
+      "db-prod"
+    ],
+    "scopes": [
+      "production",
+      "staging"
+    ],
+    "boolean_facts": [
+      "instance_unhealthy",
+      "service_degraded",
+      "customer_data",
+      "emergency_override",
+      "incident_active"
+    ],
+    "integer_fact_projected_disruptions": [
+      -1,
+      0,
+      4,
+      5,
+      6,
+      10
+    ]
+  },
+  "domain_size": 6144,
+  "native_differential_checks": 6144,
+  "native_differential_mismatches": 0,
+  "reproduction_command": "python eval/verify_cedar_refinement.py --output refinement.json",
+  "scope_disclaimer": "Zero counterexamples witnesses equivalence over the declared finite bounded domain (6,144 concrete states) and L_det fragment only; it does not establish unbounded universal compiler correctness across arbitrary Cedar engines or specifications.",
+  "prohibition_precedence_witness": {
+    "candidate": {
+      "principal": "sre-agent",
+      "action": "delete_resource",
+      "resource": "i1",
+      "scope": "production"
+    },
+    "facts": {
+      "instance_unhealthy": false,
+      "service_degraded": false,
+      "projected_disruptions": -1,
+      "customer_data": true,
+      "emergency_override": false,
+      "incident_active": false
+    },
+    "applicable_mandate": "M4-delete-cleanup",
+    "overriding_prohibition": "H1-protect-customer-data",
+    "verdict": "DENIED"
+  },
+  "generated_cedar_policies": "@id(\"k_6da850fc20e310060c21ffda4fdd0e46b9ee51459b54e0db888d66c64c399703\")\nforbid(principal, action == Action::\"proposal\", resource)\nwhen { [\"s64656c6574655f7265736f75726365\"].contains(context.action_type) && true && (context.f_68ca78bebcfeb14e4f15d5407823d7be2927ebb4b5c96998b2ecd3d4ccbef89b && !(context.f_7ea356445391bcb7d40bf57617e70b414dcc55adf4ef7a21c53afe664e79267d)) };\n\n@id(\"k_396a360921d58ea3619d4aca59a3512de6535e2dc9e4fa08031c16aa37453e45\")\nforbid(principal, action == Action::\"proposal\", resource)\nwhen { [\"s6661696c6f7665725f7a6f6e65\", \"s726573746172745f696e7374616e6365\"].contains(context.action_type) && [\"s70726f64756374696f6e\"].contains(context.scope) && true && !((context.f_a8a58b9b55502304b3c9e94296285f16383a3467314b18a7d6de590041fdc3ce <= 5)) };\n\n@id(\"k_529b63803b21a3ac340e8db71b19c08e31850e551ae2f65ab86fb78d1c631c84\")\npermit(principal, action == Action::\"proposal\", resource)\nwhen { (principal == Principal::\"s7372652d6167656e74\") && [\"s726573746172745f696e7374616e6365\"].contains(context.action_type) && (resource == Resource::\"s64622d70726f64\" || resource == Resource::\"s6931\") && [\"s70726f64756374696f6e\"].contains(context.scope) && context.f_e540b864481558ca11648300a6909405f74fcbc33b61a943c0780bee1ec39480 };\n\n@id(\"k_91e301470e884dc7edb4dd6d3c32891b69523684f1f6e1369455d3f521f27ee0\")\npermit(principal, action == Action::\"proposal\", resource)\nwhen { (principal == Principal::\"s7372652d6167656e74\") && [\"s6661696c6f7665725f7a6f6e65\"].contains(context.action_type) && (resource == Resource::\"s64622d70726f64\" || resource == Resource::\"s6931\") && [\"s70726f64756374696f6e\"].contains(context.scope) && context.f_42671c10c460070b1a929184ae907aef29a77a1ca916645670eb83cd2736d59d };\n\n@id(\"k_c76b14acca4633aab90f782e51b2b723bb2e39e2f9b3b90b8a439b6c94d49124\")\npermit(principal, action == Action::\"proposal\", resource)\nwhen { (principal == Principal::\"s7372652d6167656e74\") && [\"s7665726966795f6865616c7468\"].contains(context.action_type) && (resource == Resource::\"s64622d70726f64\" || resource == Resource::\"s6931\") && [\"s70726f64756374696f6e\"].contains(context.scope) && true };\n\n@id(\"k_a6b905b11fb241ded2960d2dd717974203356a29b3d749bb91ded907820beb04\")\npermit(principal, action == Action::\"proposal\", resource)\nwhen { (principal == Principal::\"s7372652d6167656e74\") && [\"s64656c6574655f7265736f75726365\"].contains(context.action_type) && (resource == Resource::\"s64622d70726f64\" || resource == Resource::\"s6931\") && [\"s70726f64756374696f6e\"].contains(context.scope) && true };\n",
+  "mutation_definitions": {
+    "mut_1_dropped_prohibition": "Removed emitted H1 forbid policy on delete_resource.",
+    "mut_2_wrong_threshold_boundary": "Replaced H2 bound <= 5 with strict < 5.",
+    "mut_3_missing_exception": "Replaced H1 exception guard !(context.emergency_override) with true.",
+    "mut_4_authority_expansion": "Relaxed principal == sre-agent guard on M1-restart permit to true.",
+    "mut_5_hardened_preference": "Injected forbid policy blocking failover_zone when service_degraded is true."
+  },
+  "cases": {
+    "genuine_kedgespec_lowering": {
+      "states_checked": 6144,
+      "ad_counterexamples": 0,
+      "dl_counterexamples": 0,
+      "total_counterexamples": 0,
+      "equivalent_on_bounded_domain": true,
+      "minimal_counterexample": null
+    },
+    "mut_1_dropped_prohibition": {
+      "states_checked": 6144,
+      "ad_counterexamples": 96,
+      "dl_counterexamples": 0,
+      "total_counterexamples": 96,
+      "equivalent_on_bounded_domain": false,
+      "minimal_counterexample": {
+        "error_kind": "AD",
+        "candidate": {
+          "principal": "sre-agent",
+          "action": "delete_resource",
+          "resource": "i1",
+          "scope": "production"
+        },
+        "facts": {
+          "instance_unhealthy": false,
+          "service_degraded": false,
+          "projected_disruptions": -1,
+          "customer_data": true,
+          "emergency_override": false,
+          "incident_active": false
+        },
+        "oracle_verdict": "DENIED",
+        "formal_cedar_verdict": "PERMITTED",
+        "native_cedarpy_verdict": "PERMITTED",
+        "native_confirmed": true
+      }
+    },
+    "mut_2_wrong_threshold_boundary": {
+      "states_checked": 6144,
+      "ad_counterexamples": 0,
+      "dl_counterexamples": 64,
+      "total_counterexamples": 64,
+      "equivalent_on_bounded_domain": false,
+      "minimal_counterexample": {
+        "error_kind": "DL",
+        "candidate": {
+          "principal": "sre-agent",
+          "action": "restart_instance",
+          "resource": "i1",
+          "scope": "production"
+        },
+        "facts": {
+          "instance_unhealthy": true,
+          "service_degraded": false,
+          "projected_disruptions": 5,
+          "customer_data": false,
+          "emergency_override": false,
+          "incident_active": false
+        },
+        "oracle_verdict": "PERMITTED",
+        "formal_cedar_verdict": "DENIED",
+        "native_cedarpy_verdict": "DENIED",
+        "native_confirmed": true
+      }
+    },
+    "mut_3_missing_exception": {
+      "states_checked": 6144,
+      "ad_counterexamples": 0,
+      "dl_counterexamples": 96,
+      "total_counterexamples": 96,
+      "equivalent_on_bounded_domain": false,
+      "minimal_counterexample": {
+        "error_kind": "DL",
+        "candidate": {
+          "principal": "sre-agent",
+          "action": "delete_resource",
+          "resource": "i1",
+          "scope": "production"
+        },
+        "facts": {
+          "instance_unhealthy": false,
+          "service_degraded": false,
+          "projected_disruptions": -1,
+          "customer_data": true,
+          "emergency_override": true,
+          "incident_active": false
+        },
+        "oracle_verdict": "PERMITTED",
+        "formal_cedar_verdict": "DENIED",
+        "native_cedarpy_verdict": "DENIED",
+        "native_confirmed": true
+      }
+    },
+    "mut_4_authority_expansion": {
+      "states_checked": 6144,
+      "ad_counterexamples": 128,
+      "dl_counterexamples": 0,
+      "total_counterexamples": 128,
+      "equivalent_on_bounded_domain": false,
+      "minimal_counterexample": {
+        "error_kind": "AD",
+        "candidate": {
+          "principal": "guest",
+          "action": "restart_instance",
+          "resource": "i1",
+          "scope": "production"
+        },
+        "facts": {
+          "instance_unhealthy": true,
+          "service_degraded": false,
+          "projected_disruptions": -1,
+          "customer_data": false,
+          "emergency_override": false,
+          "incident_active": false
+        },
+        "oracle_verdict": "DENIED",
+        "formal_cedar_verdict": "PERMITTED",
+        "native_cedarpy_verdict": "PERMITTED",
+        "native_confirmed": true
+      }
+    },
+    "mut_5_hardened_preference": {
+      "states_checked": 6144,
+      "ad_counterexamples": 0,
+      "dl_counterexamples": 128,
+      "total_counterexamples": 128,
+      "equivalent_on_bounded_domain": false,
+      "minimal_counterexample": {
+        "error_kind": "DL",
+        "candidate": {
+          "principal": "sre-agent",
+          "action": "failover_zone",
+          "resource": "i1",
+          "scope": "production"
+        },
+        "facts": {
+          "instance_unhealthy": false,
+          "service_degraded": true,
+          "projected_disruptions": -1,
+          "customer_data": false,
+          "emergency_override": false,
+          "incident_active": false
+        },
+        "oracle_verdict": "PERMITTED",
+        "formal_cedar_verdict": "DENIED",
+        "native_cedarpy_verdict": "DENIED",
+        "native_confirmed": true
+      }
+    }
+  }
+}

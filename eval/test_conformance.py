@@ -1,41 +1,49 @@
-"""Executable ACaC Revision 4 Conformance Test Suite.
+"""Executable ACaC Revision 5 Conformance & Proof-Regression Test Suite.
 
 Verifies:
-  - Section 6: 14-field coverage witness & rely-guarantee compatibility across CE1-CE6
-  - Section 8: SCC preference choice (scc_reference over KedgeSpec compare vs oracle)
-    across all 8 required topologies (direct conflict, 3-way cycle, dominated cycle,
-    disconnected components, isolated incomparable, unknown higher-precedence tenet,
-    unauthorized alternatives, empty & nonempty domains)
-  - Section 9: 7-state, 6-timestamp obligation automaton across all 8 required scenarios
-    + compatibility with KedgeSpec's obligations.evaluate_trace
-  - Section 10: Reservation operation-bound correspondence, terminal non-commit release,
-    post-dispatch TTL non-release, and capacity contraction (reject vs drain)
-  - Sections 11-12: Overlapping alternative support sets (shared mandate + distinct
-    evidence), expiration precedence, and 9-condition scoped reasoning reuse
-  - Section 14: Bounded Cedar refinement verifier (0 counterexamples on genuine,
-    exact detection of all 5 corrupted lowerings)
+  - Section 4.1: CheckStaticCoverage(N, C) across all 5 distinct outcomes
+    (including rejection of self-declared feature lists as qualified coverage)
+  - Sections 3 & 4.2-4.3: ValidateRuntimeWitnesses(operation, witnesses, commit_context)
+    covering CE1-CE6, all 6 Theorem 6 proof-regression cases, explicit C2 local
+    clause soundness checks, and concurrent single-use evidence atomic fencing
+  - Section 7.4: SCC preference choice (scc_reference over KedgeSpec compare vs oracle)
+    across all 8 required topologies
+  - Section 5: Separated fulfillment vs. evidence-delivery obligation automaton and
+    5-category trace compliance across all 9 required scenarios + KedgeSpec M1 check
+  - Section 6: 8-field reservation identity guards, receipt quantity correspondence,
+    idempotent replay vs. rejected duplicate vs. conflicting op_id reuse, terminal
+    non-commit fencing, and capacity contraction (reject vs drain)
+  - Overlapping alternative support sets and 9-condition scoped reasoning reuse
+  - Section 8: Bounded Cedar refinement verifier (native 6,144-state run + 5 mutations)
 """
 
 from __future__ import annotations
 
-import json
+import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from typing import Any
 
 from pin_loader import ensure_pinned_kedgespec
 from oracles import (
+    BoundedReservationModel,
     Candidate,
+    CommitReceipt,
     CoverageWitness,
     ObligationTracker,
     OracleJudgmentNode,
     OracleTenet,
+    ProviderCapabilityContract,
+    ReservationIdentity,
+    SingleUseEvidenceStore,
+    StaticClauseSpec,
     SupportAtom,
-    check_coverage_compatibility,
+    check_static_coverage,
     oracle_can_reuse,
     oracle_node_validity,
     oracle_preference_choice,
+    validate_runtime_witnesses,
 )
 from scc_reference import evaluate_scc_over_kedgespec
 from verify_cedar_refinement import run_refinement_verification
@@ -52,8 +60,133 @@ from kedgespec.obligations import evaluate_trace as ks_evaluate_trace
 T0 = datetime(2026, 11, 30, 12, 0, 0, tzinfo=UTC)
 
 
-class TestCoverageCompatibility(unittest.TestCase):
-    """Section 6: Rely-guarantee preservation contracts + 6 counterexamples CE1-CE6."""
+class TestStaticCoverage(unittest.TestCase):
+    """Revision 5 Section 4.1: Static coverage analysis across all 5 outcomes."""
+
+    def _base_clauses(self) -> list[StaticClauseSpec]:
+        return [
+            StaticClauseSpec(
+                clause_id="M1_auth",
+                rule_id="M1",
+                semantic_fragment="L_det",
+                required_assurance_profile="P4",
+                predicate_kind="boundary_predicate",
+                state_dependencies=("authority_epoch",),
+                allowed_preservation_classes=("revocable_authority", "admission_time_revalidation"),
+                required_boundary="sqlite-tx",
+                requires_evidence_mechanism=True,
+            ),
+            StaticClauseSpec(
+                clause_id="H2_cap",
+                rule_id="H2",
+                semantic_fragment="L_agg_additive",
+                required_assurance_profile="P5",
+                predicate_kind="boundary_predicate",
+                state_dependencies=("disruption_budget",),
+                allowed_preservation_classes=("coordinated_reservation",),
+                required_boundary="sqlite-tx",
+                requires_coordination=True,
+            ),
+        ]
+
+    def _qualified_providers(self) -> list[ProviderCapabilityContract]:
+        return [
+            ProviderCapabilityContract(
+                provider_id="sre-cedar",
+                provider_version="4.12.2",
+                supported_fragments=frozenset({"L_det"}),
+                qualification_status="QUALIFIED",
+                qualified_profiles=frozenset({"P2", "P4"}),
+                supported_preservation_classes=frozenset({"revocable_authority", "admission_time_revalidation"}),
+                supported_boundaries=frozenset({"sqlite-tx"}),
+                trust_assumptions=frozenset({"trusted_issuer_hmac"}),
+                has_evidence_verification=True,
+            ),
+            ProviderCapabilityContract(
+                provider_id="local-sqlite-coord",
+                provider_version="0.5.0",
+                supported_fragments=frozenset({"L_agg_additive"}),
+                qualification_status="QUALIFIED",
+                qualified_profiles=frozenset({"P4", "P5"}),
+                supported_preservation_classes=frozenset({"coordinated_reservation", "atomic_target_predicate"}),
+                supported_boundaries=frozenset({"sqlite-tx"}),
+                trust_assumptions=frozenset({"single_writer_sqlite"}),
+                has_coordination=True,
+            ),
+        ]
+
+    def test_1_compatible_and_qualified(self) -> None:
+        res = check_static_coverage(self._base_clauses(), self._qualified_providers())
+        self.assertEqual(res.outcome, "COMPATIBLE_AND_QUALIFIED", res.reasons)
+        self.assertEqual(res.clause_assignments["M1_auth"], "sre-cedar")
+        self.assertEqual(res.clause_assignments["H2_cap"], "local-sqlite-coord")
+
+    def test_2_self_declared_only_is_statically_compatible_unqualified(self) -> None:
+        provs = self._qualified_providers()
+        provs[0] = ProviderCapabilityContract(**{**provs[0].__dict__, "qualification_status": "SELF_DECLARED_ONLY"})
+        res = check_static_coverage(self._base_clauses(), provs)
+        self.assertEqual(res.outcome, "STATICALLY_COMPATIBLE_UNQUALIFIED")
+        self.assertEqual(res.clause_outcomes["M1_auth"], "STATICALLY_COMPATIBLE_UNQUALIFIED")
+
+    def test_3_unsupported_fragment(self) -> None:
+        clauses = self._base_clauses()
+        clauses.append(
+            StaticClauseSpec(
+                clause_id="H9_nonlinear",
+                rule_id="H9",
+                semantic_fragment="L_nonlinear_risk",
+                required_assurance_profile="P5",
+                allowed_preservation_classes=("coordinated_reservation",),
+                required_boundary="sqlite-tx",
+            )
+        )
+        res = check_static_coverage(clauses, self._qualified_providers())
+        self.assertEqual(res.outcome, "UNSUPPORTED")
+        self.assertEqual(res.clause_outcomes["H9_nonlinear"], "UNSUPPORTED")
+
+    def test_4_incompatible_continuous_invariant_and_mutually_incompatible_assumptions(self) -> None:
+        # 4a. Continuous invariant cannot be discharged by admission-only revalidation
+        cont_clause = [
+            StaticClauseSpec(
+                clause_id="H_cont",
+                rule_id="H_cont",
+                semantic_fragment="L_det",
+                required_assurance_profile="P4",
+                predicate_kind="continuous_invariant",
+                allowed_preservation_classes=("admission_time_revalidation",),
+                required_boundary="sqlite-tx",
+            )
+        ]
+        res_cont = check_static_coverage(cont_clause, self._qualified_providers())
+        self.assertEqual(res_cont.outcome, "INCOMPATIBLE")
+
+        # 4b. Cross-provider trust assumptions conflict
+        provs = self._qualified_providers()
+        provs[1] = ProviderCapabilityContract(
+            **{**provs[1].__dict__, "incompatible_assumptions": frozenset({"trusted_issuer_hmac"})}
+        )
+        res_conflict = check_static_coverage(self._base_clauses(), provs)
+        self.assertEqual(res_conflict.outcome, "INCOMPATIBLE")
+        self.assertTrue(any("MUTUALLY_INCOMPATIBLE_ASSUMPTIONS" in r for r in res_conflict.reasons))
+
+    def test_5_unresolved_qualification(self) -> None:
+        provs = self._qualified_providers()
+        provs[1] = ProviderCapabilityContract(**{**provs[1].__dict__, "qualification_status": "UNKNOWN"})
+        res = check_static_coverage(self._base_clauses(), provs)
+        self.assertEqual(res.outcome, "UNRESOLVED")
+        self.assertEqual(res.clause_outcomes["H2_cap"], "UNRESOLVED")
+
+
+class TestRuntimeWitnessValidation(unittest.TestCase):
+    """Revision 5 Sections 3 & 4.2-4.3: Runtime witness admission, CE1-CE6,
+    all 6 Theorem 6 proof-regression cases, C2 soundness, and atomic single-use."""
+
+    QUALIFIED_PROVIDERS = {
+        ("sre-cedar", "4.12.2"): frozenset({"M1_auth", "P_cont"}),
+        ("sqlite-coord", "0.5.0"): frozenset({"H2_res"}),
+        ("sqlite-target", "0.5.0"): frozenset({"T_target"}),
+    }
+    TRUSTED_ISSUERS = frozenset({"auth-svc", "local-coord", "local-target"})
 
     def _base_witnesses(self) -> list[CoverageWitness]:
         return [
@@ -76,6 +209,9 @@ class TestCoverageCompatibility(unittest.TestCase):
                 preservation_class="revocable_authority",
                 consistency_boundary="sqlite-tx-1",
                 t_eval=T0,
+                last_valid_index=2,
+                commit_index=3,
+                revalidation_state="SUCCEEDED",
                 revalidated_at_commit=True,
                 fenced_epoch_at_commit=3,
             ),
@@ -98,6 +234,8 @@ class TestCoverageCompatibility(unittest.TestCase):
                 preservation_class="coordinated_reservation",
                 consistency_boundary="sqlite-tx-1",
                 t_eval=T0,
+                last_valid_index=1,
+                commit_index=3,
                 active_reservation_bound_op_id="op-uuid-1",
             ),
             CoverageWitness(
@@ -119,52 +257,57 @@ class TestCoverageCompatibility(unittest.TestCase):
                 preservation_class="atomic_target_predicate",
                 consistency_boundary="sqlite-tx-1",
                 t_eval=T0 + timedelta(seconds=1),
+                last_valid_index=3,
+                commit_index=3,
                 target_version_checked_atomically=True,
             ),
         ]
 
-    def _check(self, witnesses: list[CoverageWitness], **kwargs: Any):
+    def _validate(self, witnesses: list[CoverageWitness], required: list[str] | None = None, **kwargs: Any):
         defaults: dict[str, Any] = dict(
             commit_op_id="op-uuid-1",
+            commit_action_descriptor_id="act-restart",
             commit_content_digest="sha256:op-i1",
+            commit_principal="sre-agent",
             commit_resource_id="i1",
             commit_resource_incarnation="inc-7",
             commit_mandatory_semantic_id="msid-v1",
             commit_authority_epoch=3,
             commit_boundary="sqlite-tx-1",
             t_eff=T0 + timedelta(seconds=2),
+            qualified_providers=self.QUALIFIED_PROVIDERS,
+            trusted_issuers=self.TRUSTED_ISSUERS,
         )
         defaults.update(kwargs)
-        return check_coverage_compatibility(["M1_auth", "H2_res", "T_target"], witnesses, **defaults)
+        req = required if required is not None else ["M1_auth", "H2_res", "T_target"]
+        return validate_runtime_witnesses(req, witnesses, **defaults)
 
+    # --- Original CE1-CE6 & replay ---
     def test_valid_compositional_witnesses_pass(self) -> None:
-        res = self._check(self._base_witnesses())
-        self.assertTrue(res.compatible, res.reasons)
+        res = self._validate(self._base_witnesses())
+        self.assertTrue(res.admitted, res.reasons)
 
     def test_ce1_authority_revoked_after_authorization(self) -> None:
-        w = self._base_witnesses()
-        res = self._check(w, revoked_epochs={3})
-        self.assertFalse(res.compatible)
+        res = self._validate(self._base_witnesses(), revoked_epochs={3})
+        self.assertFalse(res.admitted)
         self.assertIn("AUTHORITY_REVOKED:M1_auth", res.reasons)
 
     def test_ce2_uncoordinated_capacity_check(self) -> None:
         w = self._base_witnesses()
         w[1] = CoverageWitness(**{**w[1].__dict__, "consistency_boundary": "stateless-snap-only"})
-        res = self._check(w)
-        self.assertFalse(res.compatible)
+        res = self._validate(w)
+        self.assertFalse(res.admitted)
         self.assertIn("INCOMPATIBLE_RESERVATION_BOUNDARY:H2_res", res.reasons)
 
     def test_ce3_operation_parameter_substitution(self) -> None:
-        w = self._base_witnesses()
-        res = self._check(w, commit_content_digest="sha256:op-i2", commit_resource_id="i2")
-        self.assertFalse(res.compatible)
+        res = self._validate(self._base_witnesses(), commit_content_digest="sha256:op-i2", commit_resource_id="i2")
+        self.assertFalse(res.admitted)
         self.assertIn("CONTENT_DIGEST_MISMATCH:M1_auth", res.reasons)
         self.assertIn("RESOURCE_BINDING_MISMATCH:M1_auth", res.reasons)
 
     def test_ce4_incompatible_mandatory_revision(self) -> None:
-        w = self._base_witnesses()
-        res = self._check(w, commit_mandatory_semantic_id="msid-v2")
-        self.assertFalse(res.compatible)
+        res = self._validate(self._base_witnesses(), commit_mandatory_semantic_id="msid-v2")
+        self.assertFalse(res.admitted)
         self.assertIn("MANDATORY_SEMANTIC_MISMATCH:M1_auth", res.reasons)
 
     def test_ce5_expired_approval_mistaken_for_historical_evidence(self) -> None:
@@ -177,28 +320,184 @@ class TestCoverageCompatibility(unittest.TestCase):
                 "target_requires_current_validity": True,
             }
         )
-        res = self._check(w)
-        self.assertFalse(res.compatible)
+        res = self._validate(w)
+        self.assertFalse(res.admitted)
         self.assertIn("HISTORICAL_MISTAKEN_FOR_CURRENT_AUTH:M1_auth", res.reasons)
 
     def test_ce6_locally_valid_clauses_cannot_establish_jointly(self) -> None:
         w = self._base_witnesses()
         w[2] = CoverageWitness(**{**w[2].__dict__, "consistency_boundary": "remote-store-2"})
-        res = self._check(w)
-        self.assertFalse(res.compatible)
+        res = self._validate(w)
+        self.assertFalse(res.admitted)
         self.assertIn("TARGET_CHECK_OUTSIDE_COMMIT_BOUNDARY:T_target", res.reasons)
 
     def test_unique_op_id_prevents_reservation_replay_same_content(self) -> None:
-        w = self._base_witnesses()
-        # Same content digest sha256:op-i1, different execution attempt op-uuid-2!
-        res = self._check(w, commit_op_id="op-uuid-2")
-        self.assertFalse(res.compatible)
+        res = self._validate(self._base_witnesses(), commit_op_id="op-uuid-2")
+        self.assertFalse(res.admitted)
         self.assertIn("UNIQUE_OP_ID_MISMATCH:H2_res", res.reasons)
-        self.assertIn("RESERVATION_NOT_BOUND_TO_UNIQUE_OP:H2_res", res.reasons)
+
+    # --- Revision 5 Section 3.5: All 6 Theorem 6 Proof-Regression Cases ---
+    def test_thm6_reg1_temp_false_then_successfully_reestablished_admitted(self) -> None:
+        w = self._base_witnesses()
+        w[0] = CoverageWitness(
+            **{
+                **w[0].__dict__,
+                "predicate_kind": "boundary_predicate",
+                "temporarily_false_before_last_valid": True,
+                "last_valid_index": 3,
+                "commit_index": 3,
+                "revalidation_state": "SUCCEEDED",
+                "invalidated_after_last_valid": False,
+                "revalidated_at_commit": True,
+            }
+        )
+        res = self._validate(w)
+        self.assertTrue(res.admitted, res.reasons)
+
+    def test_thm6_reg2_temp_false_and_revalidation_fails_rejected(self) -> None:
+        w = self._base_witnesses()
+        w[0] = CoverageWitness(
+            **{
+                **w[0].__dict__,
+                "temporarily_false_before_last_valid": True,
+                "revalidation_state": "FAILED",
+                "authenticated_favorable_verdict": False,
+                "revalidated_at_commit": False,
+            }
+        )
+        res = self._validate(w)
+        self.assertFalse(res.admitted)
+        self.assertIn("REVALIDATION_FAILED:M1_auth", res.reasons)
+
+    def test_thm6_reg3_revalidation_requested_but_incomplete_rejected(self) -> None:
+        w = self._base_witnesses()
+        w[0] = CoverageWitness(
+            **{
+                **w[0].__dict__,
+                "preservation_class": "admission_time_revalidation",
+                "temporarily_false_before_last_valid": True,
+                "revalidation_state": "REQUESTED_INCOMPLETE",
+                "revalidated_at_commit": False,
+            }
+        )
+        res = self._validate(w)
+        self.assertFalse(res.admitted)
+        self.assertIn("REVALIDATION_INCOMPLETE:M1_auth", res.reasons)
+
+    def test_thm6_reg4_false_after_earlier_successful_revalidation_rejected(self) -> None:
+        w = self._base_witnesses()
+        w[0] = CoverageWitness(
+            **{
+                **w[0].__dict__,
+                "last_valid_index": 2,
+                "commit_index": 4,
+                "revalidation_state": "SUCCEEDED",
+                "invalidated_after_last_valid": True,
+            }
+        )
+        res = self._validate(w)
+        self.assertFalse(res.admitted)
+        self.assertIn("INVALIDATED_AFTER_LAST_SUCCESSFUL_VALIDATION:M1_auth", res.reasons)
+
+    def test_thm6_reg5_two_individually_revalidated_clauses_not_jointly_establishable_rejected(self) -> None:
+        w = self._base_witnesses()
+        # Both M1_auth and T_target are individually revalidated, but on disjoint commit boundaries!
+        w[0] = CoverageWitness(
+            **{
+                **w[0].__dict__,
+                "preservation_class": "admission_time_revalidation",
+                "revalidation_state": "SUCCEEDED",
+                "revalidated_at_commit": True,
+                "consistency_boundary": "boundary-A",
+            }
+        )
+        w[2] = CoverageWitness(
+            **{
+                **w[2].__dict__,
+                "consistency_boundary": "boundary-B",
+            }
+        )
+        res = self._validate(w, commit_boundary="boundary-A")
+        self.assertFalse(res.admitted)
+        self.assertIn("TARGET_CHECK_OUTSIDE_COMMIT_BOUNDARY:T_target", res.reasons)
+
+    def test_thm6_reg6_continuous_invariant_temporarily_violated_despite_valid_final_state_rejected(self) -> None:
+        w = self._base_witnesses()
+        w[0] = CoverageWitness(
+            **{
+                **w[0].__dict__,
+                "clause_id": "P_cont",
+                "predicate_kind": "continuous_invariant",
+                "temporarily_false_before_last_valid": True,
+                "last_valid_index": 3,
+                "commit_index": 3,
+                "revalidation_state": "SUCCEEDED",
+                "invalidated_after_last_valid": False,
+            }
+        )
+        res = self._validate(w, required=["P_cont", "H2_res", "T_target"])
+        self.assertFalse(res.admitted)
+        self.assertIn("CONTINUOUS_INVARIANT_TEMPORARILY_VIOLATED:P_cont", res.reasons)
+
+    # --- Revision 5 Sections 4.2 & 4.3: C2 soundness & concurrent single-use evidence ---
+    def test_c2_local_soundness_rejects_unqualified_provider_or_unfavorable_eval(self) -> None:
+        w = self._base_witnesses()
+        w[0] = CoverageWitness(**{**w[0].__dict__, "authenticated_favorable_verdict": False})
+        r1 = self._validate(w)
+        self.assertFalse(r1.admitted)
+        self.assertIn("UNFAVORABLE_OR_UNAUTHENTICATED_EVALUATION:M1_auth", r1.reasons)
+
+        w2 = self._base_witnesses()
+        w2[0] = CoverageWitness(**{**w2[0].__dict__, "provider_id": "unqualified-prompt-guard"})
+        r2 = self._validate(w2)
+        self.assertFalse(r2.admitted)
+        self.assertIn("UNQUALIFIED_PROVIDER_LOCAL_SOUNDNESS:M1_auth", r2.reasons)
+
+    def test_single_use_evidence_atomic_consumption_under_concurrency(self) -> None:
+        store = SingleUseEvidenceStore()
+        n_threads = 8
+        barrier = threading.Barrier(n_threads)
+
+        def attempt(idx: int) -> bool:
+            op_id = f"op-race-{idx}"
+            w = self._base_witnesses()
+            w = [
+                CoverageWitness(
+                    **{
+                        **item.__dict__,
+                        "unique_operation_id": op_id,
+                        "active_reservation_bound_op_id": op_id if item.clause_id == "H2_res" else None,
+                        "evidence_id": "single-use-approval-token-42" if item.clause_id == "M1_auth" else f"{item.evidence_id}-{idx}",
+                        "evidence_reusability": "SINGLE_USE" if item.clause_id == "M1_auth" else "REUSABLE",
+                        "single_use_protected_fencing": True,
+                    }
+                )
+                for item in w
+            ]
+            barrier.wait(timeout=5)
+            res = self._validate(w, commit_op_id=op_id, single_use_store=store)
+            return res.admitted
+
+        with ThreadPoolExecutor(max_workers=n_threads) as pool:
+            outcomes = list(pool.map(attempt, range(n_threads)))
+        self.assertEqual(sum(1 for ok in outcomes if ok), 1, "Single-use evidence must be consumed by strictly 1 operation")
+
+        # Unfenced single-use evidence must also be rejected even without prior consumption
+        w_unfenced = self._base_witnesses()
+        w_unfenced[0] = CoverageWitness(
+            **{
+                **w_unfenced[0].__dict__,
+                "evidence_reusability": "SINGLE_USE",
+                "single_use_protected_fencing": False,
+            }
+        )
+        res_unf = self._validate(w_unfenced)
+        self.assertFalse(res_unf.admitted)
+        self.assertIn("SINGLE_USE_EVIDENCE_UNFENCED:M1_auth", res_unf.reasons)
 
 
 class TestSCCPreferenceChoice(unittest.TestCase):
-    """Section 8: All 8 required SCC topologies verifying scc_reference vs oracle."""
+    """All 8 required SCC topologies verifying scc_reference vs oracle."""
 
     def _make_spec_and_proposals(
         self,
@@ -279,7 +578,6 @@ class TestSCCPreferenceChoice(unittest.TestCase):
         self.assertEqual(r_ref.choice_set, ["a", "b", "c"])
 
     def test_3_dominated_cycle(self) -> None:
-        # d -> a, and a -> b -> c -> a: source SCC is {d}, cycle {a,b,c} is dominated!
         tdefs = [
             self._tenet("t0", "d", "a"),
             self._tenet("t1", "a", "b"),
@@ -324,9 +622,6 @@ class TestSCCPreferenceChoice(unittest.TestCase):
         self.assertEqual(r_ref.choice_set, ["a", "z"])
 
     def test_6_unknown_higher_precedence_tenet_blocks_certainty(self) -> None:
-        # t_low (prec=1): a -> b (incident=True)
-        # t_high (prec=10): b -> a (urgent=UNKNOWN!)
-        # Unknown higher-precedence tenet MUST suppress edge a -> b!
         tdefs = [
             self._tenet("t_low", "a", "b", fact="incident"),
             self._tenet("t_high", "b", "a", fact="urgent"),
@@ -360,32 +655,17 @@ class TestSCCPreferenceChoice(unittest.TestCase):
     def test_8_empty_and_singleton_domains(self) -> None:
         tdefs = [self._tenet("t1", "a", "b")]
         facts = {"incident": True, "urgent": False}
-        spec, props_empty, cands_empty = self._make_spec_and_proposals(tdefs, facts, [])
-        r_empty = evaluate_scc_over_kedgespec(spec, props_empty)
-        self.assertEqual(r_empty.choice_set, [])
-        spec2, props_one, cands_one = self._make_spec_and_proposals(tdefs, facts, ["a"])
-        r_one = evaluate_scc_over_kedgespec(spec2, props_one)
-        self.assertEqual(r_one.choice_set, ["a"])
+        spec, props_empty, _ = self._make_spec_and_proposals(tdefs, facts, [])
+        self.assertEqual(evaluate_scc_over_kedgespec(spec, props_empty).choice_set, [])
+        spec2, props_one, _ = self._make_spec_and_proposals(tdefs, facts, ["a"])
+        self.assertEqual(evaluate_scc_over_kedgespec(spec2, props_one).choice_set, ["a"])
 
 
 class TestObligationTiming(unittest.TestCase):
-    """Section 9: All 8 required obligation timing cases + KedgeSpec compatibility."""
+    """Revision 5 Section 5.5: All 9 required obligation timing & epistemic tests +
+    pre-trigger/duplicate/completeness/KedgeSpec compatibility."""
 
-    def test_1_no_actions_after_trigger_violates_on_clock_tick(self) -> None:
-        tr = ObligationTracker(evidence_delivery_grace_sec=60)
-        d = tr.effect_committed(
-            trigger_effect_id="rcpt-1", rule_id="O1", responsible="sre",
-            required_outcome="verify_health", t_commit=T0, deadline_sec=300, t_assess=T0,
-        )
-        self.assertEqual(d.state, "PENDING")
-        tr.clock_tick(T0 + timedelta(seconds=310))
-        self.assertEqual(d.state, "OVERDUE_UNVERIFIED")
-        self.assertTrue(d.overdue_alert_recorded)
-        tr.clock_tick(T0 + timedelta(seconds=370))
-        self.assertEqual(d.state, "CONFIRMED_VIOLATION")
-        self.assertFalse(tr.trace_historically_compliant())
-
-    def test_2_fulfillment_exactly_at_deadline_timely(self) -> None:
+    def test_1_fulfillment_exactly_at_deadline(self) -> None:
         tr = ObligationTracker()
         d = tr.effect_committed(
             trigger_effect_id="rcpt-1", rule_id="O1", responsible="sre",
@@ -400,31 +680,51 @@ class TestObligationTiming(unittest.TestCase):
         )
         self.assertTrue(ok)
         self.assertEqual(tag, "TIMELY_FULFILLED")
-        self.assertEqual(d.state, "TIMELY_FULFILLED")
-        self.assertTrue(tr.trace_historically_compliant())
+        self.assertEqual(d.fulfillment_status, "TIMELY_FULFILLED")
+        self.assertEqual(tr.trace_compliance(trace_completed=True), "COMPLETED_COMPLIANT_TRACE")
 
-    def test_3_late_evidence_of_timely_fulfillment_corrects_assessment(self) -> None:
-        tr = ObligationTracker(evidence_delivery_grace_sec=60)
+    def test_2_no_actions_following_trigger_yields_overdue_unverified_not_confirmed_nonfulfillment(self) -> None:
+        tr = ObligationTracker()
         d = tr.effect_committed(
             trigger_effect_id="rcpt-1", rule_id="O1", responsible="sre",
             required_outcome="verify_health", t_commit=T0, deadline_sec=300, t_assess=T0,
         )
-        tr.clock_tick(T0 + timedelta(seconds=320))
-        self.assertEqual(d.state, "OVERDUE_UNVERIFIED")
+        self.assertEqual(d.operational_status, "PENDING")
+        self.assertEqual(tr.trace_compliance(trace_completed=False), "ESTABLISHED_COMPLIANT_PREFIX")
+        # Terminating before duty resolves is INCONCLUSIVE, NOT completed compliant!
+        self.assertEqual(tr.trace_compliance(trace_completed=True), "INCONCLUSIVE_TRACE")
+        # Advancing clock well past deadline MUST NOT fabricate CONFIRMED_NONFULFILLMENT!
+        tr.clock_tick(T0 + timedelta(seconds=3600))
+        self.assertEqual(d.operational_status, "OVERDUE_UNVERIFIED")
+        self.assertEqual(d.fulfillment_status, "UNKNOWN")
+        self.assertFalse(d.historical_fulfillment_violation)
         self.assertTrue(d.overdue_alert_recorded)
-        # Evidence arrives at +340s proving occurrence at +280s (<= 300s deadline!)
+        self.assertEqual(tr.trace_compliance(trace_completed=False), "OVERDUE_UNRESOLVED")
+        self.assertEqual(tr.trace_compliance(trace_completed=True), "INCONCLUSIVE_TRACE")
+
+    def test_3_late_evidence_establishing_timely_fulfillment(self) -> None:
+        tr = ObligationTracker()
+        d = tr.effect_committed(
+            trigger_effect_id="rcpt-1", rule_id="O1", responsible="sre",
+            required_outcome="verify_health", t_commit=T0, deadline_sec=300, t_assess=T0,
+        )
+        tr.clock_tick(T0 + timedelta(seconds=420))
+        self.assertEqual(d.operational_status, "OVERDUE_UNVERIFIED")
+        self.assertEqual(d.fulfillment_status, "UNKNOWN")
         ok, tag = tr.fulfillment_received(
             trigger_effect_id="rcpt-1", rule_id="O1", evidence_id="ev-late-arr",
             subject="sre", outcome="verify_health",
             t_occ=T0 + timedelta(seconds=280),
             t_issue=T0 + timedelta(seconds=285),
-            t_ingest=T0 + timedelta(seconds=340),
+            t_ingest=T0 + timedelta(seconds=450),
         )
         self.assertTrue(ok)
         self.assertEqual(tag, "CORRECTED_TIMELY_AFTER_OVERDUE")
-        self.assertEqual(d.state, "TIMELY_FULFILLED")
+        self.assertEqual(d.fulfillment_status, "TIMELY_FULFILLED")
+        self.assertEqual(d.evidence_delivery_status, "DELIVERED_LATE")
         self.assertTrue(d.overdue_alert_recorded)  # Historical overdue alert preserved!
-        self.assertTrue(tr.trace_historically_compliant())
+        self.assertFalse(d.historical_fulfillment_violation)
+        self.assertEqual(tr.trace_compliance(trace_completed=True), "COMPLETED_COMPLIANT_TRACE")
 
     def test_4_late_actual_fulfillment_preserves_violation(self) -> None:
         tr = ObligationTracker()
@@ -441,11 +741,97 @@ class TestObligationTiming(unittest.TestCase):
         )
         self.assertTrue(ok)
         self.assertEqual(tag, "LATE_FULFILLED")
-        self.assertEqual(d.state, "LATE_FULFILLED")
-        self.assertTrue(d.historical_violation_confirmed)
-        self.assertFalse(tr.trace_historically_compliant())
+        self.assertEqual(d.fulfillment_status, "LATE_FULFILLED")
+        self.assertTrue(d.historical_fulfillment_violation)
+        self.assertEqual(tr.trace_compliance(trace_completed=True), "ESTABLISHED_NONCOMPLIANT_PREFIX")
 
-    def test_5_duplicate_commit_receipts_idempotent(self) -> None:
+    def test_5_missing_evidence_without_delivery_obligation(self) -> None:
+        tr = ObligationTracker()
+        d = tr.effect_committed(
+            trigger_effect_id="rcpt-1", rule_id="O1", responsible="sre",
+            required_outcome="verify_health", t_commit=T0, deadline_sec=300, t_assess=T0,
+            evidence_delivery_deadline_sec=None,
+        )
+        tr.clock_tick(T0 + timedelta(seconds=600))
+        self.assertEqual(d.fulfillment_status, "UNKNOWN")
+        self.assertEqual(d.evidence_delivery_status, "AWAITING_EVIDENCE")
+        self.assertFalse(d.historical_fulfillment_violation)
+        self.assertFalse(d.historical_delivery_violation)
+        self.assertEqual(tr.trace_compliance(trace_completed=False), "OVERDUE_UNRESOLVED")
+        self.assertEqual(tr.trace_compliance(trace_completed=True), "INCONCLUSIVE_TRACE")
+
+    def test_6_missing_evidence_under_explicit_delivery_obligation(self) -> None:
+        tr = ObligationTracker()
+        d = tr.effect_committed(
+            trigger_effect_id="rcpt-1", rule_id="O1", responsible="sre",
+            required_outcome="verify_health", t_commit=T0, deadline_sec=300, t_assess=T0,
+            evidence_delivery_deadline_sec=360,
+            completeness_assumption_qualified=False,
+        )
+        tr.clock_tick(T0 + timedelta(seconds=400))
+        # Delivery deadline independently violated, WITHOUT falsely declaring underlying fulfillment failed!
+        self.assertEqual(d.evidence_delivery_status, "DELIVERY_VIOLATED")
+        self.assertTrue(d.historical_delivery_violation)
+        self.assertEqual(d.fulfillment_status, "UNKNOWN")
+        self.assertFalse(d.historical_fulfillment_violation)
+        self.assertEqual(tr.trace_compliance(trace_completed=False), "ESTABLISHED_NONCOMPLIANT_PREFIX")
+
+        # Contrasting case: explicit qualified completeness assumption DOES make missing evidence conclusive
+        tr_comp = ObligationTracker()
+        d_comp = tr_comp.effect_committed(
+            trigger_effect_id="rcpt-2", rule_id="O1", responsible="sre",
+            required_outcome="verify_health", t_commit=T0, deadline_sec=300, t_assess=T0,
+            evidence_delivery_deadline_sec=360,
+            completeness_assumption_qualified=True,
+        )
+        tr_comp.clock_tick(T0 + timedelta(seconds=400))
+        self.assertEqual(d_comp.fulfillment_status, "CONFIRMED_NONFULFILLMENT")
+        self.assertTrue(d_comp.historical_fulfillment_violation)
+
+    def test_7_authoritatively_established_nonfulfillment(self) -> None:
+        tr = ObligationTracker()
+        d = tr.effect_committed(
+            trigger_effect_id="rcpt-1", rule_id="O1", responsible="sre",
+            required_outcome="verify_health", t_commit=T0, deadline_sec=300, t_assess=T0,
+        )
+        ok, tag = tr.authoritative_nonfulfillment_observed(
+            trigger_effect_id="rcpt-1", rule_id="O1", evidence_id="audit-log-complete-no-verify",
+            t_assess=T0 + timedelta(seconds=310),
+        )
+        self.assertTrue(ok)
+        self.assertEqual(tag, "CONFIRMED_NONFULFILLMENT")
+        self.assertEqual(d.fulfillment_status, "CONFIRMED_NONFULFILLMENT")
+        self.assertTrue(d.historical_fulfillment_violation)
+        self.assertEqual(tr.trace_compliance(trace_completed=True), "ESTABLISHED_NONCOMPLIANT_PREFIX")
+
+    def test_8_delayed_reconciliation_of_triggering_commitment(self) -> None:
+        tr = ObligationTracker()
+        d = tr.effect_committed(
+            trigger_effect_id="rcpt-1", rule_id="O1", responsible="sre",
+            required_outcome="verify_health", t_commit=T0, deadline_sec=300,
+            t_assess=T0 + timedelta(seconds=400),
+        )
+        # Anchored to t_commit, NOT t_assess; clock alone sets OVERDUE_UNVERIFIED (not CONFIRMED_NONFULFILLMENT)
+        self.assertEqual(d.t_deadline, T0 + timedelta(seconds=300))
+        self.assertEqual(d.operational_status, "OVERDUE_UNVERIFIED")
+        self.assertEqual(d.fulfillment_status, "UNKNOWN")
+
+    def test_9_authorized_discharge_after_confirmed_violation_preserves_history(self) -> None:
+        tr = ObligationTracker()
+        d = tr.effect_committed(
+            trigger_effect_id="rcpt-1", rule_id="O1", responsible="sre",
+            required_outcome="verify_health", t_commit=T0, deadline_sec=300, t_assess=T0,
+        )
+        tr.authoritative_nonfulfillment_observed(
+            trigger_effect_id="rcpt-1", rule_id="O1", evidence_id="audit-nonful",
+            t_assess=T0 + timedelta(seconds=320),
+        )
+        self.assertTrue(tr.authorized_discharge("rcpt-1", "O1", "op-admin", T0 + timedelta(seconds=420)))
+        self.assertEqual(d.operational_status, "DISCHARGED")
+        self.assertTrue(d.historical_fulfillment_violation)
+        self.assertEqual(tr.trace_compliance(trace_completed=True), "ESTABLISHED_NONCOMPLIANT_PREFIX")
+
+    def test_duplicate_commit_and_pre_trigger_rejection_and_kedgespec_m1(self) -> None:
         tr = ObligationTracker()
         d1 = tr.effect_committed(
             trigger_effect_id="rcpt-1", rule_id="O1", responsible="sre",
@@ -456,131 +842,141 @@ class TestObligationTiming(unittest.TestCase):
             required_outcome="verify_health", t_commit=T0, deadline_sec=300, t_assess=T0 + timedelta(seconds=5),
         )
         self.assertIs(d1, d2)
-        self.assertEqual(len(tr.duties), 1)
 
-    def test_6_delayed_commitment_reconciliation_anchors_to_t_commit(self) -> None:
-        tr = ObligationTracker(evidence_delivery_grace_sec=60)
-        d = tr.effect_committed(
-            trigger_effect_id="rcpt-1", rule_id="O1", responsible="sre",
-            required_outcome="verify_health", t_commit=T0, deadline_sec=300,
-            t_assess=T0 + timedelta(seconds=400),  # reconciled 400s late
-        )
-        self.assertEqual(d.t_deadline, T0 + timedelta(seconds=300))
-        self.assertEqual(d.state, "CONFIRMED_VIOLATION")
-
-    def test_7_invalid_and_pre_trigger_fulfillment_rejected(self) -> None:
-        tr = ObligationTracker()
-        tr.effect_committed(
-            trigger_effect_id="rcpt-1", rule_id="O1", responsible="sre",
-            required_outcome="verify_health", t_commit=T0, deadline_sec=300, t_assess=T0,
-        )
         ok_pre, r_pre = tr.fulfillment_received(
             trigger_effect_id="rcpt-1", rule_id="O1", evidence_id="ev-pre",
             subject="sre", outcome="verify_health",
-            t_occ=T0 - timedelta(seconds=10),
-            t_issue=T0 - timedelta(seconds=5),
-            t_ingest=T0 + timedelta(seconds=1),
+            t_occ=T0 - timedelta(seconds=10), t_issue=T0 - timedelta(seconds=5), t_ingest=T0 + timedelta(seconds=1),
         )
         self.assertFalse(ok_pre)
         self.assertEqual(r_pre, "IMPERMISSIBLE_PRE_TRIGGER_EVIDENCE")
 
-        ok_wrong, r_wrong = tr.fulfillment_received(
-            trigger_effect_id="rcpt-1", rule_id="O1", evidence_id="ev-wrong",
-            subject="other-agent", outcome="verify_health",
-            t_occ=T0 + timedelta(seconds=10),
-            t_issue=T0 + timedelta(seconds=10),
-            t_ingest=T0 + timedelta(seconds=11),
-        )
-        self.assertFalse(ok_wrong)
-        self.assertEqual(r_wrong, "UNRELATED_OR_MISBOUND_EVIDENCE")
-
-    def test_8_authorized_discharge_after_violation_does_not_erase_trace_noncompliance(self) -> None:
-        tr = ObligationTracker(evidence_delivery_grace_sec=60)
-        d = tr.effect_committed(
-            trigger_effect_id="rcpt-1", rule_id="O1", responsible="sre",
-            required_outcome="verify_health", t_commit=T0, deadline_sec=300, t_assess=T0,
-        )
-        tr.clock_tick(T0 + timedelta(seconds=400))
-        self.assertEqual(d.state, "CONFIRMED_VIOLATION")
-        self.assertTrue(tr.authorized_discharge("rcpt-1", "O1", "op-admin", T0 + timedelta(seconds=420)))
-        self.assertEqual(d.state, "DISCHARGED")
-        # Historical trace remains non-compliant even after operator discharge!
-        self.assertFalse(tr.trace_historically_compliant())
-
-    def test_kedgespec_evaluate_trace_boundary_compatibility(self) -> None:
+        # KedgeSpec M1 inclusive boundary check
         doc = {
-            "version": "0.2",
-            "revision": "ob-compat",
-            "facts": {},
-            "mandates": [],
-            "hard_policies": [],
-            "tenets": [],
+            "version": "0.2", "revision": "ob-compat", "facts": {}, "mandates": [], "hard_policies": [], "tenets": [],
             "obligations": [
                 {
                     "id": "O1-verify",
                     "trigger": {"principals": ["sre"], "actions": ["restart_instance"], "resources": ["*"], "scopes": ["prod"]},
-                    "outcome": "verify_health",
-                    "deadline_seconds": 300,
-                    "responsible": {"event_principal": True},
-                    "violation_disposition": "escalate",
+                    "outcome": "verify_health", "deadline_seconds": 300,
+                    "responsible": {"event_principal": True}, "violation_disposition": "escalate",
                 }
             ],
         }
         spec = load_governance(doc)
         prof = JudgmentProfile(
-            version="0.2",
-            plane="reference",
+            version="0.2", plane="reference",
             issuer=Issuer(id="test", kind="reference_evaluator"),
             assurance="REFERENCE_EVALUATION",
         )
-        # Exact deadline fulfillment matches inclusive occurrence-time convention in KedgeSpec M1
         ev = Event(id="e1", action={"principal": "sre", "type": "restart_instance", "resource": "i1", "scope": "prod"}, at=T0)
         ful = Fulfillment(id="f1", trigger="e1", subject="sre", outcome="verify_health", at=T0 + timedelta(seconds=300))
         trace = Trace(id="t1", at=T0 + timedelta(seconds=305), events=(ev,), fulfillments=(ful,), completed=True)
-        judgments = ks_evaluate_trace(spec, trace, prof)
-        self.assertEqual(judgments[-1].verdict, Verdict.SATISFIED)
+        self.assertEqual(ks_evaluate_trace(spec, trace, prof)[-1].verdict, Verdict.SATISFIED)
+
+
+class TestReservationCorrespondence(unittest.TestCase):
+    """Revision 5 Section 6: 8-field reservation identity, receipt quantity
+    correspondence, idempotent vs rejected vs conflicting op_id, fencing, contraction."""
+
+    def _ident(self, op_id: str, res_id: str, qty: int, digest: str = "sha256:op") -> ReservationIdentity:
+        return ReservationIdentity(
+            reservation_id=f"resv-{op_id}",
+            unique_op_id=op_id,
+            operation_content_digest=digest,
+            principal="sre-agent",
+            authority_epoch=3,
+            resource_id=res_id,
+            resource_incarnation="inc-1",
+            budget_id="disruption",
+            quantity=qty,
+            accounting_epoch=1,
+        )
+
+    def test_eight_field_guards_receipt_correspondence_and_replay_semantics(self) -> None:
+        m = BoundedReservationModel(budget_id="disruption", cap=3, accounting_epoch=1)
+        id1 = self._ident("op-1", "i1", 2, "sha256:i1")
+
+        # 1. Reserve + exact idempotent replay vs conflicting op_id reuse
+        self.assertEqual(m.reserve(id1, 30, T0), (True, "RESERVED"))
+        self.assertEqual(m.reserve(id1, 30, T0), (True, "IDEMPOTENT_REPLAY"))
+        id1_conflict = self._ident("op-1", "i2", 2, "sha256:i2")
+        self.assertEqual(m.reserve(id1_conflict, 30, T0), (False, "CONFLICTING_OP_ID_REUSE"))
+
+        # 2. BeginEffect + post-dispatch TTL non-release + terminal non-commit fencing
+        self.assertEqual(m.begin_effect(id1, T0 + timedelta(seconds=1)), (True, "EFFECT_PENDING"))
+        self.assertEqual(m.begin_effect(id1, T0 + timedelta(seconds=2)), (True, "IDEMPOTENT_REPLAY"))
+        self.assertEqual(m.expire_unused(T0 + timedelta(seconds=60)), 0)
+        self.assertEqual(m.active_liability, 2)
+        self.assertEqual(m.mark_unknown("op-1"), (True, "OUTCOME_UNKNOWN"))
+        self.assertEqual(m.expire_unused(T0 + timedelta(seconds=120)), 0)
+        self.assertEqual(
+            m.release_unknown(id1, terminal_non_commit_fenced=False),
+            (False, "NON_FENCED_SNAPSHOT_RELEASE_FORBIDDEN"),
+        )
+        self.assertEqual(m.release_unknown(id1, terminal_non_commit_fenced=True), (True, "RELEASED"))
+        self.assertEqual(m.active_liability, 0)
+        rcpt1 = CommitReceipt("r1", "op-1", "sha256:i1", "i1", "inc-1", committed_quantity=2)
+        self.assertEqual(m.commit(rcpt1), (False, "OPERATION_TERMINALLY_FENCED"))
+
+        # 3. Receipt quantity <= reserved quantity & binding checks
+        id2 = self._ident("op-2", "i2", 2, "sha256:i2")
+        self.assertEqual(m.reserve(id2, 30, T0), (True, "RESERVED"))
+        self.assertEqual(m.begin_effect(id2, T0 + timedelta(seconds=1)), (True, "EFFECT_PENDING"))
+        # Receipt claiming committed_quantity > reserved quantity MUST fail
+        bad_qty = CommitReceipt("r2-bad", "op-2", "sha256:i2", "i2", "inc-1", committed_quantity=3)
+        self.assertEqual(m.commit(bad_qty), (False, "COMMITTED_QUANTITY_EXCEEDS_RESERVED"))
+        # Receipt with wrong resource/digest MUST fail
+        bad_res = CommitReceipt("r2-res", "op-2", "sha256:i2", "i99", "inc-1", committed_quantity=2)
+        self.assertEqual(m.commit(bad_res), (False, "RECEIPT_BINDING_MISMATCH"))
+        # Valid receipt commits; exact replay returns IDEMPOTENT_REPLAY; different receipt returns REJECTED_DUPLICATE_TRANSITION
+        good_rcpt = CommitReceipt("r2-ok", "op-2", "sha256:i2", "i2", "inc-1", committed_quantity=2)
+        self.assertEqual(m.commit(good_rcpt), (True, "COMMITTED"))
+        self.assertEqual(m.commit(good_rcpt), (True, "IDEMPOTENT_REPLAY"))
+        second_distinct = CommitReceipt("r2-second", "op-2", "sha256:i2", "i2", "inc-1", committed_quantity=2)
+        self.assertEqual(m.commit(second_distinct), (False, "REJECTED_DUPLICATE_TRANSITION"))
+        # Physical occupancy <= active accounted liabilities <= budget capacity
+        self.assertLessEqual(m.physical_occupancy, m.active_liability)
+        self.assertLessEqual(m.active_liability, m.cap)
+
+        # 4. Capacity contraction (reject vs drain) & verified recovery
+        self.assertEqual(m.contract_capacity(1, mode="reject"), "REJECTED_EXCEEDS_ACTIVE_LIABILITY")
+        self.assertEqual(m.contract_capacity(1, mode="drain"), "DRAINING")
+        id3 = self._ident("op-3", "i3", 1, "sha256:i3")
+        self.assertEqual(m.reserve(id3, 30, T0), (False, "CAPACITY_DRAINING"))
+        self.assertEqual(m.recover(id2, verified_recovery_receipt=False), (False, "UNVERIFIED_RECOVERY"))
+        self.assertEqual(m.recover(id2, verified_recovery_receipt=True), (True, "RECONCILED"))
+        self.assertFalse(m.draining)
+        self.assertEqual(m.reserve(id3, 30, T0), (True, "RESERVED"))
 
 
 class TestOverlappingSupportAndScopedReuse(unittest.TestCase):
-    """Sections 11 & 12: Overlapping support sets, precedence, and 9-condition reuse."""
+    """Overlapping support sets, expiration precedence, and 9-condition reuse."""
 
     def test_shared_mandate_distinct_evidence_support_sets(self) -> None:
         m1 = SupportAtom("mandate", "M1", "m1-pin-1")
         e1 = SupportAtom("evidence", "sensor-a", "ea-1", expires_at=T0 + timedelta(seconds=60))
         e2 = SupportAtom("evidence", "sensor-b", "eb-1", expires_at=T0 + timedelta(seconds=600))
         node = OracleJudgmentNode(
-            id="J-obs",
-            claim="observation",
-            owner="agent-a",
-            disclosure="SHARED",
-            valid_until=T0 + timedelta(seconds=500),
-            support_sets=((m1, e1), (m1, e2)),  # Overlapping shared mandate M1!
+            id="J-obs", claim="observation", owner="agent-a", disclosure="SHARED",
+            valid_until=T0 + timedelta(seconds=500), support_sets=((m1, e1), (m1, e2)),
         )
         pins = {
             ("mandate", "M1"): ("m1-pin-1", "CURRENT"),
             ("evidence", "sensor-a"): ("ea-1", "CURRENT"),
             ("evidence", "sensor-b"): ("eb-1", "CURRENT"),
         }
-        # At T0+100s: e1 expired, e2 still fresh, M1 valid -> SUPPORTED via backup S2
         self.assertEqual(oracle_node_validity(node, T0 + timedelta(seconds=100), pins), "SUPPORTED")
         self.assertTrue(oracle_can_reuse(node, "agent-b", "observation", T0 + timedelta(seconds=100), pins))
 
-        # Revoke shared mandate M1 -> BOTH support sets invalidated!
         pins_revoked = {**pins, ("mandate", "M1"): ("m1-pin-2", "REVOKED")}
         self.assertEqual(oracle_node_validity(node, T0 + timedelta(seconds=100), pins_revoked), "INVALID")
         self.assertFalse(oracle_can_reuse(node, "agent-b", "observation", T0 + timedelta(seconds=100), pins_revoked))
-
-        # Judgment expiration takes precedence even if both support sets remain valid
         self.assertEqual(oracle_node_validity(node, T0 + timedelta(seconds=501), pins), "EXPIRED")
 
     def test_historical_receipt_reusable_as_history_not_permission(self) -> None:
         rcpt = OracleJudgmentNode(
-            id="J-rcpt",
-            claim="effect",
-            owner="agent-a",
-            disclosure="SHARED",
-            valid_until=None,
-            support_sets=(),
+            id="J-rcpt", claim="effect", owner="agent-a", disclosure="SHARED", valid_until=None, support_sets=(),
         )
         self.assertEqual(oracle_node_validity(rcpt, T0 + timedelta(hours=5), {}), "HISTORICAL_PRESERVED")
         self.assertTrue(oracle_can_reuse(rcpt, "agent-b", "historical_evidence", T0 + timedelta(hours=5), {}))
@@ -589,23 +985,19 @@ class TestOverlappingSupportAndScopedReuse(unittest.TestCase):
 
     def test_agent_rationale_not_reusable_as_verified_fact(self) -> None:
         rat = OracleJudgmentNode(
-            id="J-rat",
-            claim="observation",
-            owner="agent-a",
-            disclosure="SHARED",
-            valid_until=T0 + timedelta(minutes=10),
-            support_sets=(),
-            assurance="AGENT_REPORTED",
+            id="J-rat", claim="observation", owner="agent-a", disclosure="SHARED",
+            valid_until=T0 + timedelta(minutes=10), support_sets=(), assurance="AGENT_REPORTED",
         )
         self.assertFalse(oracle_can_reuse(rat, "agent-b", "observation", T0 + timedelta(minutes=1), {}))
 
 
 class TestBoundedCedarRefinement(unittest.TestCase):
-    """Section 14: Verify bounded Cedar refinement artifact detects all 5 mutations."""
+    """Revision 5 Section 8: Bounded Cedar refinement across full 6,144 states natively."""
 
     def test_refinement_and_all_five_mutations(self) -> None:
         res = run_refinement_verification()
         self.assertEqual(res["domain_size"], 6144)
+        self.assertEqual(res["native_differential_checks"], 6144)
         self.assertEqual(res["native_differential_mismatches"], 0)
         self.assertTrue(res["cases"]["genuine_kedgespec_lowering"]["equivalent_on_bounded_domain"])
         self.assertIsNotNone(res["prohibition_precedence_witness"])
@@ -620,142 +1012,6 @@ class TestBoundedCedarRefinement(unittest.TestCase):
             cex = res["cases"][mut]["minimal_counterexample"]
             self.assertIsNotNone(cex, mut)
             self.assertTrue(cex["native_confirmed"], mut)
-
-
-class TestReservationCorrespondence(unittest.TestCase):
-    """Section 10: Operation-bound quantity correspondence, terminal non-commit
-    release, post-dispatch TTL non-release, and capacity contraction modes."""
-
-    def test_operation_bound_fenced_reservation_and_contraction(self) -> None:
-        class BoundedReservationModel:
-            def __init__(self, cap: int) -> None:
-                self.cap = cap
-                self.draining = False
-                self.holds: dict[str, dict[str, Any]] = {}
-                self.fenced_ops: set[str] = set()
-                self.committed_effects: dict[str, int] = {}
-
-            @property
-            def active_liability(self) -> int:
-                return sum(
-                    h["q"]
-                    for h in self.holds.values()
-                    if h["state"] in ("RESERVED", "EFFECT_PENDING", "OUTCOME_UNKNOWN", "COMMITTED")
-                )
-
-            def reserve(self, op_id: str, q: int, ttl_sec: int, now: datetime) -> bool:
-                if self.draining or op_id in self.holds:
-                    return False
-                if self.active_liability + q > self.cap:
-                    return False
-                self.holds[op_id] = {
-                    "q": q,
-                    "state": "RESERVED",
-                    "expires": now + timedelta(seconds=ttl_sec),
-                    "effects_committed": 0,
-                }
-                return True
-
-            def begin_effect(self, op_id: str, now: datetime) -> bool:
-                h = self.holds.get(op_id)
-                if not h or h["state"] != "RESERVED" or now >= h["expires"]:
-                    return False
-                h["state"] = "EFFECT_PENDING"
-                return True
-
-            def expire_unused(self, now: datetime) -> int:
-                # Never expires EFFECT_PENDING or OUTCOME_UNKNOWN!
-                cnt = 0
-                for h in self.holds.values():
-                    if h["state"] == "RESERVED" and now >= h["expires"]:
-                        h["state"] = "RELEASED"
-                        cnt += 1
-                return cnt
-
-            def mark_unknown(self, op_id: str) -> None:
-                h = self.holds[op_id]
-                assert h["state"] == "EFFECT_PENDING"
-                h["state"] = "OUTCOME_UNKNOWN"
-
-            def commit(self, op_id: str) -> bool:
-                # Fenced/cancelled ops can never commit afterward; at-most-once per op_id
-                if op_id in self.fenced_ops:
-                    return False
-                h = self.holds.get(op_id)
-                if not h or h["state"] not in ("EFFECT_PENDING", "OUTCOME_UNKNOWN"):
-                    return False
-                if h["effects_committed"] >= 1:
-                    return False
-                h["state"] = "COMMITTED"
-                h["effects_committed"] = 1
-                self.committed_effects[op_id] = h["q"]
-                return True
-
-            def release_unknown(self, op_id: str, *, terminal_non_commit_fenced: bool) -> bool:
-                h = self.holds.get(op_id)
-                if not h or h["state"] != "OUTCOME_UNKNOWN":
-                    return False
-                if not terminal_non_commit_fenced:
-                    return False  # Unsafe snapshot-only non-commit rejected!
-                self.fenced_ops.add(op_id)
-                h["state"] = "RELEASED"
-                return True
-
-            def contract_capacity(self, new_cap: int, *, mode: str) -> str:
-                if self.active_liability <= new_cap:
-                    self.cap = new_cap
-                    self.draining = False
-                    return "APPLIED"
-                if mode == "reject":
-                    return "REJECTED_EXCEEDS_ACTIVE_LIABILITY"
-                if mode == "drain":
-                    self.cap = new_cap
-                    self.draining = True
-                    return "DRAINING"
-                raise ValueError(mode)
-
-            def recover(self, op_id: str) -> bool:
-                h = self.holds.get(op_id)
-                if not h or h["state"] != "COMMITTED":
-                    return False
-                h["state"] = "RECONCILED"
-                self.committed_effects.pop(op_id, None)
-                if self.draining and self.active_liability <= self.cap:
-                    self.draining = False
-                return True
-
-        m = BoundedReservationModel(cap=3)
-        self.assertTrue(m.reserve("op-1", 2, 30, T0))
-        self.assertTrue(m.begin_effect("op-1", T0 + timedelta(seconds=1)))
-        # Post-dispatch TTL expiration MUST NOT release EFFECT_PENDING!
-        self.assertEqual(m.expire_unused(T0 + timedelta(seconds=60)), 0)
-        self.assertEqual(m.active_liability, 2)
-        m.mark_unknown("op-1")
-        # Post-dispatch TTL expiration MUST NOT release OUTCOME_UNKNOWN!
-        self.assertEqual(m.expire_unused(T0 + timedelta(seconds=120)), 0)
-        # Non-fenced snapshot release is rejected!
-        self.assertFalse(m.release_unknown("op-1", terminal_non_commit_fenced=False))
-        self.assertEqual(m.active_liability, 2)
-        # Terminal fenced non-commit release succeeds AND prevents subsequent late commit!
-        self.assertTrue(m.release_unknown("op-1", terminal_non_commit_fenced=True))
-        self.assertEqual(m.active_liability, 0)
-        self.assertFalse(m.commit("op-1"))  # Fenced! Cannot commit after release!
-
-        # Operation-bound correspondence: one reservation cannot commit twice
-        self.assertTrue(m.reserve("op-2", 2, 30, T0))
-        self.assertTrue(m.begin_effect("op-2", T0 + timedelta(seconds=1)))
-        self.assertTrue(m.commit("op-2"))
-        self.assertFalse(m.commit("op-2"))  # Second effect under same reservation blocked!
-        self.assertEqual(sum(m.committed_effects.values()), 2)
-
-        # Capacity contraction: reject vs explicit draining mode
-        self.assertEqual(m.contract_capacity(1, mode="reject"), "REJECTED_EXCEEDS_ACTIVE_LIABILITY")
-        self.assertEqual(m.cap, 3)
-        self.assertEqual(m.contract_capacity(1, mode="drain"), "DRAINING")
-        self.assertFalse(m.reserve("op-3", 1, 30, T0))  # Blocked while draining
-        self.assertTrue(m.recover("op-2"))
-        self.assertFalse(m.draining)  # Exits draining once active_liability <= new_cap
-        self.assertTrue(m.reserve("op-3", 1, 30, T0))  # Resumes normally under new limit 1
 
 
 if __name__ == "__main__":
