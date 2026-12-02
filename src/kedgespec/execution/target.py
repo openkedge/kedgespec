@@ -29,6 +29,10 @@ class TargetStore:
                     id TEXT PRIMARY KEY, digest TEXT NOT NULL, binding TEXT NOT NULL,
                     data TEXT NOT NULL, receipt TEXT, uncertain INTEGER NOT NULL DEFAULT 0
                 );
+                CREATE TABLE IF NOT EXISTS invocation_progress (
+                    operation_id TEXT PRIMARY KEY,
+                    phase TEXT NOT NULL CHECK (phase IN ('DISPATCH_PENDING','PROVEN_NON_COMMIT'))
+                );
                 CREATE TABLE IF NOT EXISTS journal (
                     sequence INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, operation_id TEXT NOT NULL, record TEXT NOT NULL
                 );

@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "version",
+    "provider",
+    "descriptor",
+    "scopes",
+    "resources",
+    "principals",
+    "facts",
+    "requirements",
+    "contracts",
+    "evidence"
+  ],
+  "properties": {
+    "version": {
+      "const": "0.1"
+    },
+    "provider": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "descriptor": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "scopes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "principals": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "facts": {
+      "type": "object",
+      "additionalProperties": {
+        "const": "target_transaction"
+      }
+    },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "rule",
+          "id",
+          "kind",
+          "payload"
+        ],
+        "properties": {
+          "rule": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "kind": {
+            "const": "approval"
+          },
+          "payload": {
+            "type": "object",
+            "required": [
+              "approval_type",
+              "authority",
+              "binding"
+            ],
+            "properties": {
+              "approval_type": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "authority": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "binding": {
+                "const": "exact_action"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "contracts": {
+      "type": "object",
+      "required": [
+        "bound_authority",
+        "accounting",
+        "receipt",
+        "approval"
+      ],
+      "properties": {
+        "bound_authority": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "accounting": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "receipt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "approval": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "additionalProperties": false
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  },
+  "additionalProperties": false
+}

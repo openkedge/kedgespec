@@ -4,6 +4,7 @@ from collections.abc import Callable
 
 from ..case import Proposal
 from ..execution.admission import AdmissionError, LocalRestart
+from ..execution.invocation import Phase, outcome
 from ..execution.operations import Operation
 from ..lifecycle.runtime import active_harness
 
@@ -62,13 +63,9 @@ def invoke_candidate(
     requirements = inspection["requirements"]
     advisory = inspection["advisory"] + inspection["preference"]["judgments"]
     records = []
+    degraded: set[str] = set()
 
-    def report(result: dict, duties: list[dict]) -> dict:
-        if publish:
-            for row in {
-                row["id"]: row for row in (*advisory, *records, *duties)
-            }.values():
-                publish(row)
+    def report(result: dict, phase: Phase, next_action: str) -> dict:
         code = result.get("code")
         if code in FEEDBACK:
             verdict, reason = FEEDBACK[code]
@@ -81,14 +78,68 @@ def invoke_candidate(
                 ),
                 "requirements": requirements["outstanding_requirements"],
             }
+        try:
+            state = provider.inspect_invocation(operation, credential)
+        except Exception:  # noqa: BLE001 - preserve provider state across callback failures
+            degraded.add("provider_state")
+            state = {}
+        try:
+            duties = (
+                [
+                    row
+                    for row in provider.aggregate_records()
+                    if row["kind"] == "DUTY_CREATED"
+                    and row["definition"]["operation"] == operation.digest
+                ]
+                if state.get("receipt") or result.get("receipt")
+                else []
+            )
+        except Exception:  # noqa: BLE001 - preserve provider state across callback failures
+            degraded.add("obligations")
+            duties = []
+        if publish:
+            for row in {
+                row["id"]: row for row in (*advisory, *records, *duties)
+            }.values():
+                try:
+                    publish(row)
+                except Exception:  # noqa: BLE001 - preserve provider state across callback failures
+                    degraded.add("reasoning_publication")
+                    break
+        obligations = [
+            {"id": row["duty"], "deadline": row["definition"]["deadline"]}
+            for row in duties
+        ]
         return {
             "result": result,
             "records": [row["id"] for row in (*records, *duties)],
-            "obligations": [
-                {"id": row["duty"], "deadline": row["definition"]["deadline"]}
-                for row in duties
-            ],
+            "obligations": obligations,
+            "invocation": outcome(
+                phase,
+                operation,
+                provider="kedgespec/local-sqlite-restart",
+                governance=state.get("governance", preflight["governance"]),
+                state=state,
+                reference=(result.get("receipt") or {}).get("id")
+                or (records[-1]["id"] if records else None),
+                obligations=None
+                if "obligations" in degraded
+                or (not state and not result.get("receipt"))
+                else obligations,
+                next_action=next_action,
+            ),
+            "reporting": {
+                "status": "DEGRADED" if degraded else "AVAILABLE",
+                "missing": sorted(degraded),
+            },
         }
+
+    def uncertain(code: str) -> dict:
+        return report(
+            {"status": "OUTCOME_UNKNOWN", "code": code},
+            Phase.RECONCILIATION_REQUIRED,
+            "QUERY_ORIGINAL_OPERATION",
+        )
 
     try:
         prepared = provider.prepare(
@@ -96,30 +147,100 @@ def invoke_candidate(
             credential,
             proposal_dependencies=(preflight["id"], requirements["id"]),
         )
-        binding = prepared["binding"]
-        records.extend(prepared["records"])
-        phase = prepared.get("operation_state")
-        if phase == "RECONCILIATION_REQUIRED":
-            return report({"status": "OUTCOME_UNKNOWN", "code": phase}, [])
-        if phase != "COMMITTED" and inspection["budget"]["budgets"]:
-            reservation = provider.reserve(operation, binding, credential)
-            if reservation.get("judgment"):
-                records.append(reservation["judgment"])
-            if reservation["status"] != "RESERVED":
-                return report({"status": "REFUSED", "code": reservation["code"]}, [])
-        result = provider.execute(
-            operation,
-            binding,
-            credential,
-            () if phase == "COMMITTED" else evidence_for(operation),
-        )
     except AdmissionError as exc:
-        return report({"status": "REFUSED", "code": exc.code}, [])
+        return report(
+            {"status": "REFUSED", "code": exc.code},
+            Phase.INVALID_PROPOSAL,
+            "REVIEW_PROPOSAL",
+        )
+    except Exception:  # noqa: BLE001 - preserve provider state across callback failures
+        return uncertain("PREPARATION_UNAVAILABLE")
+    binding = prepared["binding"]
+    records.extend(prepared["records"])
+    phase = prepared.get("operation_state")
+    if phase == "PROVEN_NON_COMMIT":
+        return report(
+            {"status": "REJECTED", "code": "OPERATION_FENCED"},
+            Phase.PROVEN_NON_COMMIT,
+            "REVIEW_NEW_PROPOSAL",
+        )
+    if phase in {"RECONCILIATION_REQUIRED", "DISPATCH_PENDING"}:
+        return uncertain("RECONCILIATION_REQUIRED")
+    if phase == "COMMITTED":
+        try:
+            result = provider.execute(operation, binding, credential, ())
+        except Exception:  # noqa: BLE001 - preserve provider state across callback failures
+            return uncertain("RECEIPT_UNAVAILABLE")
+        return report(result, Phase.HISTORICAL_RESULT, "INSPECT_ORIGINAL_RECEIPT")
+    reserved = False
+    if inspection["budget"]["budgets"]:
+        try:
+            reservation = provider.reserve(operation, binding, credential)
+        except AdmissionError as exc:
+            return report(
+                {"status": "REFUSED", "code": exc.code},
+                Phase.INVALID_PROPOSAL,
+                "REVIEW_PROPOSAL",
+            )
+        except Exception:  # noqa: BLE001 - preserve provider state across callback failures
+            return uncertain("RESERVATION_OUTCOME_UNKNOWN")
+        records.extend(reservation.get("judgments", ()))
+        if reservation.get("judgment"):
+            records.append(reservation["judgment"])
+        if reservation["status"] != "RESERVED":
+            code = reservation["code"]
+            classification = (
+                Phase.MANDATORY_REFUSAL
+                if code == "RESERVATION_INELIGIBLE"
+                else Phase.REQUIREMENT_OUTSTANDING
+            )
+            return report(
+                {"status": "REFUSED", "code": code},
+                classification,
+                "REVIEW_CURRENT_REQUIREMENTS",
+            )
+        reserved = True
+    try:
+        evidence = evidence_for(operation)
+    except Exception:  # noqa: BLE001 - preserve provider state across callback failures
+        classification = (
+            Phase.RESERVED_NOT_DISPATCHED if reserved else Phase.REQUIREMENT_OUTSTANDING
+        )
+        return report(
+            {"status": "REFUSED", "code": "EVIDENCE_UNAVAILABLE"},
+            classification,
+            "INSPECT_RESERVATION_OR_REFRESH_EVIDENCE",
+        )
+    try:
+        claimed = provider.mark_dispatch(operation, binding, credential)
+        if claimed == "PROVEN_NON_COMMIT":
+            return report(
+                {"status": "REJECTED", "code": "OPERATION_FENCED"},
+                Phase.PROVEN_NON_COMMIT,
+                "REVIEW_NEW_PROPOSAL",
+            )
+        if claimed not in {"DISPATCH_CLAIMED", "COMMITTED"}:
+            return uncertain("RECONCILIATION_REQUIRED")
+        result = provider.execute(operation, binding, credential, evidence)
+    except Exception:  # noqa: BLE001 - preserve provider state across callback failures
+        return uncertain("DISPATCH_OUTCOME_UNKNOWN")
+
     records.extend(result.pop("records", []))
-    duties = [
-        row
-        for row in provider.aggregate_records()
-        if row["kind"] == "DUTY_CREATED"
-        and row["definition"]["operation"] == operation.digest
-    ]
-    return report(result, duties)
+    if result["status"] == "OUTCOME_UNKNOWN":
+        return report(result, Phase.OUTCOME_UNKNOWN, "QUERY_ORIGINAL_OPERATION")
+    if result["status"] in {"COMMITTED", "REPLAYED"}:
+        classification = (
+            Phase.EFFECT_COMMITTED
+            if result["status"] == "COMMITTED"
+            else Phase.HISTORICAL_RESULT
+        )
+        return report(result, classification, "INSPECT_DUTIES")
+    code = result.get("code")
+    classification = (
+        Phase.MANDATORY_REFUSAL
+        if code == "CURRENT_MANDATORY_DENIED"
+        else Phase.REQUIREMENT_OUTSTANDING
+        if code in FEEDBACK
+        else Phase.PROVEN_NON_COMMIT
+    )
+    return report(result, classification, "REVIEW_CURRENT_REQUIREMENTS")

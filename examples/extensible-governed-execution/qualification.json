@@ -1,0 +1,13 @@
+{
+  "profile": "configuration.set_value@1/local-sqlite",
+  "boundary": "single target database transaction with exclusive controlled writers",
+  "required_checks": [
+    "exact actor, workload, action, resource incarnation, version and parameter binding",
+    "statement-scoped native Cedar authorization",
+    "role-scoped, current, operation-bound approval consumed atomically",
+    "receipt and triggered duty persisted with the mutation",
+    "one effect after duplicate requests or lost acknowledgment",
+    "crash rollback preserves approval and resource state"
+  ],
+  "exclusions": ["cross-store and remote approval", "arbitrary accounting models", "privileged database administrators"]
+}

@@ -17,7 +17,8 @@ from ..evaluation import evaluate
 from ..judgments import JudgmentType, Verdict
 from ..lifecycle.providers import verify_execution
 from ..lifecycle.state import StateStore
-from ..lifecycle.workspace import VERSION as LIFECYCLE_VERSION, Workspace
+from ..lifecycle.workspace import VERSION as LIFECYCLE_VERSION
+from ..lifecycle.workspace import Workspace
 from ..nir import AGGREGATE_VERSION, FreshEvidence, Reservation, TargetPrecondition
 from ..reasoning.execution import dependency, execution_record
 from ..serialization import ValidationError, canonical_json, digest, validate_structure
@@ -286,6 +287,71 @@ class LocalRestart:
             )
         return actor
 
+    @staticmethod
+    def _invocation_phase(db: sqlite3.Connection, operation: Operation) -> str | None:
+        row = db.execute(
+            "SELECT phase FROM invocation_progress WHERE operation_id=?",
+            (operation.id,),
+        ).fetchone()
+        return row["phase"] if row else None
+
+    def inspect_invocation(self, operation: Operation, credential: bytes) -> dict:
+        """Inspect references and liabilities for the exact enrolled operation."""
+        operation = load_operation(operation.document)
+        with self.target.transaction() as db:
+            self._authority(db, operation, credential)
+            row = db.execute(
+                "SELECT * FROM operation WHERE id=?", (operation.id,)
+            ).fetchone()
+            if row is None:
+                return {"phase": "UNBOUND", "liability": []}
+            if row["digest"] != operation.digest:
+                raise AdmissionError(
+                    "OPERATION_SUBSTITUTION", "operation identity has different content"
+                )
+            metadata = json.loads(row["data"])
+            receipt = json.loads(row["receipt"]) if row["receipt"] else None
+            phase = self._invocation_phase(db, operation)
+            return {
+                "phase": "COMMITTED"
+                if receipt
+                else "OUTCOME_UNKNOWN"
+                if row["uncertain"]
+                else phase or "PREPARED",
+                "binding": row["binding"],
+                "receipt": receipt["id"] if receipt else None,
+                "governance": receipt["governance"]
+                if receipt
+                else metadata["contract_record"]["governance"],
+                "authority": {
+                    key: metadata[key] for key in ("authority_epoch", "policy_epoch")
+                },
+                "liability": [
+                    {key: hold[key] for key in ("id", "budget", "quantity", "state")}
+                    for hold in aggregate.holdings(db, operation)
+                    if hold["state"] not in {"RELEASED", "RECONCILED"}
+                ],
+            }
+
+    def mark_dispatch(
+        self, operation: Operation, binding: str, credential: bytes
+    ) -> str:
+        """Record possible dispatch before the trusted adapter calls the target."""
+        operation = load_operation(operation.document)
+        with self.target.transaction() as db:
+            self._authority(db, operation, credential)
+            row = self._lookup(db, operation, binding)
+            if row["receipt"]:
+                return "COMMITTED"
+            phase = self._invocation_phase(db, operation)
+            if phase or row["uncertain"]:
+                return phase or "RECONCILIATION_REQUIRED"
+            db.execute(
+                "INSERT INTO invocation_progress VALUES (?, 'DISPATCH_PENDING')",
+                (operation.id,),
+            )
+            return "DISPATCH_CLAIMED"
+
     def reserve(self, operation: Operation, binding: str, credential: bytes) -> dict:
         """Coordinate capacity for an operation already bound to active authority."""
         operation = load_operation(operation.document)
@@ -296,6 +362,10 @@ class LocalRestart:
             original = json.loads(bound["data"])
             now = self.clock.now()
             try:
+                if self._invocation_phase(db, operation) == "PROVEN_NON_COMMIT":
+                    raise aggregate.CapacityError(
+                        "OPERATION_FENCED", "the original dispatch was fenced"
+                    )
                 if active.compiled.spec.version != AGGREGATE_VERSION:
                     raise aggregate.CapacityError(
                         "UNSUPPORTED_AGGREGATE_PROFILE",
@@ -434,11 +504,11 @@ class LocalRestart:
                         "OPERATION_SUBSTITUTION",
                         "the identifier already binds different operation content",
                     )
-                phase = None
-                if row["uncertain"]:
-                    phase = "RECONCILIATION_REQUIRED"
-                elif row["receipt"] is not None:
+                phase = self._invocation_phase(db, operation)
+                if row["receipt"] is not None:
                     phase = "COMMITTED"
+                elif row["uncertain"]:
+                    phase = "RECONCILIATION_REQUIRED"
                 return _result(
                     "BOUND", [], binding=row["binding"], operation_state=phase
                 )
@@ -697,6 +767,8 @@ class LocalRestart:
                 contract = original["contract_record"]
                 if row["receipt"] is not None:
                     return _result("REPLAYED", [], receipt=json.loads(row["receipt"]))
+                if self._invocation_phase(db, operation) == "PROVEN_NON_COMMIT":
+                    return _result("REJECTED", [], code="OPERATION_FENCED")
                 if row["uncertain"]:
                     return _result(
                         "OUTCOME_UNKNOWN", [], code="RECONCILIATION_REQUIRED"
@@ -897,6 +969,10 @@ class LocalRestart:
                         )
                     )
                     _append(db, operation, *recording)
+                    db.execute(
+                        "DELETE FROM invocation_progress WHERE operation_id=? AND phase='DISPATCH_PENDING'",
+                        (operation.id,),
+                    )
                     return _result("REJECTED", recording, code=exc.code)
 
                 if coordinated:
@@ -1079,6 +1155,11 @@ class LocalRestart:
                         "UPDATE operation SET uncertain=1 WHERE id=? AND receipt IS NULL",
                         (operation.id,),
                     )
+                if not uncertain:
+                    db.execute(
+                        "DELETE FROM invocation_progress WHERE operation_id=? AND phase='DISPATCH_PENDING'",
+                        (operation.id,),
+                    )
                 _append(db, operation, item)
         except sqlite3.Error:
             return _result("OUTCOME_UNKNOWN", [], code="TARGET_JOURNAL_UNAVAILABLE")
@@ -1133,6 +1214,10 @@ class LocalRestart:
             )
             db.execute("UPDATE operation SET uncertain=0 WHERE id=?", (operation.id,))
             if receipt is None:
+                db.execute(
+                    "UPDATE invocation_progress SET phase='PROVEN_NON_COMMIT' WHERE operation_id=?",
+                    (operation.id,),
+                )
                 for prior in ("RESERVED", "OUTCOME_UNKNOWN"):
                     aggregate.advance(
                         db, operation, prior, "RELEASED", self.clock.now()

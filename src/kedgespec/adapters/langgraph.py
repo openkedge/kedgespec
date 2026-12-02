@@ -48,6 +48,8 @@ class State(TypedDict):
     result: NotRequired[dict]
     obligations: NotRequired[list[dict]]
     records: NotRequired[list[str]]
+    invocation: NotRequired[dict]
+    reporting: NotRequired[dict]
 
 
 def build_graph(
