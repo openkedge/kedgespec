@@ -12,9 +12,9 @@ Hard rules protect boundaries such as customer data and disruption budgets. Pref
 
 | Audience | Start here |
 | --- | --- |
-| Developers | [Five-minute quickstart](docs/guides/developer-preview.md), [cross-framework quickstart](examples/interoperable-agent-governance/README.md), [language](spec/language-reference.md), [provider kit](docs/interoperability/README.md) |
+| Developers | [Choose a quickstart](docs/guides/adoption/README.md), [run a governed agent](docs/guides/adoption/assure.md), [language](spec/language-reference.md), [provider kit](docs/interoperability/README.md) |
 | Researchers | [Publication freeze](docs/milestones/09d-publication-freeze.md), [reference specification](SPEC.md), [portable conformance](conformance/README.md), [current profile](docs/milestones/12a-portable-conformance.md), [reproduction](eval/README.md), [claims and evidence](research/claims.md) |
-| Platform teams | [Brownfield quickstart](docs/guides/brownfield-adoption.md), [lifecycle](spec/governance-lifecycle.md), [deployment boundaries](SECURITY.md), [design-partner guide](docs/guides/design-partner-evaluation.md), [external qualification plan](docs/qualification/external-execution-plan.md) |
+| Platform teams | [Compile and review](docs/guides/adoption/compile.md), [observe existing governance](docs/guides/adoption/observe.md), [lifecycle](spec/governance-lifecycle.md), [deployment boundaries](SECURITY.md), [design-partner guide](docs/guides/design-partner-evaluation.md), [external qualification plan](docs/qualification/external-execution-plan.md) |
 
 ## Try it
 

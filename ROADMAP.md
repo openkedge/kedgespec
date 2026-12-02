@@ -51,3 +51,7 @@ typed normative decision contract, native governed tool calls across two
 agent frameworks, and a provider onboarding kit. A separately implemented
 provider and an independently run deployment remain open adoption goals.
 [Milestone report](docs/milestones/12d-developer-release.md)
+
+## Milestone 13 — Developer adoption and design-partner readiness
+
+Three public quickstarts cover Observe, Compile and Assure. The milestone adds installation diagnostics, scoped assessment summaries, a governance change review and a non-deploying repository workflow. The next gate is an authorized onboarding study with independent participants. [Milestone report](docs/milestones/13-developer-adoption.md)

@@ -141,6 +141,136 @@ def _direction_class(changes: dict, direction: str) -> str:
     return "COMBINED_MANDATORY_CHANGE"
 
 
+_MODALITIES = {
+    "mandates": "MAY",
+    "hard_policies": "MANDATORY",
+    "tenets": "DISCRETIONARY",
+    "obligations": "OBLIGATION",
+    "budgets": "AGGREGATE_CONSTRAINT",
+}
+_REVALIDATION = {
+    "mandates": ("snapshot_authorization", "snapshot_feasibility", "effect_admission"),
+    "hard_policies": (
+        "snapshot_authorization",
+        "snapshot_feasibility",
+        "effect_admission",
+    ),
+    "tenets": ("preference", "planning_rationale"),
+    "obligations": ("future_obligation_applicability",),
+    "budgets": ("reservation", "effect_admission"),
+    "execution_requirements": ("execution_requirements", "effect_admission"),
+    "facts": (
+        "snapshot_authorization",
+        "snapshot_feasibility",
+        "preference",
+        "effect_admission",
+    ),
+    "version": ("all_current_judgment_types",),
+    "disclosure": ("judgment_disclosure",),
+}
+
+
+def _review(before, after, old_manifest, new_manifest, plan):
+    """Summarize normalized structural changes and the existing witness evidence."""
+    changes = plan["changes"]
+    changed_artifacts = {
+        name for names in changes["artifacts"].values() for name in names
+    }
+    affected: dict[str, set[str]] = {}
+    for manifest in (old_manifest, new_manifest):
+        for mapping in manifest["rule_mappings"]:
+            if mapping["artifact"] in changed_artifacts:
+                affected.setdefault(mapping["rule"], set()).add(mapping["artifact"])
+
+    rules = []
+    for group, modality in _MODALITIES.items():
+        old, new = _rules(before, group), _rules(after, group)
+        for change, identifiers in changes.get(group, {}).items():
+            for identifier in identifiers:
+                lhs, rhs = old.get(identifier), new.get(identifier)
+                rules.append(
+                    {
+                        "rule": identifier,
+                        "group": group,
+                        "change": change,
+                        "before": lhs,
+                        "after": rhs,
+                        "modality_before": lhs.get("modality", modality)
+                        if lhs is not None
+                        else None,
+                        "modality_after": rhs.get("modality", modality)
+                        if rhs is not None
+                        else None,
+                        "affected_artifacts": sorted(affected.get(identifier, ())),
+                    }
+                )
+
+    old_requirements, new_requirements = _requirements(before), _requirements(after)
+    requirements = [
+        {
+            **item,
+            "change": change,
+            "before": old_requirements.get((item["rule"], item["requirement"])),
+            "after": new_requirements.get((item["rule"], item["requirement"])),
+        }
+        for change, entries in changes["execution_requirements"].items()
+        for item in entries
+    ]
+    metadata = {
+        field: {"before": before.get(field), "after": after.get(field)}
+        for field in sorted((before.keys() | after.keys()) - _MODALITIES.keys())
+        if before.get(field) != after.get(field)
+    }
+    touched = {row["group"] for row in rules} | metadata.keys()
+    if requirements:
+        touched.add("execution_requirements")
+    authority = plan["authority"]
+    directions = {
+        direction: sum(row["direction"] == direction for row in authority["witnesses"])
+        for direction in ("EXPANSION", "CONTRACTION")
+    }
+    immediate_same = authority["relationship"] == "SAME_IMMEDIATE_AUTHORIZATION"
+    return {
+        "version": "0.1",
+        "kind": "governance_change_review",
+        "rules": rules,
+        "declaration_changes": metadata,
+        "execution_requirements": requirements,
+        "affected_artifacts": changes["artifacts"],
+        "authority": {
+            "expansion": "WITNESSED"
+            if directions["EXPANSION"]
+            else "RULED_OUT_BY_STRUCTURAL_IDENTITY"
+            if immediate_same
+            else "UNKNOWN",
+            "contraction": "WITNESSED"
+            if directions["CONTRACTION"]
+            else "RULED_OUT_BY_STRUCTURAL_IDENTITY"
+            if immediate_same
+            else "UNKNOWN",
+            "witness_counts": directions,
+            "review_required": bool(directions["EXPANSION"]) or not immediate_same,
+            "scope": authority["scope"],
+        },
+        "preference_only": bool(rules) and touched <= {"tenets", "revision"},
+        "may_require_revalidation": sorted(
+            {kind for field in touched for kind in _REVALIDATION.get(field, ())}
+        ),
+        "unknowns": [
+            "Provider deployment, live evidence and admissibility need separate verification.",
+            *(
+                []
+                if immediate_same
+                else [
+                    "Witnesses establish individual changes. General implication remains undetermined."
+                ]
+            ),
+        ],
+        "coverage_gaps": plan["coverage"]["unresolved"],
+        "approval": "REVIEW_EXACT_PLAN_BEFORE_DEPLOYMENT",
+    }
+
+
 def transition(
     before: dict,
     after: dict,
@@ -148,10 +278,13 @@ def transition(
     *,
     witnesses: tuple[dict, ...] = (),
     finite: bool = False,
+    execution: dict | None = None,
+    unit: str | None = None,
+    include_review: bool = False,
 ) -> dict:
     old, new = (
-        compile_governance(before, providers),
-        compile_governance(after, providers),
+        compile_governance(before, providers, execution=execution, unit=unit),
+        compile_governance(after, providers, execution=execution, unit=unit),
     )
     changes = {
         group: _changes(_rules(before, group), _rules(after, group))
@@ -255,11 +388,12 @@ def transition(
                     if finite
                     else {}
                 ),
+                **({"case": raw} if include_review else {}),
                 "before": lhs.to_dict(),
                 "after": rhs.to_dict(),
             }
         )
-    return {
+    plan = {
         "version": "0.2",
         "assurance": "STRUCTURAL_CHANGE",
         "before": old.manifest["governance"],
@@ -272,3 +406,6 @@ def transition(
             "unresolved": new.manifest["unsupported"],
         },
     }
+    if include_review:
+        plan["review"] = _review(before, after, old.manifest, new.manifest, plan)
+    return plan

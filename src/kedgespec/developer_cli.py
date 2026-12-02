@@ -11,6 +11,7 @@ from pathlib import Path
 import yaml
 
 from . import interchange
+from .diagnostics import authoring_schema, inspect_installation
 from .execution.aggregate import usage
 from .language import LOCK, format_source, resolve
 from .lifecycle.providers import load_generation, read_pointer
@@ -29,6 +30,8 @@ COMMANDS = {
     "obligations",
     "opa",
     "interchange",
+    "doctor",
+    "schema",
 }
 
 
@@ -48,6 +51,18 @@ def arguments(commands, explain) -> None:
     commands.add_parser(
         "providers", help="describe provider capabilities and qualification profiles"
     )
+    doctor = commands.add_parser(
+        "doctor", help="check the core installation and selected optional integrations"
+    )
+    doctor.add_argument(
+        "--integration",
+        choices=("agents", "langgraph", "opa"),
+        action="append",
+        default=[],
+    )
+    doctor.add_argument("--opa-binary", type=Path)
+    schema = commands.add_parser("schema", help="print an installed editor schema")
+    schema.add_argument("name", choices=("authoring",))
     exchange = commands.add_parser(
         "interchange", help="list or inspect portable record schemas"
     )
@@ -329,6 +344,12 @@ def _operational(args) -> dict:
 
 
 def dispatch(args) -> tuple[dict | str, int]:
+    if args.command == "doctor":
+        integrations = args.integration + (["opa"] if args.opa_binary else [])
+        result = inspect_installation(integrations, opa_binary=args.opa_binary)
+        return result, 0 if result["status"] == "READY" else 2
+    if args.command == "schema":
+        return authoring_schema(), 0
     if args.command == "fmt":
         text = format_source(args.spec)
         if args.write:

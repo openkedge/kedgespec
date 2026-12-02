@@ -161,6 +161,14 @@ def expression(value: Any, facts: dict, *, boolean: bool = True) -> dict:
             return {"op": "literal", "type": "boolean", "value": node.id == "true"}
         if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
             if node.value.id == "fact":
+                if node.attr not in facts:
+                    hints = get_close_matches(node.attr, sorted(facts), n=1)
+                    fix = (
+                        f" Use fact.{hints[0]} or declare {node.attr!r} under facts."
+                        if hints
+                        else " Declare it under facts."
+                    )
+                    raise ValidationError(f"Unknown fact {node.attr!r}.{fix}")
                 return {"op": "fact", "name": node.attr}
             if node.value.id == "action" and node.attr in {
                 "type",
@@ -479,12 +487,15 @@ def _replace(value: Any, inputs: dict, depth: int = 0) -> Any:
 
 def _params(raw: Any, incoming: dict) -> dict:
     kinds = {"integer": int, "string": str, "boolean": bool}
-    if (
-        not isinstance(raw, dict)
-        or not isinstance(incoming, dict)
-        or incoming.keys() - raw.keys()
-    ):
-        raise ValidationError("module inputs must match explicitly declared parameters")
+    if not isinstance(raw, dict) or not isinstance(incoming, dict):
+        raise ValidationError(
+            "Module parameters and import inputs must be YAML mappings."
+        )
+    unknown = sorted(incoming.keys() - raw.keys())
+    if unknown:
+        raise ValidationError(
+            f"Unknown import inputs {unknown}. Use the module's declared parameters {sorted(raw)}."
+        )
     result = {}
     for key, definition in raw.items():
         _name(key, "parameter")
@@ -512,7 +523,7 @@ def _sources(
 ) -> dict[str, list[Source]]:
     locations = {}
     for key, sequence in tree.value:
-        if key.value in GROUPS and isinstance(sequence, SequenceNode):
+        if key.value in (*GROUPS, "imports") and isinstance(sequence, SequenceNode):
             locations[key.value] = [
                 Source(
                     relative,
@@ -640,47 +651,58 @@ def resolve(
                         (group, row, args, envelopes, locations[group][index])
                     )
             used_aliases = set()
-            for child in _list(raw.get("imports", []), "imports"):
-                _closed(
-                    child,
-                    {"as", "source", "version", "inputs", "delegate"},
-                    {"as", "source", "version"},
-                    "import",
-                )
-                local_alias = _name(child["as"], "import alias")
-                if local_alias in used_aliases:
-                    raise ValidationError(f"duplicate import alias {local_alias!r}")
-                used_aliases.add(local_alias)
-                local_path = child["source"]
-                if not isinstance(local_path, str) or Path(local_path).is_absolute():
-                    raise ValidationError("modules require local relative paths")
-                target = (file.parent / local_path).resolve()
-                if not target.is_relative_to(root) or not target.is_file():
-                    raise ValidationError(
-                        "module path escapes the authoring root or is not a file"
+            for index, child in enumerate(_list(raw.get("imports", []), "imports")):
+                site = locations["imports"][index]
+                try:
+                    _closed(
+                        child,
+                        {"as", "source", "version", "inputs", "delegate"},
+                        {"as", "source", "version"},
+                        "import",
                     )
-                delegation = None
-                if "delegate" in child:
-                    delegate = _closed(
-                        _replace(child["delegate"], args),
-                        {"principals", "actions", "resources", "scopes"},
-                        {"principals", "actions", "resources", "scopes"},
-                        "delegation envelope",
+                    local_alias = _name(child["as"], "import alias")
+                    if local_alias in used_aliases:
+                        raise ValidationError(f"duplicate import alias {local_alias!r}")
+                    used_aliases.add(local_alias)
+                    local_path = child["source"]
+                    if (
+                        not isinstance(local_path, str)
+                        or Path(local_path).is_absolute()
+                    ):
+                        raise ValidationError("modules require local relative paths")
+                    target = (file.parent / local_path).resolve()
+                    if not target.is_relative_to(root) or not target.is_file():
+                        raise ValidationError(
+                            "module path escapes the authoring root or is not a file"
+                        )
+                    delegation = None
+                    if "delegate" in child:
+                        delegate = _closed(
+                            _replace(child["delegate"], args),
+                            {"principals", "actions", "resources", "scopes"},
+                            {"principals", "actions", "resources", "scopes"},
+                            "delegation envelope",
+                        )
+                        delegation = {
+                            key: _strings(value, key) for key, value in delegate.items()
+                        }
+                    selected = collect(
+                        target,
+                        f"{alias}.{local_alias}" if alias else local_alias,
+                        _replace(child.get("inputs", {}), args),
+                        (*envelopes, delegation),
+                        (*chain, file),
                     )
-                    delegation = {
-                        key: _strings(value, key) for key, value in delegate.items()
-                    }
-                selected = collect(
-                    target,
-                    f"{alias}.{local_alias}" if alias else local_alias,
-                    _replace(child.get("inputs", {}), args),
-                    (*envelopes, delegation),
-                    (*chain, file),
-                )
-                if selected["version"] != child["version"]:
-                    raise ValidationError(
-                        f"module {local_alias!r} does not match requested version"
-                    )
+                    if selected["version"] != child["version"]:
+                        raise ValidationError(
+                            f"module {local_alias!r} does not match requested version"
+                        )
+                except SourceError as exc:
+                    if exc.code != "INVALID_MODULE_PARAMETERS":
+                        raise
+                    raise SourceError("E_IMPORT", site, str(exc)) from exc
+                except (ValidationError, TypeError, KeyError) as exc:
+                    raise SourceError("E_IMPORT", site, str(exc)) from exc
             return raw
         except SourceError:
             raise
@@ -698,6 +720,8 @@ def resolve(
     for group, raw, args, envelopes, source in pending:
         try:
             row = _replace(raw, args)
+            if not isinstance(row, dict) or "id" not in row:
+                raise ValidationError("Add a stable id field to this rule.")
             name = _name(row["id"], "rule id")
             identifier = (
                 f"{source.module}.{name}"
@@ -724,7 +748,11 @@ def resolve(
                     continue
                 budget_defs[identifier] = normalized
             if identifier in origins:
-                raise ValidationError(f"duplicate rule identity {identifier!r}")
+                first = origins[identifier]
+                raise ValidationError(
+                    f"duplicate rule identity {identifier!r}. First declared at "
+                    f"{first['path']}:{first['line']}:{first['column']}. Use a distinct id."
+                )
             origins[identifier] = {**origin, "additional_loci": []}
             lowering[group].append(normalized)
         except (ValidationError, TypeError, KeyError) as exc:

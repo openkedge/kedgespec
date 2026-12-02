@@ -39,3 +39,7 @@ Give independent developers the [brownfield quickstart](brownfield-adoption.md),
 Record artifacts edited, review iterations, manual mappings, diagnosis time, blockers and which provider was enrolled. Ask participants to explain the difference between MAY, MUST, SHOULD and a triggered obligation, which party can admit the effect, and where guidance or approval is insufficient. Capture how diagnostic wording influenced the result. Ask about integration effort and operational value after the task. Treat answers as participant reports and avoid projecting ROI from the fixture.
 
 Obtain authorization before recording sessions or collecting anonymized results. Give participants a way to decline collection. Use sanitized local evidence and record versions, task order, assistance and incomplete outcomes. The scripted walkthrough establishes a reproducible task and contains no independent participant measurements.
+
+## Scoped integration evaluations
+
+Choose a [design-partner package](../adoption/design-partners/README.md) for an existing LangGraph, OpenAI Agents SDK, Cedar or OPA, or protected execution environment. Each defines its access, fixture, evidence and exit criteria. The [independent onboarding protocol](../adoption/onboarding-study.md) covers the quickstarts and study authorization.

@@ -1,0 +1,82 @@
+name: Governance review example
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  governance-review:
+    runs-on: ubuntu-24.04
+    env:
+      SOURCE: examples/developer-adoption/governance.yaml
+      PROVIDERS: examples/cross-plane-sre/providers.yaml
+      EXECUTION: examples/governed-execution/provider.yaml
+      REVIEWED_HASHES: examples/developer-adoption/projections.sha256
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install .
+      - name: Validate, normalize, and check provider coverage
+        run: |
+          mkdir "$RUNNER_TEMP/review"
+          kedgespec doctor
+          kedgespec validate "$SOURCE"
+          kedgespec normalize "$SOURCE" > "$RUNNER_TEMP/review/normalized.json"
+          kedgespec compile "$SOURCE" --providers "$PROVIDERS" --execution "$EXECUTION" \
+            --out "$RUNNER_TEMP/review/generated" > "$RUNNER_TEMP/review/compilation.json"
+      - name: Check reviewed artifact fingerprints
+        run: |
+          cd "$RUNNER_TEMP/review/generated"
+          LC_ALL=C sha256sum * > "$RUNNER_TEMP/review/actual-projections.sha256"
+          diff -u "$GITHUB_WORKSPACE/$REVIEWED_HASHES" "$RUNNER_TEMP/review/actual-projections.sha256"
+      - name: Run portable conformance
+        run: |
+          python conformance/current/run.py --implementation "kedgespec@$GITHUB_SHA" \
+            --profile PROJECTION --output "$RUNNER_TEMP/review/conformance.json" \
+            -- python conformance/current/kedgespec_adapter.py
+      - name: Compare the PR with its reviewed base
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+        run: |
+          review="$RUNNER_TEMP/review"
+          base="$RUNNER_TEMP/review-base"
+          mkdir "$base"
+          git archive "$BASE_SHA" | tar -x -C "$base"
+          before="$base/$SOURCE"
+          if [ ! -f "$before" ]; then
+            before="$review/before.yaml"
+            python - "$review/normalized.json" "$before" <<'PY'
+          import json, pathlib, sys
+          baseline = json.loads(pathlib.Path(sys.argv[1]).read_text())["artifact"]
+          baseline["revision"] = "no-recorded-baseline"
+          for group in ("mandates", "hard_policies", "tenets", "obligations", "budgets"):
+              if group in baseline:
+                  baseline[group] = []
+          pathlib.Path(sys.argv[2]).write_text(json.dumps(baseline))
+          PY
+          fi
+          kedgespec plan "$before" "$SOURCE" --providers "$PROVIDERS" \
+            --execution "$EXECUTION" --finite --review --out "$review/plan.json" > /dev/null
+          python - "$review/plan.json" >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json, pathlib, sys
+          plan = json.loads(pathlib.Path(sys.argv[1]).read_text())
+          authority = plan["review"]["authority"]
+          print("## Governance change review")
+          print(f"- Authority expansion — {authority['expansion']}")
+          print(f"- Authority contraction — {authority['contraction']}")
+          print(f"- Before revision — {plan['before']['revision']}")
+          print("- Governance owners must review affected artifacts, uncovered capabilities and witnesses before deployment.")
+          print("- This workflow has read-only permissions and performs no deployment.")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: governance-review
+          path: ${{ runner.temp }}/review/

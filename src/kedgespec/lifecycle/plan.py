@@ -92,6 +92,7 @@ def create(
     source_path: Path | None = None,
     witnesses: tuple[dict, ...] = (),
     finite: bool = False,
+    include_review: bool = False,
 ) -> dict:
     if source_path is not None and source_path.resolve() != workspace.path("source"):
         raise ValidationError(
@@ -149,7 +150,14 @@ def create(
             }
         if prior:
             comparison = transition(
-                prior, source, config, witnesses=witnesses, finite=finite
+                prior,
+                source,
+                config,
+                witnesses=witnesses,
+                finite=finite,
+                execution=workspace.execution() if include_review else None,
+                unit=workspace.config["unit"] if include_review else None,
+                include_review=include_review,
             )
             comparison["authority"]["comparison_basis"] = (
                 "LAST_VERIFIED_SOURCE" if old else "EMPTY_DECLARATION"
@@ -190,6 +198,21 @@ def create(
                 _capabilities(prior_manifest), _capabilities(compiled.manifest)
             ).items()
         }
+        if include_review:
+            if "review" not in comparison:
+                comparison["review"] = {
+                    "version": "0.1",
+                    "kind": "governance_change_review",
+                    "status": "BASELINE_SOURCE_UNAVAILABLE",
+                    "authority": {
+                        "expansion": "UNKNOWN",
+                        "contraction": "UNKNOWN",
+                        "review_required": True,
+                    },
+                    "approval": "REVIEW_EXACT_PLAN_BEFORE_DEPLOYMENT",
+                }
+            comparison["review"]["affected_artifacts"] = changes["artifacts"]
+            comparison["review"]["coverage_gaps"] = gaps
         comparison["coverage"]["new_gaps"] = [
             gap for gap in gaps if gap not in prior_manifest.get("unsupported", ())
         ]

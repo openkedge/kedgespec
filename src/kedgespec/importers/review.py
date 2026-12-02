@@ -17,6 +17,103 @@ def _rules(document: dict) -> dict:
     }
 
 
+_REVIEW_AREAS = {
+    "proven_inconsistencies": "Review the exact finite witness and confirm the declared gateway-mirroring expectation.",
+    "potential_authority_drift": "Compare visibility with intended exposure and independently enforced gateway policy.",
+    "potential_discretion_loss": "Confirm whether narrowing the available tool surface is intentional.",
+    "unsupported_mappings": "Supply explicit bindings or select a provider covering the unresolved fragment.",
+    "unresolved_dynamic_visibility": "Supply an attributable runtime observation for the same tool scope.",
+    "revision_discrepancies": "Obtain the deployed revision and compare it with the owner-approved revision.",
+    "missing_provenance": "Bind decisions to their native artifact digests and stable rule identifiers.",
+    "other_observations": "Review these observations in their assurance scope.",
+}
+_AREA_BY_LABEL = {
+    "PROVEN_INCONSISTENCY": "proven_inconsistencies",
+    "POTENTIAL_AUTHORITY_DRIFT": "potential_authority_drift",
+    "POTENTIAL_AUTONOMY_LOSS": "potential_discretion_loss",
+    "UNRESOLVED_TOOL_VISIBILITY": "unresolved_dynamic_visibility",
+    "MISSING_POLICY_MAPPING": "unsupported_mappings",
+    "UNRESOLVED_POLICY_MAPPING": "unsupported_mappings",
+    "UNSUPPORTED_PROVIDER_SEMANTICS": "unsupported_mappings",
+    "UNRESOLVED_RULE_LINK": "unsupported_mappings",
+    "INCONSISTENT_DEPLOYMENT_REVISION": "revision_discrepancies",
+    "UNRESOLVED_DEPLOYMENT": "revision_discrepancies",
+    "UNATTRIBUTABLE_DECISION": "missing_provenance",
+}
+
+
+def _consolidate(
+    report: dict, gateway: dict, harness: dict, inventory: dict | None
+) -> dict:
+    areas: dict[str, list[int]] = {name: [] for name in _REVIEW_AREAS}
+    for index, finding in enumerate(report["findings"]):
+        area = _AREA_BY_LABEL.get(finding["assurance"]) or _AREA_BY_LABEL.get(
+            finding["kind"], "other_observations"
+        )
+        areas[area].append(index)
+    bindings = gateway["bindings"]
+    catalog_source = harness["provenance"]
+    return {
+        "version": "0.1",
+        "summary": {
+            "status": report["status"],
+            "compared_cases": report["cases"],
+            "total_findings": len(report["findings"]),
+            "counts": {area: len(indices) for area, indices in areas.items()},
+            **({"reason": report["reason"]} if report.get("reason") else {}),
+        },
+        "source_artifacts": {
+            "gateway": [
+                {"name": row["name"], "digest": row["digest"]}
+                for row in gateway["sources"]
+            ],
+            "bindings_digest": digest(bindings),
+            "tool_catalog": catalog_source,
+            "tool_catalog_content_digest": digest(harness["tools"]),
+            "tool_revision": harness.get("source_revision"),
+            "reported_inventory_digest": digest(inventory)
+            if inventory is not None
+            else None,
+        },
+        "scope_assumptions": {
+            "visibility_expectation": harness["expectation"],
+            "observation_basis": "Saved tool exposure and native gateway responses on the finite declared mappings.",
+            "mapped_principals": sorted(
+                {row["bind"] for row in bindings["principals"]}
+            ),
+            "mapped_resources": sorted({row["bind"] for row in bindings["resources"]}),
+            "mapped_actions_and_scopes": [
+                {"action": action, "scope": scope}
+                for action, scope in sorted(
+                    {(row["bind"], row["scope"]) for row in bindings["actions"]}
+                )
+            ],
+            "mapped_boolean_facts": sorted(bindings["facts"].values()),
+            "limitations": [
+                "Exposure describes what the catalog presents. Gateway authorization and protected effect admission are separate.",
+                "Reported deployment observations are attributed and require independent verification.",
+                "Use these findings within the mapped finite domain and selected exposure expectation.",
+            ],
+        },
+        "finding_indexes": areas,
+        "suggested_next_steps": [
+            {"category": key, "action": _REVIEW_AREAS[key]}
+            for key, indices in areas.items()
+            if indices
+        ]
+        + (
+            []
+            if inventory is not None
+            else [
+                {
+                    "category": "missing_provenance",
+                    "action": "Supply reported revision and decision provenance with --inventory when available.",
+                }
+            ]
+        ),
+    }
+
+
 def assess(
     gateway: dict,
     harness: dict,
@@ -99,6 +196,7 @@ def assess(
             "status": "UNDETERMINED",
             "reason": "A resolved import and provider configuration are required.",
         }
+    result["assessment"] = _consolidate(result, gateway, harness, inventory)
     return result
 
 
@@ -155,6 +253,24 @@ def render(report: dict) -> str:
     lines = [f"Assessment {report['status']}", f"Compared cases {report['cases']}"]
     if report.get("reason"):
         lines.append(report["reason"])
+    assessment = report.get("assessment", {})
+    if assessment:
+        sources = assessment["source_artifacts"]
+        lines.append(
+            "Gateway sources "
+            + ", ".join(
+                f"{row['name']} ({row['digest']})" for row in sources["gateway"]
+            )
+        )
+        lines.append("Tool catalog " + str(sources["tool_catalog"]))
+        scope = assessment["scope_assumptions"]
+        lines.append(f"Visibility expectation {scope['visibility_expectation']}")
+        lines.append(scope["limitations"][0])
+        lines.extend(
+            f"{area.replace('_', ' ').capitalize()} {count}"
+            for area, count in assessment["summary"]["counts"].items()
+            if count
+        )
     for item in report["findings"]:
         detail = ", ".join(
             f"{key}={value}"
@@ -171,4 +287,7 @@ def render(report: dict) -> str:
             lines.append(
                 f"  {witness['direction']} {witness['before']['id']} -> {witness['after']['id']}"
             )
+    if assessment.get("suggested_next_steps"):
+        lines.append("Suggested next steps")
+        lines.extend(f"  {row['action']}" for row in assessment["suggested_next_steps"])
     return "\n".join(lines)

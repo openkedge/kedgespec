@@ -398,7 +398,15 @@ def main(argv: list[str] | None = None) -> int:
     planner.add_argument("--workspace", type=Path)
     planner.add_argument("--out", type=Path)
     planner.add_argument("--finite", action="store_true")
+    planner.add_argument(
+        "--review",
+        action="store_true",
+        help="include a structured change review and replayable witnesses",
+    )
     planner.add_argument("--execution", type=Path)
+    planner.add_argument(
+        "--unit", help="governance unit for effect compilation of normalized source"
+    )
     _lifecycle_args(commands)
     planner.add_argument("--witness", action="append", type=Path, default=[])
     explain = commands.add_parser(
@@ -460,20 +468,23 @@ def main(argv: list[str] | None = None) -> int:
                 write_json(
                     args.out / "source.map.json", source.source_map(result.manifest)
                 )
-                if result.manifest["unsupported"]:
-                    for diagnostic in source.explain_gaps(result.manifest):
-                        site = diagnostic["source"]
-                        if site:
-                            print(
-                                f"{site['path']}:{site['line']}:{site['column']}: {diagnostic['code']} {diagnostic['detail']}",
-                                file=sys.stderr,
-                            )
+            for diagnostic in source.explain_gaps(result.manifest):
+                site = diagnostic["source"]
+                location = (
+                    f"{site['path']}:{site['line']}:{site['column']}"
+                    if site
+                    else str(args.spec)
+                )
+                print(
+                    f"{location}: {diagnostic['code']} ({diagnostic['rule']}) {diagnostic['detail']}",
+                    file=sys.stderr,
+                )
             _json(result.manifest)
             return 0 if result.ready or result.external_compatible else 3
         if args.command == "plan":
             witnesses = tuple(read_document(path) for path in args.witness)
             if args.workspace:
-                if args.after or args.providers:
+                if args.after or args.providers or args.execution or args.unit:
                     planner.error(
                         "workspace plans use the source and providers configured in the workspace"
                     )
@@ -482,6 +493,7 @@ def main(argv: list[str] | None = None) -> int:
                     source_path=args.before,
                     witnesses=witnesses,
                     finite=args.finite,
+                    include_review=args.review,
                 )
             else:
                 if not (args.before and args.after and args.providers):
@@ -490,16 +502,24 @@ def main(argv: list[str] | None = None) -> int:
                     )
                 providers = read_document(args.providers)
                 execution = read_document(args.execution) if args.execution else None
+                before = resolve(args.before, providers=providers, execution=execution)
+                after = resolve(args.after, providers=providers, execution=execution)
+                units = {entry.lock["unit"] for entry in (before, after) if entry.lock}
+                if args.unit:
+                    units.add(args.unit)
+                if len(units) > 1:
+                    raise ValidationError(
+                        "compare declarations in the same governance unit when generating provider artifacts"
+                    )
                 plan = transition(
-                    resolve(
-                        args.before, providers=providers, execution=execution
-                    ).document,
-                    resolve(
-                        args.after, providers=providers, execution=execution
-                    ).document,
+                    before.document,
+                    after.document,
                     providers,
                     witnesses=witnesses,
                     finite=args.finite,
+                    execution=execution,
+                    unit=next(iter(units), None),
+                    include_review=args.review,
                 )
             if args.out:
                 write_json(args.out, plan)

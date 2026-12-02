@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=../../schemas/authoring-v0.8.schema.json
+api: kedgespec/v0.8
+kind: governance
+unit: restart-adoption
+revision: restart-1
+actions: [restart_instance]
+facts:
+  instance_unhealthy: boolean
+  local_remediation: boolean
+
+mandates:
+  - id: restart-unhealthy
+    match:
+      principals: sre
+      actions: restart_instance
+      resources: [instance-a, instance-b, instance-console]
+      scopes: sandbox
+    when: fact.instance_unhealthy
+    require:
+      - {id: recent-health, kind: fresh_evidence, fact: instance_unhealthy, source: trusted_monitoring, age: 30s}
+      - {id: reserve-one, kind: reservation, budget: disruption, unit: instance, quantity: 1}
+
+hard_policies:
+  - id: protect-console
+    match: {actions: restart_instance, resources: instance-console, scopes: sandbox}
+    must_not: true
+
+tenets:
+  - id: prefer-local
+    prefer: fact.local_remediation
+    over: not fact.local_remediation
+    advice: Prefer local remediation when the action is feasible.
+
+obligations:
+  - id: verify-recovery
+    after: {actions: restart_instance, scopes: sandbox}
+    outcome: health_verified
+    within: 15s
+    responsible: actor
+    on_violation: escalate
+    escalate_to: sandbox-oncall
+
+budgets:
+  - id: disruption
+    scope: sandbox
+    unit: instance
+    limit: 3
+    accounting: concurrent_occupancy
+    hold_for: 45s
+    ceilings: {sre: 3}

@@ -1,0 +1,17 @@
+{
+  "version": "acac-onboarding-record/1",
+  "session_id": null,
+  "participant_kind": "independent",
+  "consent_authorized": false,
+  "persona": null,
+  "source_commit": null,
+  "distribution": null,
+  "environment": {"os": null, "architecture": null, "python": null, "installed_extras": []},
+  "installation": {"success": null, "elapsed_seconds": null, "blockers": []},
+  "task_order": [],
+  "tasks": [
+    {"task": "observe", "completed": null, "first_result_seconds": null, "elapsed_seconds": null, "documentation_consultations": null, "unresolved_errors": null, "assistance": [], "modalities_understood": null, "usefulness_1_to_5": null, "blockers": [], "evidence_summary": null},
+    {"task": "compile", "completed": null, "first_result_seconds": null, "elapsed_seconds": null, "documentation_consultations": null, "unresolved_errors": null, "assistance": [], "modalities_understood": null, "usefulness_1_to_5": null, "blockers": [], "evidence_summary": null},
+    {"task": "assure", "completed": null, "first_result_seconds": null, "elapsed_seconds": null, "documentation_consultations": null, "unresolved_errors": null, "assistance": [], "modalities_understood": null, "usefulness_1_to_5": null, "blockers": [], "evidence_summary": null}
+  ]
+}

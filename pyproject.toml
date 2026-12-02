@@ -19,7 +19,7 @@ agents = ["openai-agents==0.26.2"]
 agents-observe = ["openai-agents==0.26.2"]
 
 [project.scripts]
-kedgespec = "kedgespec.cli:main"
+kedgespec = "kedgespec.__main__:main"
 
 [tool.setuptools]
 packages = ["kedgespec", "kedgespec.schemas", "kedgespec.adapters", "kedgespec.compiler", "kedgespec.sdk", "kedgespec.lifecycle", "kedgespec.importers", "kedgespec.execution", "kedgespec.reasoning", "kedgespec.language", "kedgespec.adapters.kedgeflow"]

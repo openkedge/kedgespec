@@ -1,0 +1,6 @@
+# Replace these identities with teams that have write access in your repository.
+/examples/developer-adoption/ @your-org/governance-review
+/examples/cross-plane-sre/providers.yaml @your-org/platform-review
+/examples/governed-execution/provider.yaml @your-org/platform-review
+/.github/CODEOWNERS @your-org/governance-review
+/.github/workflows/governance-review-example.yml @your-org/governance-review
