@@ -1,0 +1,31 @@
+{
+  "protocol": "acac-conformance/2",
+  "semantic_profile": "acac-portable/0.2",
+  "reference_specification": "acac-spec/0.8-draft",
+  "reference_baseline": "1481a34bd14da48286c1586c65df83eee69d346c",
+  "profiles": {
+    "CORE": [],
+    "PROJECTION": [
+      "CORE"
+    ],
+    "PRESERVATION-MODEL": [
+      "CORE"
+    ],
+    "TRUST": [
+      "CORE"
+    ],
+    "OBLIGATION-MODEL": [
+      "CORE"
+    ],
+    "AGGREGATE-MODEL": [
+      "CORE"
+    ],
+    "REUSE-MODEL": [
+      "CORE"
+    ]
+  },
+  "categories": [
+    "PURE",
+    "STATEFUL"
+  ]
+}

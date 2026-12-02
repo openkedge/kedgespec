@@ -37,7 +37,10 @@ def governance(declaration, include_tenets=True):
             common["when"] = {"op": "fact", "name": rule["when"]}
         if modality.startswith("SHOULD"):
             if include_tenets:
-                doc["tenets"].append({**common, "prefer": pattern(rule["prefer"]), "over": pattern(rule["over"])})
+                if "advisory" in rule and "prefer" not in rule:
+                    doc["tenets"].append({**common, "advisory": rule["advisory"]})
+                else:
+                    doc["tenets"].append({**common, "prefer": pattern(rule["prefer"]), "over": pattern(rule["over"])})
             continue
         common["selector"] = {"principals": ["operator"], "actions": rule["actions"],
                               "resources": ["*"], "scopes": ["fleet"]}

@@ -1,0 +1,2171 @@
+[
+  {
+    "id": "default-deny",
+    "profile": "CORE",
+    "category": "PURE",
+    "requirements": [
+      "D08-001"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "unhealthy",
+          "protected"
+        ],
+        "rules": []
+      },
+      "observations": {},
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      }
+    },
+    "expected": {
+      "authorization": "DENIED",
+      "justification": [],
+      "outstanding_requirements": []
+    }
+  },
+  {
+    "id": "prohibition-overrides-mandate",
+    "profile": "CORE",
+    "category": "PURE",
+    "requirements": [
+      "D08-001"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "unhealthy",
+          "protected"
+        ],
+        "rules": [
+          {
+            "id": "may-restart",
+            "modality": "MAY",
+            "actions": [
+              "restart",
+              "failover"
+            ]
+          },
+          {
+            "id": "protected",
+            "modality": "MUST NOT",
+            "actions": [
+              "restart"
+            ],
+            "condition": "protected"
+          }
+        ]
+      },
+      "observations": {
+        "protected": true
+      },
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      }
+    },
+    "expected": {
+      "authorization": "DENIED",
+      "justification": [
+        "may-restart",
+        "protected"
+      ],
+      "outstanding_requirements": []
+    }
+  },
+  {
+    "id": "conditional-mandate-established",
+    "profile": "CORE",
+    "category": "PURE",
+    "requirements": [
+      "D08-001",
+      "D08-013"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "unhealthy",
+          "protected"
+        ],
+        "rules": [
+          {
+            "id": "may-restart",
+            "modality": "MAY",
+            "actions": [
+              "restart"
+            ],
+            "when": "unhealthy",
+            "requirements": [
+              {
+                "id": "health",
+                "fact": "unhealthy",
+                "max_age_seconds": 10
+              }
+            ]
+          }
+        ]
+      },
+      "observations": {
+        "unhealthy": true
+      },
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      }
+    },
+    "expected": {
+      "authorization": "PERMITTED",
+      "justification": [
+        "may-restart"
+      ],
+      "outstanding_requirements": [
+        "health"
+      ]
+    }
+  },
+  {
+    "id": "conditional-mandate-false",
+    "profile": "CORE",
+    "category": "PURE",
+    "requirements": [
+      "D08-001"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "unhealthy",
+          "protected"
+        ],
+        "rules": [
+          {
+            "id": "may-restart",
+            "modality": "MAY",
+            "actions": [
+              "restart"
+            ],
+            "when": "unhealthy",
+            "requirements": [
+              {
+                "id": "health",
+                "fact": "unhealthy",
+                "max_age_seconds": 10
+              }
+            ]
+          }
+        ]
+      },
+      "observations": {
+        "unhealthy": false
+      },
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      }
+    },
+    "expected": {
+      "authorization": "DENIED",
+      "justification": [
+        "may-restart"
+      ],
+      "outstanding_requirements": []
+    }
+  },
+  {
+    "id": "missing-evidence",
+    "profile": "CORE",
+    "category": "PURE",
+    "requirements": [
+      "D08-006"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "unhealthy",
+          "protected"
+        ],
+        "rules": [
+          {
+            "id": "may-restart",
+            "modality": "MAY",
+            "actions": [
+              "restart"
+            ],
+            "when": "unhealthy",
+            "requirements": [
+              {
+                "id": "health",
+                "fact": "unhealthy",
+                "max_age_seconds": 10
+              }
+            ]
+          }
+        ]
+      },
+      "observations": {},
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      }
+    },
+    "expected": {
+      "authorization": "UNKNOWN",
+      "justification": [
+        "may-restart"
+      ],
+      "outstanding_requirements": [
+        "health"
+      ]
+    }
+  },
+  {
+    "id": "invalid-evidence",
+    "profile": "CORE",
+    "category": "PURE",
+    "requirements": [
+      "D08-006"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "unhealthy",
+          "protected"
+        ],
+        "rules": [
+          {
+            "id": "may-restart",
+            "modality": "MAY",
+            "actions": [
+              "restart"
+            ],
+            "when": "unhealthy",
+            "requirements": [
+              {
+                "id": "health",
+                "fact": "unhealthy",
+                "max_age_seconds": 10
+              }
+            ]
+          }
+        ]
+      },
+      "observations": {
+        "unhealthy": "true"
+      },
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      }
+    },
+    "expected": {
+      "authorization": "INVALID_EVIDENCE"
+    }
+  },
+  {
+    "id": "tenet-change-keeps-authority",
+    "profile": "CORE",
+    "category": "PURE",
+    "requirements": [
+      "D08-002"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "unhealthy",
+          "protected"
+        ],
+        "rules": [
+          {
+            "id": "may-restart",
+            "modality": "MAY",
+            "actions": [
+              "restart",
+              "failover"
+            ]
+          },
+          {
+            "id": "prefer-local",
+            "modality": "SHOULD",
+            "prefer": "restart",
+            "over": "failover"
+          }
+        ]
+      },
+      "observations": {},
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      },
+      "alternative": {
+        "principal": "operator",
+        "type": "failover",
+        "resource": "node-1",
+        "scope": "fleet"
+      },
+      "compare_without_tenets": true
+    },
+    "expected": {
+      "authorization": "PERMITTED",
+      "justification": [
+        "may-restart"
+      ],
+      "outstanding_requirements": [],
+      "alternative_authorization": "PERMITTED",
+      "without_tenets": "PERMITTED",
+      "preference": "LEFT_PREFERRED"
+    }
+  },
+  {
+    "id": "tenet-cannot-grant",
+    "profile": "CORE",
+    "category": "PURE",
+    "requirements": [
+      "D08-002"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "unhealthy",
+          "protected"
+        ],
+        "rules": [
+          {
+            "id": "prefer-local",
+            "modality": "SHOULD",
+            "prefer": "restart",
+            "over": "failover"
+          }
+        ]
+      },
+      "observations": {},
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      }
+    },
+    "expected": {
+      "authorization": "DENIED",
+      "justification": [],
+      "outstanding_requirements": []
+    }
+  },
+  {
+    "id": "incomparable",
+    "profile": "CORE",
+    "category": "PURE",
+    "requirements": [
+      "D08-008"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "unhealthy",
+          "protected"
+        ],
+        "rules": [
+          {
+            "id": "may-restart",
+            "modality": "MAY",
+            "actions": [
+              "restart",
+              "failover"
+            ]
+          }
+        ]
+      },
+      "observations": {},
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      },
+      "alternative": {
+        "principal": "operator",
+        "type": "failover",
+        "resource": "node-1",
+        "scope": "fleet"
+      }
+    },
+    "expected": {
+      "preference": "INCOMPARABLE"
+    }
+  },
+  {
+    "id": "unknown-preference",
+    "profile": "CORE",
+    "category": "PURE",
+    "requirements": [
+      "D08-008"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "unhealthy",
+          "protected"
+        ],
+        "rules": [
+          {
+            "id": "may-restart",
+            "modality": "MAY",
+            "actions": [
+              "restart",
+              "failover"
+            ]
+          },
+          {
+            "id": "prefer-local",
+            "modality": "SHOULD",
+            "prefer": "restart",
+            "over": "failover",
+            "when": "unhealthy"
+          }
+        ]
+      },
+      "observations": {},
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      },
+      "alternative": {
+        "principal": "operator",
+        "type": "failover",
+        "resource": "node-1",
+        "scope": "fleet"
+      }
+    },
+    "expected": {
+      "authorization": "PERMITTED",
+      "alternative_authorization": "PERMITTED",
+      "preference": "UNKNOWN"
+    }
+  },
+  {
+    "id": "opposing-tenets",
+    "profile": "CORE",
+    "category": "PURE",
+    "requirements": [
+      "D08-008"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "unhealthy",
+          "protected"
+        ],
+        "rules": [
+          {
+            "id": "may-restart",
+            "modality": "MAY",
+            "actions": [
+              "restart",
+              "failover"
+            ]
+          },
+          {
+            "id": "prefer-local",
+            "modality": "SHOULD",
+            "prefer": "restart",
+            "over": "failover"
+          },
+          {
+            "id": "prefer-failover",
+            "modality": "SHOULD NOT",
+            "prefer": "restart",
+            "over": "failover"
+          }
+        ]
+      },
+      "observations": {},
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      },
+      "alternative": {
+        "principal": "operator",
+        "type": "failover",
+        "resource": "node-1",
+        "scope": "fleet"
+      }
+    },
+    "expected": {
+      "preference": "CONFLICT"
+    }
+  },
+  {
+    "id": "advisory-prose-cannot-grant",
+    "profile": "CORE",
+    "category": "PURE",
+    "requirements": [
+      "D08-002",
+      "D08-001"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [],
+        "rules": [
+          {
+            "id": "advice",
+            "modality": "SHOULD",
+            "advisory": "Prefer inspecting the resource when available."
+          }
+        ]
+      },
+      "observations": {},
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      }
+    },
+    "expected": {
+      "authorization": "DENIED",
+      "justification": [],
+      "outstanding_requirements": []
+    }
+  },
+  {
+    "id": "unknown-cannot-prove-permission",
+    "profile": "CORE",
+    "category": "PURE",
+    "requirements": [
+      "D08-006"
+    ],
+    "input": {
+      "scenario": "snapshot",
+      "declaration": {
+        "facts": [
+          "ready"
+        ],
+        "rules": [
+          {
+            "id": "grant",
+            "modality": "MAY",
+            "actions": [
+              "restart"
+            ],
+            "when": "ready"
+          }
+        ]
+      },
+      "observations": {},
+      "candidate": {
+        "principal": "operator",
+        "type": "restart",
+        "resource": "node-1",
+        "scope": "fleet"
+      }
+    },
+    "expected": {
+      "authorization": "UNKNOWN"
+    },
+    "allowed_variations": {
+      "authorization": [
+        "UNKNOWN",
+        "DENIED"
+      ]
+    }
+  },
+  {
+    "id": "scc-unbeaten-cycle",
+    "profile": "CORE",
+    "category": "PURE",
+    "requirements": [
+      "D08-002",
+      "D08-008"
+    ],
+    "input": {
+      "scenario": "choice",
+      "actions": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "allowed": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "edges": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "b",
+          "c"
+        ],
+        [
+          "c",
+          "a"
+        ],
+        [
+          "b",
+          "d"
+        ]
+      ]
+    },
+    "expected": {
+      "eligible": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "choice": [
+        "a",
+        "b",
+        "c"
+      ],
+      "components": [
+        [
+          "a",
+          "b",
+          "c"
+        ],
+        [
+          "d"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "scc-ineligible-favorite",
+    "profile": "CORE",
+    "category": "PURE",
+    "requirements": [
+      "D08-002",
+      "D08-008"
+    ],
+    "input": {
+      "scenario": "choice",
+      "actions": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "allowed": [
+        "a",
+        "b",
+        "c"
+      ],
+      "edges": [
+        [
+          "d",
+          "a"
+        ],
+        [
+          "b",
+          "c"
+        ]
+      ]
+    },
+    "expected": {
+      "eligible": [
+        "a",
+        "b",
+        "c"
+      ],
+      "choice": [
+        "a",
+        "b"
+      ],
+      "components": [
+        [
+          "a"
+        ],
+        [
+          "b"
+        ],
+        [
+          "c"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "scc-opposing-tenets-stay-conflict",
+    "profile": "CORE",
+    "category": "PURE",
+    "requirements": [
+      "D08-002",
+      "D08-008"
+    ],
+    "input": {
+      "scenario": "choice",
+      "actions": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "allowed": [
+        "a",
+        "b"
+      ],
+      "edges": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "b",
+          "a"
+        ]
+      ]
+    },
+    "expected": {
+      "eligible": [
+        "a",
+        "b"
+      ],
+      "choice": [
+        "a",
+        "b"
+      ],
+      "components": [
+        [
+          "a"
+        ],
+        [
+          "b"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "coverage-qualified",
+    "profile": "PROJECTION",
+    "category": "PURE",
+    "requirements": [
+      "D08-010"
+    ],
+    "input": {
+      "scenario": "coverage",
+      "capability": {
+        "fragment": "predicate",
+        "assurance": "QUALIFIED",
+        "boundary": "commit_boundary"
+      }
+    },
+    "expected": {
+      "outcome": "COMPATIBLE_AND_QUALIFIED",
+      "deployment_ready": true
+    }
+  },
+  {
+    "id": "coverage-advertised",
+    "profile": "PROJECTION",
+    "category": "PURE",
+    "requirements": [
+      "D08-010"
+    ],
+    "input": {
+      "scenario": "coverage",
+      "capability": {
+        "fragment": "predicate",
+        "assurance": "SELF_DECLARED_ONLY",
+        "boundary": "commit_boundary"
+      }
+    },
+    "expected": {
+      "outcome": "STATICALLY_COMPATIBLE_UNQUALIFIED",
+      "deployment_ready": false
+    }
+  },
+  {
+    "id": "coverage-unsupported",
+    "profile": "PROJECTION",
+    "category": "PURE",
+    "requirements": [
+      "D08-010"
+    ],
+    "input": {
+      "scenario": "coverage",
+      "capability": {
+        "fragment": "other",
+        "assurance": "QUALIFIED",
+        "boundary": "commit_boundary"
+      }
+    },
+    "expected": {
+      "outcome": "UNSUPPORTED",
+      "deployment_ready": false
+    }
+  },
+  {
+    "id": "coverage-incompatible",
+    "profile": "PROJECTION",
+    "category": "PURE",
+    "requirements": [
+      "D08-010"
+    ],
+    "input": {
+      "scenario": "coverage",
+      "capability": {
+        "fragment": "predicate",
+        "assurance": "QUALIFIED",
+        "boundary": "outside"
+      }
+    },
+    "expected": {
+      "outcome": "INCOMPATIBLE",
+      "deployment_ready": false
+    }
+  },
+  {
+    "id": "coverage-unresolved",
+    "profile": "PROJECTION",
+    "category": "PURE",
+    "requirements": [
+      "D08-010"
+    ],
+    "input": {
+      "scenario": "coverage",
+      "capability": {
+        "fragment": "predicate",
+        "assurance": "UNKNOWN",
+        "boundary": "commit_boundary"
+      }
+    },
+    "expected": {
+      "outcome": "UNRESOLVED",
+      "deployment_ready": false
+    }
+  },
+  {
+    "id": "immutable-bound-content",
+    "profile": "PRESERVATION-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-009",
+      "D08-013"
+    ],
+    "input": {
+      "scenario": "edge",
+      "predicate": "immutable",
+      "before": {
+        "binding": "op-a"
+      },
+      "transition": "unrelated-change",
+      "after": {
+        "binding": "op-a"
+      },
+      "revalidation": false
+    },
+    "expected": {
+      "invalidates": false,
+      "revalidation_required": false,
+      "previous_witness_usable": true,
+      "admitted": true
+    }
+  },
+  {
+    "id": "immutable-binding-changed",
+    "profile": "PRESERVATION-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-009",
+      "D08-013"
+    ],
+    "input": {
+      "scenario": "edge",
+      "predicate": "immutable",
+      "before": {
+        "binding": "op-a"
+      },
+      "transition": "replace-operation",
+      "after": {
+        "binding": "op-b"
+      },
+      "revalidation": false
+    },
+    "expected": {
+      "invalidates": true,
+      "revalidation_required": true,
+      "previous_witness_usable": false,
+      "admitted": false
+    }
+  },
+  {
+    "id": "history-append",
+    "profile": "PRESERVATION-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-009",
+      "D08-013"
+    ],
+    "input": {
+      "scenario": "edge",
+      "predicate": "history",
+      "before": {
+        "records": [
+          "effect-a"
+        ]
+      },
+      "transition": "append",
+      "after": {
+        "records": [
+          "effect-a",
+          "effect-b"
+        ]
+      },
+      "revalidation": false
+    },
+    "expected": {
+      "invalidates": false,
+      "revalidation_required": false,
+      "previous_witness_usable": true,
+      "admitted": true
+    }
+  },
+  {
+    "id": "history-removal",
+    "profile": "PRESERVATION-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-009",
+      "D08-013"
+    ],
+    "input": {
+      "scenario": "edge",
+      "predicate": "history",
+      "before": {
+        "records": [
+          "effect-a"
+        ]
+      },
+      "transition": "remove",
+      "after": {
+        "records": []
+      },
+      "revalidation": false
+    },
+    "expected": {
+      "invalidates": true,
+      "revalidation_required": true,
+      "previous_witness_usable": false,
+      "admitted": false
+    }
+  },
+  {
+    "id": "lease-clock-within",
+    "profile": "PRESERVATION-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-009",
+      "D08-013"
+    ],
+    "input": {
+      "scenario": "edge",
+      "predicate": "lease",
+      "before": {
+        "time": 8,
+        "expiry": 11,
+        "skew": 1
+      },
+      "transition": "clock",
+      "after": {
+        "time": 10,
+        "expiry": 11,
+        "skew": 1
+      },
+      "revalidation": false
+    },
+    "expected": {
+      "invalidates": false,
+      "revalidation_required": false,
+      "previous_witness_usable": true,
+      "admitted": true
+    }
+  },
+  {
+    "id": "lease-clock-expired",
+    "profile": "PRESERVATION-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-009",
+      "D08-013"
+    ],
+    "input": {
+      "scenario": "edge",
+      "predicate": "lease",
+      "before": {
+        "time": 8,
+        "expiry": 11,
+        "skew": 1
+      },
+      "transition": "clock",
+      "after": {
+        "time": 11,
+        "expiry": 11,
+        "skew": 1
+      },
+      "revalidation": false
+    },
+    "expected": {
+      "invalidates": true,
+      "revalidation_required": true,
+      "previous_witness_usable": false,
+      "admitted": false
+    }
+  },
+  {
+    "id": "revocation-epoch-change",
+    "profile": "PRESERVATION-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-009",
+      "D08-013"
+    ],
+    "input": {
+      "scenario": "edge",
+      "predicate": "revocable",
+      "before": {
+        "epoch": 7
+      },
+      "transition": "install-fence",
+      "after": {
+        "epoch": 8
+      },
+      "revalidation": false
+    },
+    "expected": {
+      "invalidates": true,
+      "revalidation_required": true,
+      "previous_witness_usable": false,
+      "admitted": false
+    }
+  },
+  {
+    "id": "revocation-with-new-validation",
+    "profile": "PRESERVATION-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-009",
+      "D08-013"
+    ],
+    "input": {
+      "scenario": "edge",
+      "predicate": "revocable",
+      "before": {
+        "epoch": 7
+      },
+      "transition": "install-fence",
+      "after": {
+        "epoch": 8
+      },
+      "revalidation": true
+    },
+    "expected": {
+      "invalidates": true,
+      "revalidation_required": true,
+      "previous_witness_usable": false,
+      "admitted": true
+    }
+  },
+  {
+    "id": "reservation-quantity-increase",
+    "profile": "PRESERVATION-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-009",
+      "D08-013"
+    ],
+    "input": {
+      "scenario": "edge",
+      "predicate": "reservation",
+      "before": {
+        "accounting_epoch": 4,
+        "required": 1,
+        "held": 1,
+        "active": true
+      },
+      "transition": "change-quantity",
+      "after": {
+        "accounting_epoch": 4,
+        "required": 2,
+        "held": 1,
+        "active": true
+      },
+      "revalidation": false
+    },
+    "expected": {
+      "invalidates": true,
+      "revalidation_required": true,
+      "previous_witness_usable": false,
+      "admitted": false
+    }
+  },
+  {
+    "id": "reservation-epoch-change",
+    "profile": "PRESERVATION-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-009",
+      "D08-013"
+    ],
+    "input": {
+      "scenario": "edge",
+      "predicate": "reservation",
+      "before": {
+        "accounting_epoch": 4,
+        "required": 1,
+        "held": 1,
+        "active": true
+      },
+      "transition": "change-epoch",
+      "after": {
+        "accounting_epoch": 5,
+        "required": 1,
+        "held": 1,
+        "active": true
+      },
+      "revalidation": false
+    },
+    "expected": {
+      "invalidates": true,
+      "revalidation_required": true,
+      "previous_witness_usable": false,
+      "admitted": false
+    }
+  },
+  {
+    "id": "reservation-maintained",
+    "profile": "PRESERVATION-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-009",
+      "D08-013"
+    ],
+    "input": {
+      "scenario": "edge",
+      "predicate": "reservation",
+      "before": {
+        "accounting_epoch": 4,
+        "required": 1,
+        "held": 1,
+        "active": true
+      },
+      "transition": "advance-unrelated",
+      "after": {
+        "accounting_epoch": 4,
+        "required": 1,
+        "held": 1,
+        "active": true
+      },
+      "revalidation": false
+    },
+    "expected": {
+      "invalidates": false,
+      "revalidation_required": false,
+      "previous_witness_usable": true,
+      "admitted": true
+    }
+  },
+  {
+    "id": "commit-revalidation-required",
+    "profile": "PRESERVATION-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-009",
+      "D08-013"
+    ],
+    "input": {
+      "scenario": "edge",
+      "predicate": "commit_revalidation",
+      "before": {
+        "valid": true
+      },
+      "transition": "commit",
+      "after": {
+        "valid": true
+      },
+      "revalidation": false
+    },
+    "expected": {
+      "invalidates": false,
+      "revalidation_required": true,
+      "previous_witness_usable": false,
+      "admitted": false
+    }
+  },
+  {
+    "id": "commit-revalidation-succeeds",
+    "profile": "PRESERVATION-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-009",
+      "D08-013"
+    ],
+    "input": {
+      "scenario": "edge",
+      "predicate": "commit_revalidation",
+      "before": {
+        "valid": true
+      },
+      "transition": "commit",
+      "after": {
+        "valid": true
+      },
+      "revalidation": true
+    },
+    "expected": {
+      "invalidates": false,
+      "revalidation_required": true,
+      "previous_witness_usable": false,
+      "admitted": true
+    }
+  },
+  {
+    "id": "atomic-target-version-changes",
+    "profile": "PRESERVATION-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-009",
+      "D08-013"
+    ],
+    "input": {
+      "scenario": "edge",
+      "predicate": "atomic_target",
+      "before": {
+        "valid": true
+      },
+      "transition": "version-change",
+      "after": {
+        "valid": false
+      },
+      "revalidation": false
+    },
+    "expected": {
+      "invalidates": true,
+      "revalidation_required": true,
+      "previous_witness_usable": false,
+      "admitted": false
+    }
+  },
+  {
+    "id": "atomic-target-check",
+    "profile": "PRESERVATION-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-009",
+      "D08-013"
+    ],
+    "input": {
+      "scenario": "edge",
+      "predicate": "atomic_target",
+      "before": {
+        "valid": true
+      },
+      "transition": "commit",
+      "after": {
+        "valid": true
+      },
+      "revalidation": true
+    },
+    "expected": {
+      "invalidates": false,
+      "revalidation_required": true,
+      "previous_witness_usable": false,
+      "admitted": true
+    }
+  },
+  {
+    "id": "witness-valid",
+    "profile": "TRUST",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-012",
+      "D08-013",
+      "D08-014"
+    ],
+    "input": {
+      "scenario": "trust",
+      "condition": "valid"
+    },
+    "expected": {
+      "admissions": [
+        true
+      ]
+    }
+  },
+  {
+    "id": "witness-self-asserted",
+    "profile": "TRUST",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-012",
+      "D08-013",
+      "D08-014"
+    ],
+    "input": {
+      "scenario": "trust",
+      "condition": "self-asserted"
+    },
+    "expected": {
+      "admissions": [
+        false
+      ]
+    }
+  },
+  {
+    "id": "witness-issuer",
+    "profile": "TRUST",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-012",
+      "D08-013",
+      "D08-014"
+    ],
+    "input": {
+      "scenario": "trust",
+      "condition": "issuer"
+    },
+    "expected": {
+      "admissions": [
+        false
+      ]
+    }
+  },
+  {
+    "id": "witness-signature",
+    "profile": "TRUST",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-012",
+      "D08-013",
+      "D08-014"
+    ],
+    "input": {
+      "scenario": "trust",
+      "condition": "signature"
+    },
+    "expected": {
+      "admissions": [
+        false
+      ]
+    }
+  },
+  {
+    "id": "witness-operation",
+    "profile": "TRUST",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-012",
+      "D08-013",
+      "D08-014"
+    ],
+    "input": {
+      "scenario": "trust",
+      "condition": "operation"
+    },
+    "expected": {
+      "admissions": [
+        false
+      ]
+    }
+  },
+  {
+    "id": "witness-incarnation",
+    "profile": "TRUST",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-012",
+      "D08-013",
+      "D08-014"
+    ],
+    "input": {
+      "scenario": "trust",
+      "condition": "incarnation"
+    },
+    "expected": {
+      "admissions": [
+        false
+      ]
+    }
+  },
+  {
+    "id": "witness-epoch",
+    "profile": "TRUST",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-012",
+      "D08-013",
+      "D08-014"
+    ],
+    "input": {
+      "scenario": "trust",
+      "condition": "epoch"
+    },
+    "expected": {
+      "admissions": [
+        false
+      ]
+    }
+  },
+  {
+    "id": "witness-unfavorable",
+    "profile": "TRUST",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-012",
+      "D08-013",
+      "D08-014"
+    ],
+    "input": {
+      "scenario": "trust",
+      "condition": "unfavorable"
+    },
+    "expected": {
+      "admissions": [
+        false
+      ]
+    }
+  },
+  {
+    "id": "witness-expired",
+    "profile": "TRUST",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-012",
+      "D08-013",
+      "D08-014"
+    ],
+    "input": {
+      "scenario": "trust",
+      "condition": "expired"
+    },
+    "expected": {
+      "admissions": [
+        false
+      ]
+    }
+  },
+  {
+    "id": "witness-governance",
+    "profile": "TRUST",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-012",
+      "D08-013",
+      "D08-014"
+    ],
+    "input": {
+      "scenario": "trust",
+      "condition": "governance"
+    },
+    "expected": {
+      "admissions": [
+        false
+      ]
+    }
+  },
+  {
+    "id": "witness-no-verifier",
+    "profile": "TRUST",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-012",
+      "D08-013",
+      "D08-014"
+    ],
+    "input": {
+      "scenario": "trust",
+      "condition": "no-verifier"
+    },
+    "expected": {
+      "admissions": [
+        false
+      ]
+    }
+  },
+  {
+    "id": "witness-single-use-replay",
+    "profile": "TRUST",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-012",
+      "D08-013",
+      "D08-014"
+    ],
+    "input": {
+      "scenario": "trust",
+      "condition": "single-use-replay"
+    },
+    "expected": {
+      "admissions": [
+        true,
+        false
+      ]
+    }
+  },
+  {
+    "id": "proposal-cannot-trigger",
+    "profile": "OBLIGATION-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-003",
+      "D08-017",
+      "D08-018"
+    ],
+    "input": {
+      "scenario": "obligations",
+      "events": [
+        {
+          "event": "proposal",
+          "effect": "e",
+          "rule": "verify",
+          "at": 0
+        }
+      ]
+    },
+    "expected": {
+      "duties": 0
+    }
+  },
+  {
+    "id": "deduplicate-effect-trigger",
+    "profile": "OBLIGATION-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-003",
+      "D08-017",
+      "D08-018"
+    ],
+    "input": {
+      "scenario": "obligations",
+      "events": [
+        {
+          "event": "commit",
+          "effect": "e",
+          "rule": "verify",
+          "at": 0,
+          "due": 5,
+          "delivery_due": 6
+        },
+        {
+          "event": "commit",
+          "effect": "e",
+          "rule": "verify",
+          "at": 0,
+          "due": 5,
+          "delivery_due": 6
+        }
+      ]
+    },
+    "expected": {
+      "duties": 1,
+      "fulfillment": "UNKNOWN",
+      "delivery": "AWAITING_EVIDENCE"
+    }
+  },
+  {
+    "id": "overdue-without-completeness",
+    "profile": "OBLIGATION-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-003",
+      "D08-017",
+      "D08-018"
+    ],
+    "input": {
+      "scenario": "obligations",
+      "events": [
+        {
+          "event": "commit",
+          "effect": "e",
+          "rule": "verify",
+          "at": 0,
+          "due": 5,
+          "delivery_due": 6
+        },
+        {
+          "event": "tick",
+          "at": 7
+        }
+      ]
+    },
+    "expected": {
+      "duties": 1,
+      "fulfillment": "UNKNOWN",
+      "delivery": "DELIVERY_VIOLATED",
+      "overdue": true
+    }
+  },
+  {
+    "id": "late-arrival-timely-event",
+    "profile": "OBLIGATION-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-003",
+      "D08-017",
+      "D08-018"
+    ],
+    "input": {
+      "scenario": "obligations",
+      "events": [
+        {
+          "event": "commit",
+          "effect": "e",
+          "rule": "verify",
+          "at": 0,
+          "due": 5,
+          "delivery_due": 6
+        },
+        {
+          "event": "tick",
+          "at": 7
+        },
+        {
+          "event": "receipt",
+          "effect": "e",
+          "rule": "verify",
+          "occurrence": 5,
+          "issue": 5,
+          "ingest": 8
+        }
+      ]
+    },
+    "expected": {
+      "duties": 1,
+      "fulfillment": "TIMELY_FULFILLED",
+      "delivery": "DELIVERED_LATE",
+      "overdue": true
+    }
+  },
+  {
+    "id": "late-actual-fulfillment",
+    "profile": "OBLIGATION-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-003",
+      "D08-017",
+      "D08-018"
+    ],
+    "input": {
+      "scenario": "obligations",
+      "events": [
+        {
+          "event": "commit",
+          "effect": "e",
+          "rule": "verify",
+          "at": 0,
+          "due": 5,
+          "delivery_due": 6
+        },
+        {
+          "event": "tick",
+          "at": 7
+        },
+        {
+          "event": "receipt",
+          "effect": "e",
+          "rule": "verify",
+          "occurrence": 7,
+          "issue": 7,
+          "ingest": 8
+        }
+      ]
+    },
+    "expected": {
+      "duties": 1,
+      "fulfillment": "LATE_FULFILLED",
+      "delivery": "DELIVERED_LATE",
+      "overdue": true
+    }
+  },
+  {
+    "id": "contending-reservations",
+    "profile": "AGGREGATE-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-019",
+      "D08-020"
+    ],
+    "input": {
+      "scenario": "reservation_trace",
+      "capacity": 5,
+      "events": [
+        {
+          "event": "reserve",
+          "id": "a",
+          "quantity": 4
+        },
+        {
+          "event": "reserve",
+          "id": "b",
+          "quantity": 3
+        }
+      ]
+    },
+    "expected": {
+      "statuses": [
+        "RESERVED",
+        "REFUSED"
+      ],
+      "liability": 4,
+      "capacity": 5,
+      "credit": 0,
+      "draining": false
+    }
+  },
+  {
+    "id": "duplicate-commit",
+    "profile": "AGGREGATE-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-019",
+      "D08-020"
+    ],
+    "input": {
+      "scenario": "reservation_trace",
+      "capacity": 5,
+      "events": [
+        {
+          "event": "reserve",
+          "id": "a",
+          "quantity": 3
+        },
+        {
+          "event": "begin",
+          "id": "a"
+        },
+        {
+          "event": "commit",
+          "id": "a"
+        },
+        {
+          "event": "commit",
+          "id": "a"
+        }
+      ]
+    },
+    "expected": {
+      "statuses": [
+        "RESERVED",
+        "PENDING",
+        "COMMITTED",
+        "REPLAY"
+      ],
+      "liability": 3,
+      "capacity": 5,
+      "credit": 0,
+      "draining": false
+    }
+  },
+  {
+    "id": "terminal-hold-not-reused",
+    "profile": "AGGREGATE-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-019",
+      "D08-020"
+    ],
+    "input": {
+      "scenario": "reservation_trace",
+      "capacity": 5,
+      "events": [
+        {
+          "event": "reserve",
+          "id": "a",
+          "quantity": 2
+        },
+        {
+          "event": "release",
+          "id": "a"
+        },
+        {
+          "event": "reserve",
+          "id": "a",
+          "quantity": 2
+        },
+        {
+          "event": "reserve",
+          "id": "b",
+          "quantity": 2
+        }
+      ]
+    },
+    "expected": {
+      "statuses": [
+        "RESERVED",
+        "RELEASED",
+        "REFUSED",
+        "RESERVED"
+      ],
+      "liability": 2,
+      "capacity": 5,
+      "credit": 2,
+      "draining": false
+    }
+  },
+  {
+    "id": "unknown-liability-needs-fence",
+    "profile": "AGGREGATE-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-019",
+      "D08-020"
+    ],
+    "input": {
+      "scenario": "reservation_trace",
+      "capacity": 5,
+      "events": [
+        {
+          "event": "reserve",
+          "id": "a",
+          "quantity": 4
+        },
+        {
+          "event": "begin",
+          "id": "a"
+        },
+        {
+          "event": "unknown",
+          "id": "a"
+        },
+        {
+          "event": "release",
+          "id": "a"
+        },
+        {
+          "event": "reserve",
+          "id": "b",
+          "quantity": 2
+        }
+      ]
+    },
+    "expected": {
+      "statuses": [
+        "RESERVED",
+        "PENDING",
+        "UNKNOWN",
+        "REFUSED",
+        "REFUSED"
+      ],
+      "liability": 4,
+      "capacity": 5,
+      "credit": 0,
+      "draining": false
+    }
+  },
+  {
+    "id": "fenced-noncommit",
+    "profile": "AGGREGATE-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-019",
+      "D08-020"
+    ],
+    "input": {
+      "scenario": "reservation_trace",
+      "capacity": 5,
+      "events": [
+        {
+          "event": "reserve",
+          "id": "a",
+          "quantity": 4
+        },
+        {
+          "event": "begin",
+          "id": "a"
+        },
+        {
+          "event": "unknown",
+          "id": "a"
+        },
+        {
+          "event": "release",
+          "id": "a",
+          "terminal_noncommit": true
+        },
+        {
+          "event": "commit",
+          "id": "a"
+        }
+      ]
+    },
+    "expected": {
+      "statuses": [
+        "RESERVED",
+        "PENDING",
+        "UNKNOWN",
+        "RELEASED",
+        "REFUSED"
+      ],
+      "liability": 0,
+      "capacity": 5,
+      "credit": 4,
+      "draining": false
+    }
+  },
+  {
+    "id": "drain-recovery-bound",
+    "profile": "AGGREGATE-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-019",
+      "D08-020"
+    ],
+    "input": {
+      "scenario": "reservation_trace",
+      "capacity": 5,
+      "events": [
+        {
+          "event": "reserve",
+          "id": "a",
+          "quantity": 4
+        },
+        {
+          "event": "begin",
+          "id": "a"
+        },
+        {
+          "event": "commit",
+          "id": "a"
+        },
+        {
+          "event": "capacity",
+          "quantity": 2
+        },
+        {
+          "event": "reserve",
+          "id": "b",
+          "quantity": 1
+        },
+        {
+          "event": "recover",
+          "id": "a",
+          "receipt_id": "b"
+        },
+        {
+          "event": "recover",
+          "id": "a",
+          "receipt_id": "a"
+        },
+        {
+          "event": "recover",
+          "id": "a",
+          "receipt_id": "a"
+        }
+      ]
+    },
+    "expected": {
+      "statuses": [
+        "RESERVED",
+        "PENDING",
+        "COMMITTED",
+        "DRAINING",
+        "REFUSED",
+        "REFUSED",
+        "RECOVERED",
+        "REPLAY"
+      ],
+      "liability": 0,
+      "capacity": 2,
+      "credit": 4,
+      "draining": false
+    }
+  },
+  {
+    "id": "drain-exits-on-expansion",
+    "profile": "AGGREGATE-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-019",
+      "D08-020"
+    ],
+    "input": {
+      "scenario": "reservation_trace",
+      "capacity": 5,
+      "events": [
+        {
+          "event": "reserve",
+          "id": "a",
+          "quantity": 4
+        },
+        {
+          "event": "capacity",
+          "quantity": 2
+        },
+        {
+          "event": "capacity",
+          "quantity": 1
+        },
+        {
+          "event": "capacity",
+          "quantity": 4
+        }
+      ]
+    },
+    "expected": {
+      "statuses": [
+        "RESERVED",
+        "DRAINING",
+        "DRAINING",
+        "NORMAL"
+      ],
+      "liability": 4,
+      "capacity": 4,
+      "credit": 0,
+      "draining": false
+    }
+  },
+  {
+    "id": "invalid-quantities",
+    "profile": "AGGREGATE-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-019",
+      "D08-020"
+    ],
+    "input": {
+      "scenario": "reservation_trace",
+      "capacity": 5,
+      "events": [
+        {
+          "event": "reserve",
+          "id": "a",
+          "quantity": 0
+        },
+        {
+          "event": "reserve",
+          "id": "b",
+          "quantity": -1
+        },
+        {
+          "event": "reserve",
+          "id": "c",
+          "quantity": true
+        },
+        {
+          "event": "reserve",
+          "id": "d",
+          "quantity": 1.5
+        }
+      ]
+    },
+    "expected": {
+      "statuses": [
+        "REFUSED",
+        "REFUSED",
+        "REFUSED",
+        "REFUSED"
+      ],
+      "liability": 0,
+      "capacity": 5,
+      "credit": 0,
+      "draining": false
+    }
+  },
+  {
+    "id": "support-current",
+    "profile": "REUSE-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-021"
+    ],
+    "input": {
+      "scenario": "reuse",
+      "kind": "current",
+      "valid_until": 4,
+      "at": 3,
+      "current": true
+    },
+    "expected": {
+      "status": "REUSABLE"
+    }
+  },
+  {
+    "id": "support-expires",
+    "profile": "REUSE-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-021"
+    ],
+    "input": {
+      "scenario": "reuse",
+      "kind": "current",
+      "valid_until": 4,
+      "at": 4,
+      "current": true
+    },
+    "expected": {
+      "status": "REVALIDATION_REQUIRED"
+    }
+  },
+  {
+    "id": "support-invalidated",
+    "profile": "REUSE-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-021"
+    ],
+    "input": {
+      "scenario": "reuse",
+      "kind": "current",
+      "valid_until": 4,
+      "at": 3,
+      "current": false
+    },
+    "expected": {
+      "status": "REVALIDATION_REQUIRED"
+    }
+  },
+  {
+    "id": "history-is-not-permission",
+    "profile": "REUSE-MODEL",
+    "category": "STATEFUL",
+    "requirements": [
+      "D08-021"
+    ],
+    "input": {
+      "scenario": "reuse",
+      "kind": "historical",
+      "valid_until": 4,
+      "at": 3,
+      "current": true
+    },
+    "expected": {
+      "status": "HISTORICAL_ONLY"
+    }
+  }
+]

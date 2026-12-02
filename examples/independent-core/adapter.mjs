@@ -1,5 +1,6 @@
 // Independent interpreter for the published acac-portable/0.1 snapshot contract.
 import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 
 const conjunction = (...values) =>
   values.includes(false) ? false : values.every(value => value === true) ? true : undefined;
@@ -57,7 +58,7 @@ function preference(rules, observations, left, right) {
   return directions.values().next().value ?? "INCOMPARABLE";
 }
 
-function snapshot(input) {
+export function snapshot(input) {
   const { declaration, candidate, alternative } = input;
   const observations = Object.assign(Object.create(null), input.observations);
   const known = new Set(declaration.facts);
@@ -134,9 +135,11 @@ function respond(frame) {
   return { status: "UNSUPPORTED", reason: "supports CORE snapshots and Boolean snapshot PROJECTION scenarios" };
 }
 
-try {
-  const request = JSON.parse(readFileSync(0, "utf8"));
-  process.stdout.write(JSON.stringify(respond(request)));
-} catch (error) {
-  process.stdout.write(JSON.stringify({ status: "UNSUPPORTED", reason: String(error.message) }));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    const request = JSON.parse(readFileSync(0, "utf8"));
+    process.stdout.write(JSON.stringify(respond(request)));
+  } catch (error) {
+    process.stdout.write(JSON.stringify({ status: "UNSUPPORTED", reason: String(error.message) }));
+  }
 }

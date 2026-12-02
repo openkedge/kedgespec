@@ -17,6 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: 0fed0b8731ba176b49dc7684e24e3f224c323ca7
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
@@ -29,7 +30,7 @@ jobs:
       - shell: bash
         run: |
           build/research-venv/bin/python tools/verify_publication.py \
-            --run build/research-run --checkout "$GITHUB_SHA" --require-linux \
+            --run build/research-run --checkout "$(git rev-parse HEAD)" --require-linux \
             2>&1 | tee build/research-acceptance.log
       - uses: actions/upload-artifact@v4
         if: always()

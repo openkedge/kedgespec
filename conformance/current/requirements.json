@@ -1,0 +1,428 @@
+[
+  {
+    "id": "D08-001",
+    "section": "\u00a71 conventions 1\u20133, 7\u20138",
+    "meaning": "Require delegated MAY and all applicable MUST clauses; give MUST NOT precedence; separate intent and observation from authority.",
+    "profiles": [
+      "CORE"
+    ],
+    "preconditions": "Declared typed fixture input and the applicable section's trust and boundary assumptions.",
+    "expected": "Compare the exact vector observation, including recorded verdict and binding where applicable.",
+    "allowed_variation": "Only deviations explicitly listed in each vector's allowed_variations.",
+    "failure": "Fail the claimed profile on a required mismatch, error, skip or unsupported result.",
+    "vectors": [
+      "default-deny",
+      "prohibition-overrides-mandate",
+      "conditional-mandate-established",
+      "conditional-mandate-false",
+      "advisory-prose-cannot-grant"
+    ],
+    "gap": "Finite vectors cover selected observable behavior. Universal and operational guarantees remain outside this claim."
+  },
+  {
+    "id": "D08-002",
+    "section": "\u00a71 conventions 4\u20135, 9 and Tenet Profiles",
+    "meaning": "Keep SHOULD defeasible, preserve authority, and report a typed comparison with asserted versus verified grounds.",
+    "profiles": [
+      "CORE"
+    ],
+    "preconditions": "Declared typed fixture input and the applicable section's trust and boundary assumptions.",
+    "expected": "Compare the exact vector observation, including recorded verdict and binding where applicable.",
+    "allowed_variation": "Only deviations explicitly listed in each vector's allowed_variations.",
+    "failure": "Fail the claimed profile on a required mismatch, error, skip or unsupported result.",
+    "vectors": [
+      "tenet-change-keeps-authority",
+      "tenet-cannot-grant",
+      "advisory-prose-cannot-grant",
+      "scc-unbeaten-cycle",
+      "scc-ineligible-favorite",
+      "scc-opposing-tenets-stay-conflict"
+    ],
+    "gap": "Semantic tenet grounds and hybrid evaluator qualification require richer independent tests."
+  },
+  {
+    "id": "D08-003",
+    "section": "\u00a71 conventions 6, 10 and \u00a77",
+    "meaning": "Keep obligation fulfillment authority explicit; distinguish authorization, admission and committed trigger.",
+    "profiles": [
+      "OBLIGATION-MODEL"
+    ],
+    "preconditions": "Declared typed fixture input and the applicable section's trust and boundary assumptions.",
+    "expected": "Compare the exact vector observation, including recorded verdict and binding where applicable.",
+    "allowed_variation": "Only deviations explicitly listed in each vector's allowed_variations.",
+    "failure": "Fail the claimed profile on a required mismatch, error, skip or unsupported result.",
+    "vectors": [
+      "proposal-cannot-trigger",
+      "deduplicate-effect-trigger",
+      "overdue-without-completeness",
+      "late-arrival-timely-event",
+      "late-actual-fulfillment"
+    ],
+    "gap": "Compiler diagnostics for missing fulfillment authority remain unclaimed."
+  },
+  {
+    "id": "D08-004",
+    "section": "\u00a72 identities and canonicalization",
+    "meaning": "Distinguish eight identities; preserve mandatory identity under compatible edits, update it for effect-relevant obligation changes and limit digest claims to structural identity.",
+    "profiles": [],
+    "preconditions": "Declared typed fixture input and the applicable section's trust and boundary assumptions.",
+    "expected": "Compare the exact vector observation, including recorded verdict and binding where applicable.",
+    "allowed_variation": "Only deviations explicitly listed in each vector's allowed_variations.",
+    "failure": "Fail the claimed profile on a required mismatch, error, skip or unsupported result.",
+    "vectors": [],
+    "gap": "Identity compatibility is addressed in the M12 normative decision interface, outside these vector profiles."
+  },
+  {
+    "id": "D08-005",
+    "section": "\u00a72 active-policy cache",
+    "meaning": "Bind to verified bytes in a single read, reject rollback and declare the writer boundary.",
+    "profiles": [],
+    "preconditions": "Declared typed fixture input and the applicable section's trust and boundary assumptions.",
+    "expected": "Compare the exact vector observation, including recorded verdict and binding where applicable.",
+    "allowed_variation": "Only deviations explicitly listed in each vector's allowed_variations.",
+    "failure": "Fail the claimed profile on a required mismatch, error, skip or unsupported result.",
+    "vectors": [],
+    "gap": "Durable read-once cache races remain native regressions."
+  },
+  {
+    "id": "D08-006",
+    "section": "\u00a73 complete and partial observation",
+    "meaning": "Use sound K3 feasibility bounds, reject incoherent observations and evaluate plans along their state transitions.",
+    "profiles": [
+      "CORE"
+    ],
+    "preconditions": "Declared typed fixture input and the applicable section's trust and boundary assumptions.",
+    "expected": "Compare the exact vector observation, including recorded verdict and binding where applicable.",
+    "allowed_variation": "Only deviations explicitly listed in each vector's allowed_variations.",
+    "failure": "Fail the claimed profile on a required mismatch, error, skip or unsupported result.",
+    "vectors": [
+      "missing-evidence",
+      "invalid-evidence",
+      "unknown-cannot-prove-permission"
+    ],
+    "gap": "Finite vectors cover selected observable behavior. Universal and operational guarantees remain outside this claim."
+  },
+  {
+    "id": "D08-007",
+    "section": "\u00a73 Typed Judgment and Metric Separation",
+    "meaning": "Keep feasibility, authority drift, discretion loss, candidate omission and behavioral outcomes distinct.",
+    "profiles": [],
+    "preconditions": "Declared typed fixture input and the applicable section's trust and boundary assumptions.",
+    "expected": "Compare the exact vector observation, including recorded verdict and binding where applicable.",
+    "allowed_variation": "Only deviations explicitly listed in each vector's allowed_variations.",
+    "failure": "Fail the claimed profile on a required mismatch, error, skip or unsupported result.",
+    "vectors": [],
+    "gap": "Empirical behavioral metrics remain outside portable conformance."
+  },
+  {
+    "id": "D08-008",
+    "section": "\u00a73 Structured Preference Graph",
+    "meaning": "Apply SCC choice over finite admissible candidates and preserve unresolved cases and authorization.",
+    "profiles": [
+      "CORE"
+    ],
+    "preconditions": "Declared typed fixture input and the applicable section's trust and boundary assumptions.",
+    "expected": "Compare the exact vector observation, including recorded verdict and binding where applicable.",
+    "allowed_variation": "Only deviations explicitly listed in each vector's allowed_variations.",
+    "failure": "Fail the claimed profile on a required mismatch, error, skip or unsupported result.",
+    "vectors": [
+      "incomparable",
+      "unknown-preference",
+      "opposing-tenets",
+      "scc-unbeaten-cycle",
+      "scc-ineligible-favorite",
+      "scc-opposing-tenets-stay-conflict"
+    ],
+    "gap": "Finite vectors cover selected observable behavior. Universal and operational guarantees remain outside this claim."
+  },
+  {
+    "id": "D08-009",
+    "section": "\u00a74.1\u20134.2",
+    "meaning": "Separate a static invalidation class from actual true-to-false edges; require preservation-class contracts for immutable, historical, lease, revocable, reservation, admission-time and atomic-target predicates.",
+    "profiles": [
+      "PRESERVATION-MODEL"
+    ],
+    "preconditions": "Declared typed fixture input and the applicable section's trust and boundary assumptions.",
+    "expected": "Compare the exact vector observation, including recorded verdict and binding where applicable.",
+    "allowed_variation": "Only deviations explicitly listed in each vector's allowed_variations.",
+    "failure": "Fail the claimed profile on a required mismatch, error, skip or unsupported result.",
+    "vectors": [
+      "immutable-bound-content",
+      "immutable-binding-changed",
+      "history-append",
+      "history-removal",
+      "lease-clock-within",
+      "lease-clock-expired",
+      "revocation-epoch-change",
+      "revocation-with-new-validation",
+      "reservation-quantity-increase",
+      "reservation-epoch-change",
+      "reservation-maintained",
+      "commit-revalidation-required",
+      "commit-revalidation-succeeds",
+      "atomic-target-version-changes",
+      "atomic-target-check"
+    ],
+    "gap": "Operational acquisition of authoritative before/after state requires qualified providers."
+  },
+  {
+    "id": "D08-010",
+    "section": "\u00a74.3 and \u00a79 P2",
+    "meaning": "Check exact provider capability, dependencies, compatibility and qualification for every mandatory clause; downgrade unresolved coverage to analysis-only.",
+    "profiles": [
+      "PROJECTION"
+    ],
+    "preconditions": "Declared typed fixture input and the applicable section's trust and boundary assumptions.",
+    "expected": "Compare the exact vector observation, including recorded verdict and binding where applicable.",
+    "allowed_variation": "Only deviations explicitly listed in each vector's allowed_variations.",
+    "failure": "Fail the claimed profile on a required mismatch, error, skip or unsupported result.",
+    "vectors": [
+      "coverage-qualified",
+      "coverage-advertised",
+      "coverage-unsupported",
+      "coverage-incompatible",
+      "coverage-unresolved"
+    ],
+    "gap": "Finite vectors cover selected observable behavior. Universal and operational guarantees remain outside this claim."
+  },
+  {
+    "id": "D08-011",
+    "section": "\u00a79 P3",
+    "meaning": "Construct deterministic plans, bind exact approval, verify activation and observe drift independently.",
+    "profiles": [],
+    "preconditions": "Declared typed fixture input and the applicable section's trust and boundary assumptions.",
+    "expected": "Compare the exact vector observation, including recorded verdict and binding where applicable.",
+    "allowed_variation": "Only deviations explicitly listed in each vector's allowed_variations.",
+    "failure": "Fail the claimed profile on a required mismatch, error, skip or unsupported result.",
+    "vectors": [],
+    "gap": "Actual remote deployment and adoption remains externally scoped."
+  },
+  {
+    "id": "D08-012",
+    "section": "\u00a74.4 trust boundary and fail-closed admission",
+    "meaning": "Separate untrusted claims, trusted verification and qualified admission; reject missing assurance, conflicting or unfavorable witnesses and caller-asserted trust.",
+    "profiles": [
+      "TRUST"
+    ],
+    "preconditions": "Declared typed fixture input and the applicable section's trust and boundary assumptions.",
+    "expected": "Compare the exact vector observation, including recorded verdict and binding where applicable.",
+    "allowed_variation": "Only deviations explicitly listed in each vector's allowed_variations.",
+    "failure": "Fail the claimed profile on a required mismatch, error, skip or unsupported result.",
+    "vectors": [
+      "witness-valid",
+      "witness-self-asserted",
+      "witness-issuer",
+      "witness-signature",
+      "witness-operation",
+      "witness-incarnation",
+      "witness-epoch",
+      "witness-unfavorable",
+      "witness-expired",
+      "witness-governance",
+      "witness-no-verifier",
+      "witness-single-use-replay"
+    ],
+    "gap": "Finite vectors cover selected observable behavior. Universal and operational guarantees remain outside this claim."
+  },
+  {
+    "id": "D08-013",
+    "section": "\u00a74.4 C1\u2013C4, \u00a76 protected effects",
+    "meaning": "Bind the full execution contract; validate favorable evidence and a jointly consistent commitment boundary; bind replay and maintain the declared transition and post-state boundary.",
+    "profiles": [
+      "CORE",
+      "PRESERVATION-MODEL",
+      "TRUST"
+    ],
+    "preconditions": "Declared typed fixture input and the applicable section's trust and boundary assumptions.",
+    "expected": "Compare the exact vector observation, including recorded verdict and binding where applicable.",
+    "allowed_variation": "Only deviations explicitly listed in each vector's allowed_variations.",
+    "failure": "Fail the claimed profile on a required mismatch, error, skip or unsupported result.",
+    "vectors": [
+      "conditional-mandate-established",
+      "immutable-bound-content",
+      "immutable-binding-changed",
+      "history-append",
+      "history-removal",
+      "lease-clock-within",
+      "lease-clock-expired",
+      "revocation-epoch-change",
+      "revocation-with-new-validation",
+      "reservation-quantity-increase",
+      "reservation-epoch-change",
+      "reservation-maintained",
+      "commit-revalidation-required",
+      "commit-revalidation-succeeds",
+      "atomic-target-version-changes",
+      "atomic-target-check",
+      "witness-valid",
+      "witness-self-asserted",
+      "witness-issuer",
+      "witness-signature",
+      "witness-operation",
+      "witness-incarnation",
+      "witness-epoch",
+      "witness-unfavorable",
+      "witness-expired",
+      "witness-governance",
+      "witness-no-verifier",
+      "witness-single-use-replay"
+    ],
+    "gap": "Compatible multi-provider commitment boundaries remain application-specific."
+  },
+  {
+    "id": "D08-014",
+    "section": "\u00a75",
+    "meaning": "Distinguish reusable from single-use authority; enforce identity, exclusive reservation/consumption, safe release and explicit durability and failure boundaries.",
+    "profiles": [
+      "TRUST"
+    ],
+    "preconditions": "Declared typed fixture input and the applicable section's trust and boundary assumptions.",
+    "expected": "Compare the exact vector observation, including recorded verdict and binding where applicable.",
+    "allowed_variation": "Only deviations explicitly listed in each vector's allowed_variations.",
+    "failure": "Fail the claimed profile on a required mismatch, error, skip or unsupported result.",
+    "vectors": [
+      "witness-valid",
+      "witness-self-asserted",
+      "witness-issuer",
+      "witness-signature",
+      "witness-operation",
+      "witness-incarnation",
+      "witness-epoch",
+      "witness-unfavorable",
+      "witness-expired",
+      "witness-governance",
+      "witness-no-verifier",
+      "witness-single-use-replay"
+    ],
+    "gap": "Durable shared multi-witness consumption is not established by these traces."
+  },
+  {
+    "id": "D08-015",
+    "section": "\u00a76 revocation lifecycle, Option A",
+    "meaning": "Distinguish accept, fence installation and effective acknowledgement; reconcile original durable barriers and distinguish older, duplicate, conflicting and newer epochs.",
+    "profiles": [],
+    "preconditions": "Declared typed fixture input and the applicable section's trust and boundary assumptions.",
+    "expected": "Compare the exact vector observation, including recorded verdict and binding where applicable.",
+    "allowed_variation": "Only deviations explicitly listed in each vector's allowed_variations.",
+    "failure": "Fail the claimed profile on a required mismatch, error, skip or unsupported result.",
+    "vectors": [],
+    "gap": "An unavailable target cannot acknowledge a barrier. Real fault campaigns remain in E6 and M10."
+  },
+  {
+    "id": "D08-016",
+    "section": "\u00a76 Options B\u2013D",
+    "meaning": "Declare the consistent ordering mechanism and its transaction or clock assumptions.",
+    "profiles": [],
+    "preconditions": "Declared typed fixture input and the applicable section's trust and boundary assumptions.",
+    "expected": "Compare the exact vector observation, including recorded verdict and binding where applicable.",
+    "allowed_variation": "Only deviations explicitly listed in each vector's allowed_variations.",
+    "failure": "Fail the claimed profile on a required mismatch, error, skip or unsupported result.",
+    "vectors": [],
+    "gap": "Option B\u2013D provider qualification remains outside this profile."
+  },
+  {
+    "id": "D08-017",
+    "section": "\u00a77 timestamps and trace statuses",
+    "meaning": "Anchor deadlines to commitment, distinguish occurrence from evidence arrival and preserve overdue alerts and established violations.",
+    "profiles": [
+      "OBLIGATION-MODEL"
+    ],
+    "preconditions": "Declared typed fixture input and the applicable section's trust and boundary assumptions.",
+    "expected": "Compare the exact vector observation, including recorded verdict and binding where applicable.",
+    "allowed_variation": "Only deviations explicitly listed in each vector's allowed_variations.",
+    "failure": "Fail the claimed profile on a required mismatch, error, skip or unsupported result.",
+    "vectors": [
+      "proposal-cannot-trigger",
+      "deduplicate-effect-trigger",
+      "overdue-without-completeness",
+      "late-arrival-timely-event",
+      "late-actual-fulfillment"
+    ],
+    "gap": "Finite vectors cover selected observable behavior. Universal and operational guarantees remain outside this claim."
+  },
+  {
+    "id": "D08-018",
+    "section": "\u00a77 crash-safe continuity",
+    "meaning": "Persist effect and receipt outbox together, retry delivery and deduplicate durable duties by effect and rule.",
+    "profiles": [
+      "OBLIGATION-MODEL"
+    ],
+    "preconditions": "Declared typed fixture input and the applicable section's trust and boundary assumptions.",
+    "expected": "Compare the exact vector observation, including recorded verdict and binding where applicable.",
+    "allowed_variation": "Only deviations explicitly listed in each vector's allowed_variations.",
+    "failure": "Fail the claimed profile on a required mismatch, error, skip or unsupported result.",
+    "vectors": [
+      "proposal-cannot-trigger",
+      "deduplicate-effect-trigger",
+      "overdue-without-completeness",
+      "late-arrival-timely-event",
+      "late-actual-fulfillment"
+    ],
+    "gap": "Deduplicated modeled trigger is covered. Atomic effect/outbox durability needs a real provider."
+  },
+  {
+    "id": "D08-019",
+    "section": "\u00a78 identity, liability and terminal release",
+    "meaning": "Bind exact reservation identity and positive quantity, require receipt correspondence, retain unknown liabilities and fence non-commit before release.",
+    "profiles": [
+      "AGGREGATE-MODEL"
+    ],
+    "preconditions": "Declared typed fixture input and the applicable section's trust and boundary assumptions.",
+    "expected": "Compare the exact vector observation, including recorded verdict and binding where applicable.",
+    "allowed_variation": "Only deviations explicitly listed in each vector's allowed_variations.",
+    "failure": "Fail the claimed profile on a required mismatch, error, skip or unsupported result.",
+    "vectors": [
+      "contending-reservations",
+      "duplicate-commit",
+      "terminal-hold-not-reused",
+      "unknown-liability-needs-fence",
+      "fenced-noncommit",
+      "drain-recovery-bound",
+      "drain-exits-on-expansion",
+      "invalid-quantities"
+    ],
+    "gap": "Physical effect correspondence and all-writer mediation remain external."
+  },
+  {
+    "id": "D08-020",
+    "section": "\u00a78 transition safety and liveness",
+    "meaning": "Distinguish contraction from expansion, bound liability and excess on transitions, forbid fresh load in draining, and limit recovery credit to established reductions.",
+    "profiles": [
+      "AGGREGATE-MODEL"
+    ],
+    "preconditions": "Declared typed fixture input and the applicable section's trust and boundary assumptions.",
+    "expected": "Compare the exact vector observation, including recorded verdict and binding where applicable.",
+    "allowed_variation": "Only deviations explicitly listed in each vector's allowed_variations.",
+    "failure": "Fail the claimed profile on a required mismatch, error, skip or unsupported result.",
+    "vectors": [
+      "contending-reservations",
+      "duplicate-commit",
+      "terminal-hold-not-reused",
+      "unknown-liability-needs-fence",
+      "fenced-noncommit",
+      "drain-recovery-bound",
+      "drain-exits-on-expansion",
+      "invalid-quantities"
+    ],
+    "gap": "Safety traces give no unconditional liveness guarantee."
+  },
+  {
+    "id": "D08-021",
+    "section": "\u00a79 judgment persistence, support, invalidation and reuse",
+    "meaning": "Preserve typed historical records and alternative support; check current validity, scope, provenance and disclosure before reuse.",
+    "profiles": [
+      "REUSE-MODEL"
+    ],
+    "preconditions": "Declared typed fixture input and the applicable section's trust and boundary assumptions.",
+    "expected": "Compare the exact vector observation, including recorded verdict and binding where applicable.",
+    "allowed_variation": "Only deviations explicitly listed in each vector's allowed_variations.",
+    "failure": "Fail the claimed profile on a required mismatch, error, skip or unsupported result.",
+    "vectors": [
+      "support-current",
+      "support-expires",
+      "support-invalidated",
+      "history-is-not-permission"
+    ],
+    "gap": "Model covers expiry, current validity and historical-only reuse. Alternative support and disclosure remain native, separately scoped checks."
+  }
+]

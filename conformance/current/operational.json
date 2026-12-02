@@ -1,0 +1,11 @@
+{
+  "category": "OPERATIONAL",
+  "runner_policy": "Provider-boundary evidence is assessed separately from JSON subprocess vectors.",
+  "scenarios": [
+    {"id":"target-revocation","requirements":["D08-015","D08-016"],"evidence":["durable fence", "target acknowledgement", "independently observed commit", "crash and recovery"],"fixture":"eval/run_e6_distributed_rpc.py"},
+    {"id":"single-use-durability","requirements":["D08-014"],"evidence":["enrolled issuers", "atomic multi-witness consumption", "restart recovery", "effect/consumption boundary"],"fixture":"tests/conformance/test_adversarial_witnesses.py"},
+    {"id":"receipt-to-duty","requirements":["D08-018"],"evidence":["actual commit", "durable outbox", "lost delivery acknowledgement", "restart recovery", "independent deduplication"],"fixture":"eval/run_e6_distributed_rpc.py"},
+    {"id":"aggregate-target-correspondence","requirements":["D08-019","D08-020"],"evidence":["independent target occupancy", "durable terminal fence", "proof of recovery", "qualified serialized writers"],"fixture":"qualification/remote/profile.json"}
+  ],
+  "cross_host_status":"BLOCKED_REMOTE_ENVIRONMENT"
+}

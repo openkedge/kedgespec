@@ -35,3 +35,33 @@ jobs:
         with:
           name: portable-core-report
           path: core-report.json
+  current-native:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install .
+      - run: python conformance/current/run.py --implementation "kedgespec@${GITHUB_SHA}" --profile PROJECTION --profile TRUST --profile OBLIGATION-MODEL --output native-current.json -- python conformance/current/kedgespec_adapter.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: current-native-report
+          path: native-current.json
+  current-independent:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '25.2.1'
+      - run: python conformance/current/run.py --implementation "independent-node@${GITHUB_SHA}" --profile PROJECTION --profile PRESERVATION-MODEL --profile AGGREGATE-MODEL --profile REUSE-MODEL --output independent-current.json -- node examples/independent-core/current.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: current-independent-report
+          path: independent-current.json
