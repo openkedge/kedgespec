@@ -7,7 +7,7 @@
 | Retained live-LLM implementation (E5/E5b) | `97ecd67b8e8c44ddf9a9dbe60184259c50113c60` (KedgeSpec `v0.8.0a3`, Level B replay) |
 | Evaluation harness | Checkout Git commit, `dirty_worktree` flag, and SHA-256 of evaluation sources recorded per run |
 | Reference specification | [SPEC.md](../SPEC.md) (`acac-spec/0.8-draft`, implementation-independent) and [normative-semantics.md](../spec/normative-semantics.md) |
-| Historical archives | [Revision 5 / `0.8.0a3`](historical/revision5-0.8.0a3), [Revision 4](historical/revision4), [Revision 5 draft](historical/revision5-draft) |
+| Retained outputs | Latest Revision 6 outputs in `eval/results/` and `eval/generated/` (prior revisions available via Git history) |
 
 ## Reproducibility Levels
 

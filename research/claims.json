@@ -18,7 +18,7 @@
       "implementation": "src/kedgespec/evaluation.py",
       "vector": "tenet-change-keeps-authority",
       "experiment": "E2",
-      "raw_result": "eval/runs/revision5-m9a.1/results/e2_raw.json",
+      "raw_result": "eval/results/e2_raw.json",
       "limitations": "Candidate omission and LLM behavior are separate outcomes."
     },
     {
@@ -36,7 +36,7 @@
       "implementation": "src/kedgespec/compiler/pipeline.py",
       "vector": "mandatory-coverage-gap",
       "experiment": "bounded refinement",
-      "raw_result": "eval/runs/revision5-m9a.1/results/refinement_raw.json",
+      "raw_result": "eval/results/refinement_raw.json",
       "limitations": "Universal refinement across expressions, schemas and provider engines remains open."
     },
     {
@@ -54,7 +54,7 @@
       "implementation": "src/kedgespec/lifecycle",
       "vector": "adoption-unknown",
       "experiment": "E1",
-      "raw_result": "eval/runs/revision5-m9a.1/results/e1_raw.json",
+      "raw_result": "eval/results/e1_raw.json",
       "limitations": "Single-source compilation does not imply prompt provider adoption."
     },
     {
@@ -72,7 +72,7 @@
       "implementation": "src/kedgespec/execution/admission.py",
       "vector": "unknown-outcome-reconciles",
       "experiment": "protected subprocess fixture",
-      "raw_result": "eval/runs/revision5-m9a.1/results/protected_restart_raw.json",
+      "raw_result": "eval/results/protected_restart_raw.json",
       "limitations": "Applies to the tested local transaction boundary."
     },
     {
@@ -90,7 +90,7 @@
       "implementation": "research/occupancy_model.py",
       "vector": "shared-budget-contention",
       "experiment": "E3",
-      "raw_result": "eval/runs/revision5-m9a.1/results/e3_raw.json",
+      "raw_result": "eval/results/e3_raw.json",
       "limitations": "Round snapshots do not establish continuous trace safety. Coordination-only overhead has unequal measurement boundaries."
     },
     {
@@ -108,7 +108,7 @@
       "implementation": "src/kedgespec/execution/duties.py",
       "vector": "committed-event-triggers",
       "experiment": "protected subprocess fixture",
-      "raw_result": "eval/runs/revision5-m9a.1/results/protected_restart_raw.json",
+      "raw_result": "eval/results/protected_restart_raw.json",
       "limitations": "The reference trace and runtime evidence-delivery automata have separately scoped profiles."
     },
     {
@@ -127,7 +127,7 @@
       "implementation": "src/kedgespec/reasoning/ledger.py",
       "vector": "alternative-support-survives",
       "experiment": "E4",
-      "raw_result": "eval/runs/revision5-m9a.1/results/e4_raw.json",
+      "raw_result": "eval/results/e4_raw.json",
       "limitations": "Synthetic assurance labels have fixture provenance and missing dependencies can prevent reuse."
     },
     {
@@ -145,7 +145,7 @@
       "implementation": "eval/llm_study.py",
       "vector": null,
       "experiment": "planned LLM study",
-      "raw_result": "eval/runs/revision5-m9a.1/results/llm_harness_validation.json",
+      "raw_result": "eval/results/llm_harness_validation.json",
       "limitations": "No live model study or LLM obedience claim."
     },
     {

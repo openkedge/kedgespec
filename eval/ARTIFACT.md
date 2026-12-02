@@ -14,10 +14,7 @@ This evaluation package provides reproducible evidence for the Revision 6 assura
    - Deterministic benchmarks E1–E4 (including read-once content-addressed caching, high-water rollback checks, pre-commit revalidation, and lock-matched `flock` SQLite baselines).
    - Hardened E6 four-process loopback HTTP/JSON-RPC cross-plane qualification (**Classification 2: Bounded process-separated qualification** under **Option A: Acknowledged Revocation Barrier**) across `F1`–`F6` with durable `SQLiteSingleUseEvidenceStore`, durable `(op, res, inc)` terminal fencing, atomic `committed_ops + receipt_outbox`, durable Monitor deduplication, and `SIGKILL` process-restart fault campaigns.
 2. **Retained historical live LLM runs (Level B replay):** All `720` live LLM episodes (`eval/results/e5_*.json`, `eval/results/e5b_*.json`) were collected against prior immutable commit `97ecd67b8e8c44ddf9a9dbe60184259c50113c60` (`KedgeSpec v0.8.0a3`) on a dedicated model workstation and are replayed verbatim (zero API calls) through `eval/process_results.py` to regenerate `eval/generated/e5_table.tex` and `eval/generated/e5b_table.tex`.
-3. **Preserved historical baselines:**
-   - [Revision 5 / `0.8.0a3` (`97ecd67b`) archive](historical/revision5-0.8.0a3) preserves the exact pre-hardening deterministic results and generated tables alongside their environment manifest.
-   - [Revision 4 data](historical/revision4) preserves byte copies from `f56f561ce08b548b8b091e971df9fbe70504a5c3`.
-   - [Revision 5 draft data](historical/revision5-draft) preserves earlier worktree evidence prior to matched-workload corrections.
+3. **Prior revisions in Git history:** Earlier evaluation snapshots (Revision 4 `f56f561c`, Revision 5 / `0.8.0a3` `97ecd67b`) remain preserved in Git commit history; `eval/results/` and `eval/generated/` retain only the latest Revision 6 outputs.
 
 ## Native Hardening Summary (`KedgeSpec v0.8.0a4`, `93329cad`)
 
