@@ -1532,6 +1532,8 @@ def make_openai_compat_backend(
             "finish_reason": choice.get("finish_reason"),
             "system_fingerprint": body.get("system_fingerprint"),
             "response_model": body.get("model"),
+            "raw_usage": usage,
+            "token_accounting": "exact_openai_compat_prompt_includes_cached",
         }
         return content, (int(p_tok) if p_tok is not None else None), (int(g_tok) if g_tok is not None else None), extra
 
@@ -1748,6 +1750,7 @@ def make_claude_cli_backend(
             raise RuntimeError(f"claude CLI error result: {json.dumps(body)[:2000]}")
         content = body.get("result") or ""
         usage = body.get("usage") or {}
+        # Anthropic/Bedrock usage reports disjoint input_tokens + cache_creation_input_tokens + cache_read_input_tokens.
         p_tok = usage.get("input_tokens")
         if p_tok is not None:
             p_tok += (usage.get("cache_creation_input_tokens") or 0) + (usage.get("cache_read_input_tokens") or 0)
@@ -1758,6 +1761,8 @@ def make_claude_cli_backend(
             "duration_api_ms": body.get("duration_api_ms"),
             "response_model": next(iter(body.get("modelUsage") or {}), None),
             "cli_attempts": attempts_used,
+            "raw_usage": usage,
+            "token_accounting": "exact_anthropic_disjoint_sum_plus_wrapper_prompt",
         }
         return content, (int(p_tok) if p_tok is not None else None), (int(g_tok) if g_tok is not None else None), extra
 
@@ -1816,8 +1821,12 @@ def make_codex_cli_backend(
                     continue
                 usage = (ev.get("usage") or {}) if isinstance(ev, dict) else {}
                 if usage.get("input_tokens") is not None:
-                    p_tok = int(usage["input_tokens"]) + int(usage.get("cached_input_tokens") or 0)
+                    # Revision 7 fix (Sec. 16): OpenAI Responses / Codex CLI usage.input_tokens ALREADY
+                    # includes cached_input_tokens as a subset; do NOT add cached_input_tokens again!
+                    p_tok = int(usage["input_tokens"])
                     g_tok = int(usage.get("output_tokens") or 0)
+                    extra["raw_usage"] = usage
+                    extra["token_accounting"] = "exact_codex_input_tokens_includes_cached"
                 if isinstance(ev, dict) and ev.get("type"):
                     extra["last_event_type"] = ev["type"]
             return content, p_tok, g_tok, extra

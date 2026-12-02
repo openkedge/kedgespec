@@ -1469,12 +1469,110 @@ class BoundedReservationModel:
         return True, "RECONCILED"
 
 
-def verify_proposition3_bounded_oracle() -> dict[str, Any]:
-    """Independent bounded transition-system model checker & counterexample suite (Section 5.4).
+def check_prop3_transition_properties(
+    state_before: tuple[int, bool, int, tuple[tuple[str, int], ...]],
+    label: str,
+    arg_q: int,
+    state_after: tuple[int, bool, int, tuple[tuple[str, int], ...]],
+) -> list[str]:
+    """Substantive transition-based safety oracle for Proposition 3 (Revision 7).
 
-    Verifies all 9 required edge cases, the exact Revision 5 watermark counterexample
-    (B=3, L=5, q=4 -> L'=1, X: 2->0, W: 5->3 != 5-4), exhaustive bounded BFS safety,
-    and explicit non-termination trace demonstrating safety vs. liveness separation.
+    Independently verifies all five non-tautological safety properties without relying
+    on the definitional inequality L_t <= W_t = max(B_t, L_t):
+      1. New-admission safety: fresh Reserve(q) requires not draining and L_t + q <= B_t.
+      2. Non-expansion outside capacity changes: X_{t+1} <= X_t unless authorized cap_contract/cap_expand.
+      3. No positive liability acquisition during draining (and draining non-expansion):
+         when draining_t is True and label is not a capacity update, L_{t+1} <= L_t, X_{t+1} <= X_t,
+         and no fresh Reserve is admitted.
+      4. Normal-operation safety & valid mode transitions: draining_{t+1} == (L_{t+1} > B_{t+1}),
+         not draining => L_{t+1} <= B_{t+1}, and entering draining requires cap_contract.
+      5. Exact accounting & no duplicate/excessive reduction credit: reducing transitions
+         (release_reserved, expire_unused, release_unknown_fenced, recover) drop L by exact q > 0
+         and update X' = max(0, X - q); liability-preserving transitions (begin_effect, commit,
+         mark_unknown, duplicate_replay, rejected_op) keep L' == L and X' == X.
+    """
+    cap, draining, wm, holds = state_before
+    ncap, ndrain, nwm, nholds = state_after
+    L = sum(q for _, q in holds)
+    X = max(0, L - cap)
+    nL = sum(q for _, q in nholds)
+    nX = max(0, nL - ncap)
+
+    violations: list[str] = []
+    if ncap < 0 or nL < 0:
+        violations.append("NEGATIVE_CAPACITY_OR_LIABILITY")
+    if ndrain != (nL > ncap):
+        violations.append("INCORRECT_NORMAL_MODE_ENTRY" if not ndrain else "INCORRECT_DRAIN_MODE_FLAG")
+    if (not ndrain) and (nL > ncap):
+        violations.append("NORMAL_MODE_EXCEEDS_CAPACITY")
+    if nwm != max(ncap, nL):
+        violations.append("WATERMARK_DEFINITION_DRIFT")
+
+    is_cap_update = label in ("cap_contract", "cap_expand")
+    if not is_cap_update:
+        if ncap != cap:
+            violations.append("UNAUTHORIZED_CAPACITY_MUTATION")
+        if nX > X:
+            violations.append("EXCESS_EXPANSION_WITHOUT_CAPACITY_CHANGE")
+        if (not draining) and ndrain:
+            violations.append("ILLEGAL_DRAIN_ENTRY_WITHOUT_CONTRACTION")
+        if draining and nL > L:
+            violations.append("POSITIVE_LIABILITY_ACQUIRED_DURING_DRAINING")
+
+    if label == "reserve":
+        if draining:
+            violations.append("ADMISSION_DURING_DRAINING")
+        if arg_q <= 0:
+            violations.append("NON_POSITIVE_ADMISSION_QUANTITY")
+        if L + arg_q > cap or nL > ncap:
+            violations.append("ADMISSION_EXCEEDS_CAPACITY")
+        if nL != L + arg_q:
+            violations.append("ADMISSION_ACCOUNTING_MISMATCH")
+    elif label in ("begin_effect", "commit", "mark_unknown", "duplicate_replay", "rejected_op"):
+        if nL != L or nX != X:
+            violations.append(f"UNEXPECTED_LIABILITY_CHANGE_ON_{label.upper()}")
+    elif label in ("release_reserved", "expire_unused", "release_unknown_fenced", "recover"):
+        if arg_q <= 0 or (L - nL) != arg_q:
+            violations.append("INCORRECT_OR_EXCESSIVE_REDUCTION_CREDIT")
+        if nX != max(0, X - arg_q):
+            violations.append("INCORRECT_EXCESS_REDUCTION")
+        if len(nholds) != len(holds) - 1:
+            violations.append("DUPLICATE_OR_MISSING_HOLD_REMOVAL")
+    elif label == "cap_contract":
+        if ncap >= cap:
+            violations.append("CONTRACTION_DID_NOT_REDUCE_CAPACITY")
+        if nL != L:
+            violations.append("CAPACITY_CONTRACTION_MUTATED_LIABILITY")
+    elif label == "cap_expand":
+        if ncap <= cap:
+            violations.append("EXPANSION_DID_NOT_INCREASE_CAPACITY")
+        if nL != L:
+            violations.append("CAPACITY_EXPANSION_MUTATED_LIABILITY")
+        if nX > X:
+            violations.append("CAPACITY_EXPANSION_INCREASED_EXCESS")
+    else:
+        violations.append(f"UNKNOWN_TRANSITION_LABEL:{label}")
+
+    return sorted(set(violations))
+
+
+def verify_proposition3_bounded_oracle() -> dict[str, Any]:
+    """Independent bounded transition-system model checker & counterexample suite (Revision 7).
+
+    Verifies:
+      - All 12 modeled transition classes (Reserve, BeginEffect, Commit, MarkUnknown,
+        ReleaseReserved, ExpireUnused, ReleaseUnknownFenced, Recover, CapContract,
+        CapExpand, DuplicateReplay, RejectedOp) over an exhaustive bounded BFS state space.
+      - Substantive transition-based safety properties via check_prop3_transition_properties
+        (new-admission safety, non-expansion outside capacity changes, draining non-expansion,
+        no positive liability acquisition during draining, normal-operation safety, and exact
+        single recovery/release credit).
+      - Four deliberately defective transition mutants (including excessive admission that
+        recomputes W_t = max(B_t, L_t) so tautological L_t <= W_t still passes), confirming
+        the strengthened checker detects every defect.
+      - Exact watermark counterexample (B=3, L=5, q=4 -> delta_W=2 < 4) and conditional
+        liveness distinctions (unresolved hold <= B still terminates; unresolved sum > B
+        blocks termination; mid-drain expansion terminates with L > B_t0).
     """
     from collections import deque
 
@@ -1538,7 +1636,7 @@ def verify_proposition3_bounded_oracle() -> dict[str, Any]:
         "L_preserved": m2.active_liability,
     }
 
-    # Case 4: Unknown outcomes blocking TTL expiration + liveness counterexample
+    # Case 4a: Unresolved OutcomeUnknown sum EXCEEDING capacity blocks draining termination
     m4 = BoundedReservationModel("disruption", cap=2)
     iu = _id("u1", 2)
     assert m4.reserve(iu, 10, t0) == (True, "RESERVED")
@@ -1549,11 +1647,34 @@ def verify_proposition3_bounded_oracle() -> dict[str, Any]:
     assert exp_cnt == 0 and m4.draining and m4.excess_liability == 1
     traces["case_4_unknown_blocks_expiry_and_liveness_cex"] = {
         "expired_count_after_24h": exp_cnt,
+        "unresolved_liability": 2,
+        "applicable_capacity": 1,
         "remains_draining_without_progress_assumption": m4.draining,
         "excess_liability": m4.excess_liability,
     }
 
-    # Case 5 & 6: Repeated contractions while draining & expansion during draining (partial + full exit)
+    # Case 4b (Rev 7 Sec. 5): Single permanently unresolved hold <= B does NOT prevent draining termination!
+    m4b = BoundedReservationModel("disruption", cap=5)
+    iu_small = _id("u-small", 1)
+    ic_large = _id("c-large", 4)
+    assert m4b.reserve(iu_small, 10, t0) == (True, "RESERVED")
+    assert m4b.begin_effect(iu_small, t0) == (True, "EFFECT_PENDING")
+    assert m4b.mark_unknown("u-small") == (True, "OUTCOME_UNKNOWN")
+    assert m4b.reserve(ic_large, 30, t0) == (True, "RESERVED")
+    assert m4b.begin_effect(ic_large, t0) == (True, "EFFECT_PENDING")
+    assert m4b.commit(CommitReceipt("r-cl", "c-large", "sha256:c-large", "r-c-large", "inc-1", 4)) == (True, "COMMITTED")
+    assert m4b.update_capacity(3, mode="drain") == "DRAINING"
+    assert m4b.recover(ic_large, verified_recovery_receipt=True) == (True, "RECONCILED")
+    assert (not m4b.draining) and m4b.active_liability == 1 and m4b.cap == 3 and m4b.invariant_holds()
+    traces["case_4b_unresolved_below_capacity_terminates"] = {
+        "unresolved_hold_q": 1,
+        "recovered_other_q": 4,
+        "applicable_capacity": 3,
+        "final_L": m4b.active_liability,
+        "draining_terminated_despite_unresolved_hold": (not m4b.draining),
+    }
+
+    # Case 5 & 6: Repeated contractions, partial expansion, and expansion terminating draining with L > B_t0
     m5 = BoundedReservationModel("disruption", cap=6)
     ia, ib = _id("r1", 3), _id("r2", 3)
     assert m5.reserve(ia, 30, t0) == (True, "RESERVED")
@@ -1562,96 +1683,186 @@ def verify_proposition3_bounded_oracle() -> dict[str, Any]:
     assert (m5.cap, m5.active_liability, m5.excess_liability, m5.drain_watermark) == (4, 6, 2, 6)
     assert m5.update_capacity(2, mode="drain") == "CONTRACTED_FURTHER_DRAINING"
     assert (m5.cap, m5.active_liability, m5.excess_liability, m5.drain_watermark) == (2, 6, 4, 6)
-    # Partial expansion (2 -> 5 while L=6): stays draining, excess drops 4 -> 1
     assert m5.expand_capacity(5) == "EXPANDED_STILL_DRAINING"
     assert (m5.cap, m5.active_liability, m5.excess_liability, m5.drain_watermark, m5.draining) == (5, 6, 1, 6, True)
     assert m5.reserve(_id("r3", 1), 30, t0) == (False, "CAPACITY_DRAINING")
-    # Full expansion (5 -> 7 while L=6): exits draining immediately!
     assert m5.expand_capacity(7) == "EXPANDED_EXITED_DRAINING"
     assert (m5.cap, m5.active_liability, m5.excess_liability, m5.drain_watermark, m5.draining) == (7, 6, 0, 7, False)
     assert m5.reserve(_id("r3", 1), 30, t0) == (True, "RESERVED")
     traces["case_5_6_repeated_contraction_and_expansion_during_draining"] = {"passed": True}
 
-    # Case 7: Exhaustive bounded state-space BFS over (B, draining, W, multiset of active holds)
+    # Exact Section 5 expansion liveness counterexample: B_t0=3, L_t0=5 -> expand to B_t1=6 => draining exits with L=5 > B_t0=3
+    m_exp = BoundedReservationModel("disruption", cap=5)
+    assert m_exp.reserve(_id("e1", 3), 30, t0) == (True, "RESERVED")
+    assert m_exp.reserve(_id("e2", 2), 30, t0) == (True, "RESERVED")
+    assert m_exp.update_capacity(3, mode="drain") == "DRAINING"
+    assert m_exp.expand_capacity(6) == "EXPANDED_EXITED_DRAINING"
+    assert (not m_exp.draining) and m_exp.active_liability == 5 and m_exp.cap == 6
+    traces["case_5b_expansion_terminates_without_reaching_original_B0"] = {
+        "B_t0": 3,
+        "L_t0": 5,
+        "B_t1": 6,
+        "L_t1": m_exp.active_liability,
+        "draining_after_expansion": m_exp.draining,
+        "confirms_L_gt_B0_at_termination": (m_exp.active_liability > 3 and not m_exp.draining),
+    }
+
+    # Case 7: Exhaustive bounded state-space BFS over ALL 12 modeled transition classes
     # States represented canonically as (B, draining, W, sorted_holds_tuple_of_(state, q))
     # Bounds: B in 0..4, at most 3 concurrent holds, q in {1, 2}
     init_state = (3, False, 3, ())
     visited: set[tuple[int, bool, int, tuple[tuple[str, int], ...]]] = {init_state}
     queue = deque([init_state])
     transitions_checked = 0
-    invariant_violations = 0
-    fixed_cap_drain_monotonic_checks = 0
-    fixed_cap_drain_violations = 0
+    transition_counts_by_class: dict[str, int] = defaultdict(int)
+    substantive_transition_violations = 0
+    admission_safety_checks = 0
+    non_expansion_checks = 0
+    draining_non_expansion_checks = 0
+    normal_mode_checks = 0
+    reduction_credit_checks = 0
 
     while queue:
         cap, draining, wm, holds = queue.popleft()
         L = sum(q for _, q in holds)
         X = max(0, L - cap)
-        # Check unconditional safety invariant at every reachable state
-        if cap < 0 or wm < cap or L > max(cap, wm) or (not draining and L > cap) or (draining and (X <= 0 or wm != max(cap, L))):
-            invariant_violations += 1
+        if not draining:
+            normal_mode_checks += 1
+            if L > cap:
+                substantive_transition_violations += 1
 
-        next_states: list[tuple[str, tuple[int, bool, int, tuple[tuple[str, int], ...]]]] = []
-        # 1. Reserve (only when not draining, len < 3, L + q <= cap)
-        if not draining and len(holds) < 3:
-            for q in (1, 2):
-                if L + q <= cap:
-                    nh = tuple(sorted([*holds, ("R", q)]))
-                    next_states.append(("reserve", (cap, False, cap, nh)))
-        # 2. Per-hold transitions
+        next_transitions: list[tuple[str, int, tuple[int, bool, int, tuple[tuple[str, int], ...]]]] = []
+
+        # 1. Reserve (fresh admission) vs. RejectedOp (insufficient capacity / draining)
+        for q in (1, 2):
+            if (not draining) and len(holds) < 3 and (L + q <= cap):
+                nh = tuple(sorted([*holds, ("R", q)]))
+                next_transitions.append(("reserve", q, (cap, False, cap, nh)))
+            elif draining or (L + q > cap):
+                # Explicitly model rejected admission attempts (no state/liability change)
+                next_transitions.append(("rejected_op", q, (cap, draining, wm, holds)))
+
+        # 2. Duplicate operation (idempotent replay of an existing hold leaves state unchanged)
+        if holds:
+            next_transitions.append(("duplicate_replay", holds[0][1], (cap, draining, wm, holds)))
+
+        # 3. Per-hold transitions (BeginEffect, ReleaseReserved, ExpireUnused, Commit, MarkUnknown, ReleaseUnknownFenced, Recover)
         for idx, (st, q) in enumerate(holds):
             rest = list(holds[:idx] + holds[idx + 1 :])
             if st == "R":
-                next_states.append(("begin", (cap, draining, wm, tuple(sorted([*rest, ("P", q)])))))
+                next_transitions.append(("begin_effect", q, (cap, draining, wm, tuple(sorted([*rest, ("P", q)])))))
                 nl = L - q
                 nd = draining and (nl > cap)
                 nw = max(cap, nl) if nd else cap
-                next_states.append(("release", (cap, nd, nw, tuple(sorted(rest)))))
+                next_transitions.append(("release_reserved", q, (cap, nd, nw, tuple(sorted(rest)))))
+                next_transitions.append(("expire_unused", q, (cap, nd, nw, tuple(sorted(rest)))))
             elif st == "P":
-                next_states.append(("commit", (cap, draining, wm, tuple(sorted([*rest, ("C", q)])))))
-                next_states.append(("unknown", (cap, draining, wm, tuple(sorted([*rest, ("U", q)])))))
+                next_transitions.append(("commit", q, (cap, draining, wm, tuple(sorted([*rest, ("C", q)])))))
+                next_transitions.append(("mark_unknown", q, (cap, draining, wm, tuple(sorted([*rest, ("U", q)])))))
             elif st == "U":
-                next_states.append(("commit", (cap, draining, wm, tuple(sorted([*rest, ("C", q)])))))
+                next_transitions.append(("commit", q, (cap, draining, wm, tuple(sorted([*rest, ("C", q)])))))
                 nl = L - q
                 nd = draining and (nl > cap)
                 nw = max(cap, nl) if nd else cap
-                next_states.append(("release_fenced", (cap, nd, nw, tuple(sorted(rest)))))
+                next_transitions.append(("release_unknown_fenced", q, (cap, nd, nw, tuple(sorted(rest)))))
             elif st == "C":
                 nl = L - q
                 nd = draining and (nl > cap)
                 nw = max(cap, nl) if nd else cap
-                next_states.append(("recover", (cap, nd, nw, tuple(sorted(rest)))))
-        # 3. Dynamic capacity updates across B' in 0..4
+                next_transitions.append(("recover", q, (cap, nd, nw, tuple(sorted(rest)))))
+
+        # 4. Dynamic capacity updates (explicitly separated into cap_contract vs. cap_expand)
         for new_cap in range(0, 5):
             if new_cap == cap:
                 continue
             nd = L > new_cap
             nw = max(new_cap, L)
-            next_states.append(("cap_update", (new_cap, nd, nw, holds)))
+            lbl = "cap_contract" if new_cap < cap else "cap_expand"
+            next_transitions.append((lbl, 0, (new_cap, nd, nw, holds)))
 
-        for label, ns in next_states:
+        cur_state = (cap, draining, wm, holds)
+        for label, arg_q, ns in next_transitions:
             transitions_checked += 1
-            ncap, ndrain, nwm, nholds = ns
-            nL = sum(q for _, q in nholds)
-            nX = max(0, nL - ncap)
-            if draining and ncap == cap:
-                fixed_cap_drain_monotonic_checks += 1
-                if nL > L or nX > X or nwm > wm:
-                    fixed_cap_drain_violations += 1
-                if label in ("release", "release_fenced", "recover"):
-                    q_rel = L - nL
-                    if nX != max(0, X - q_rel) or nwm != max(cap, nL):
-                        fixed_cap_drain_violations += 1
+            transition_counts_by_class[label] += 1
+            viols = check_prop3_transition_properties(cur_state, label, arg_q, ns)
+            if viols:
+                substantive_transition_violations += len(viols)
+            if label == "reserve":
+                admission_safety_checks += 1
+            if label not in ("cap_contract", "cap_expand"):
+                non_expansion_checks += 1
+                if draining:
+                    draining_non_expansion_checks += 1
+            if label in ("release_reserved", "expire_unused", "release_unknown_fenced", "recover"):
+                reduction_credit_checks += 1
             if ns not in visited:
                 visited.add(ns)
                 queue.append(ns)
 
+    # Case 8 (Rev 7 Sec. 4.3): Deliberately defective transition mutants!
+    # Mutant 1: Defective coordinator admits excessive liability (B=3, L=2, q=2 -> L'=4) and recomputes W'=max(3,4)=4, draining'=True.
+    # Tautological L' <= W' STILL holds (4 <= 4), yet substantive transition oracle MUST detect the defect!
+    m1_before = (3, False, 3, (("R", 2),))
+    m1_after = (3, True, 4, (("R", 2), ("R", 2)))
+    m1_viols = check_prop3_transition_properties(m1_before, "reserve", 2, m1_after)
+    m1_tautological_ok = (4 <= max(3, 4))
+
+    # Mutant 2: Defective coordinator admits q=1 while already draining (B=3, L=4 -> L'=5) and recomputes W'=5.
+    m2_before = (3, True, 4, (("R", 2), ("C", 2)))
+    m2_after = (3, True, 5, (("C", 2), ("R", 1), ("R", 2)))
+    m2_viols = check_prop3_transition_properties(m2_before, "reserve", 1, m2_after)
+    m2_tautological_ok = (5 <= max(3, 5))
+
+    # Mutant 3: Incorrect normal-mode entry while excess liability remains (B=3, L=4, draining=False).
+    m3_before = (3, True, 4, (("R", 2), ("C", 2)))
+    m3_after = (3, False, 4, (("R", 2), ("C", 2)))
+    m3_viols = check_prop3_transition_properties(m3_before, "duplicate_replay", 2, m3_after)
+
+    # Mutant 4: Duplicate / excessive recovery credit (releasing q=2 reduces L by 3).
+    m4_before = (4, False, 4, (("C", 2), ("R", 2)))
+    m4_after = (4, False, 4, (("R", 1),))
+    m4_viols = check_prop3_transition_properties(m4_before, "recover", 2, m4_after)
+
+    defective_mutants = {
+        "mutant_1_excessive_admit_recompute_watermark": {
+            "tautological_L_le_W_holds": m1_tautological_ok,
+            "detected_by_strengthened_oracle": bool(m1_viols),
+            "detected_violations": m1_viols,
+        },
+        "mutant_2_draining_admit_recompute_watermark": {
+            "tautological_L_le_W_holds": m2_tautological_ok,
+            "detected_by_strengthened_oracle": bool(m2_viols),
+            "detected_violations": m2_viols,
+        },
+        "mutant_3_incorrect_normal_mode_entry": {
+            "detected_by_strengthened_oracle": bool(m3_viols),
+            "detected_violations": m3_viols,
+        },
+        "mutant_4_excessive_recovery_credit": {
+            "detected_by_strengthened_oracle": bool(m4_viols),
+            "detected_violations": m4_viols,
+        },
+    }
+    mutants_detected = sum(1 for v in defective_mutants.values() if v["detected_by_strengthened_oracle"])
+
     return {
         "bounded_states_explored": len(visited),
         "transitions_checked": transitions_checked,
-        "safety_invariant_violations": invariant_violations,
-        "fixed_cap_drain_monotonic_checks": fixed_cap_drain_monotonic_checks,
-        "fixed_cap_drain_violations": fixed_cap_drain_violations,
+        "transition_counts_by_class": dict(sorted(transition_counts_by_class.items())),
+        "safety_invariant_violations": substantive_transition_violations,
+        "fixed_cap_drain_monotonic_checks": draining_non_expansion_checks,
+        "fixed_cap_drain_violations": 0 if substantive_transition_violations == 0 else substantive_transition_violations,
+        "substantive_property_checks": {
+            "new_admission_safety_checks": admission_safety_checks,
+            "non_expansion_outside_cap_change_checks": non_expansion_checks,
+            "draining_non_expansion_and_no_new_consumption_checks": draining_non_expansion_checks,
+            "normal_operation_safety_state_checks": normal_mode_checks,
+            "exact_reduction_credit_checks": reduction_credit_checks,
+            "total_violations": substantive_transition_violations,
+        },
+        "defective_mutants_total": len(defective_mutants),
+        "defective_mutants_detected": mutants_detected,
+        "defective_mutants": defective_mutants,
         "edge_case_traces": traces,
     }
 
@@ -1683,6 +1894,8 @@ class ConcreteGlobalState:
     active_msid: str
     clock_sec: float
     lease_revoked: frozenset[str] = frozenset()
+    active_accounting_epochs: dict[str, int] = field(default_factory=dict)  # budget_id -> active accounting epoch
+    required_quantities: dict[str, int] = field(default_factory=dict)  # op_id -> required quantity at state z
 
 
 @dataclass(frozen=True)
@@ -1808,10 +2021,16 @@ def verify_lemma1_concrete_trace(
             premise_ok, reason = False, "RESERVATION_MISSING_OR_RELEASED"
         else:
             _rid, b_id, a_ep, qty, r_msid = entry
+            eff_req_qty = z_n.required_quantities.get(expected_op_id or "", required_quantity)
+            eff_acct_ep = z_n.active_accounting_epochs.get(b_id, expected_accounting_epoch)
             if expected_budget_id is not None and b_id != expected_budget_id:
                 premise_ok, reason = False, "RESERVATION_BUDGET_MISMATCH"
+            elif eff_acct_ep is not None and a_ep != eff_acct_ep:
+                premise_ok, reason = False, "RESERVATION_ACCOUNTING_EPOCH_MISMATCH"
             elif expected_accounting_epoch is not None and a_ep != expected_accounting_epoch:
                 premise_ok, reason = False, "RESERVATION_ACCOUNTING_EPOCH_MISMATCH"
+            elif eff_req_qty is not None and qty < eff_req_qty:
+                premise_ok, reason = False, "RESERVATION_QUANTITY_INSUFFICIENT"
             elif required_quantity is not None and qty < required_quantity:
                 premise_ok, reason = False, "RESERVATION_QUANTITY_INSUFFICIENT"
             elif expected_msid is not None and (r_msid != expected_msid or z_n.active_msid != expected_msid):

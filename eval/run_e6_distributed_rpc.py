@@ -99,6 +99,30 @@ def _canonical_bytes(payload: dict[str, Any]) -> bytes:
     return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
 
 
+def canonical_operation_digest(
+    *,
+    op_id: str,
+    principal: str,
+    action_descriptor_id: str,
+    resource_id: str,
+    incarnation: str,
+    quantity: int,
+    idempotency_scope: str,
+) -> str:
+    """Canonical operation-content digest recomputed directly from concrete executed operation fields."""
+    return ks_digest(
+        {
+            "op_id": op_id,
+            "principal": principal,
+            "action_descriptor_id": action_descriptor_id,
+            "resource_id": resource_id,
+            "incarnation": incarnation,
+            "quantity": int(quantity),
+            "idempotency_scope": idempotency_scope,
+        }
+    )
+
+
 def sign_payload(secret_hex: str, payload: dict[str, Any]) -> str:
     return hmac.new(bytes.fromhex(secret_hex), _canonical_bytes(payload), hashlib.sha256).hexdigest()
 
@@ -233,9 +257,17 @@ def _dict_to_claim(d: dict[str, Any]) -> UntrustedWitnessClaim:
     )
 
 
-def _rpc_post(url: str, body: dict[str, Any], timeout: float = 10.0) -> tuple[int, dict[str, Any]]:
+def _rpc_post(
+    url: str,
+    body: dict[str, Any],
+    timeout: float = 10.0,
+    headers: dict[str, str] | None = None,
+) -> tuple[int, dict[str, Any]]:
     data = json.dumps(body, ensure_ascii=True).encode("utf-8")
-    req = Request(url, data=data, headers={"Content-Type": "application/json"}, method="POST")
+    req_headers = {"Content-Type": "application/json"}
+    if headers:
+        req_headers.update(headers)
+    req = Request(url, data=data, headers=req_headers, method="POST")
     try:
         with urlopen(req, timeout=timeout) as resp:
             return resp.status, json.loads(resp.read().decode("utf-8"))
@@ -267,6 +299,7 @@ def _rpc_get(url: str, timeout: float = 5.0) -> tuple[int, dict[str, Any]]:
 def run_control_server(port: int, cfg: dict[str, Any]) -> None:
     db_path = Path(cfg["workdir"]) / "control.sqlite"
     secrets = cfg["secrets"]
+    test_driver_token = cfg["test_driver_token"]
     target_url = cfg["urls"]["target"]
     issuer_keys = {k: bytes.fromhex(v) for k, v in secrets.items()}
     signer = TrustedWitnessVerifier(issuer_keys)
@@ -288,7 +321,9 @@ def run_control_server(port: int, cfg: dict[str, Any]) -> None:
                 revision TEXT NOT NULL,
                 max_disruption INTEGER NOT NULL,
                 policy_epoch INTEGER NOT NULL,
-                msid TEXT NOT NULL
+                msid TEXT NOT NULL,
+                domain_seq INTEGER NOT NULL DEFAULT 1,
+                authority_domain TEXT NOT NULL DEFAULT 'e6-prod-dom-1'
             );
             CREATE TABLE IF NOT EXISTS auth_epochs (
                 principal TEXT PRIMARY KEY,
@@ -298,16 +333,21 @@ def run_control_server(port: int, cfg: dict[str, Any]) -> None:
             );
             CREATE TABLE IF NOT EXISTS revocation_log (
                 seq INTEGER PRIMARY KEY AUTOINCREMENT,
+                revocation_id TEXT UNIQUE NOT NULL,
+                authority_domain TEXT NOT NULL,
                 principal TEXT NOT NULL,
                 old_epoch INTEGER NOT NULL,
                 new_epoch INTEGER NOT NULL,
                 status TEXT NOT NULL,
-                ts_ns INTEGER NOT NULL
+                accepted_ts_ns INTEGER NOT NULL,
+                effective_ts_ns INTEGER,
+                sync_payload_json TEXT NOT NULL,
+                sync_sig TEXT NOT NULL
             );
             """
         )
         db.execute(
-            "INSERT OR IGNORE INTO gov_state VALUES (1, 'e6-gov-v1', 5, 1, ?)", (init_msid,)
+            "INSERT OR IGNORE INTO gov_state VALUES (1, 'e6-gov-v1', 5, 1, ?, 1, 'e6-prod-dom-1')", (init_msid,)
         )
         for p in PRINCIPALS:
             db.execute("INSERT OR IGNORE INTO auth_epochs VALUES (?, 1, '[]', 0)", (p,))
@@ -320,15 +360,85 @@ def run_control_server(port: int, cfg: dict[str, Any]) -> None:
         c.execute("BEGIN IMMEDIATE")
         return c
 
-    # Reload persisted governance on startup
+    def _reconcile_incomplete_barriers() -> dict[str, Any]:
+        """Reconcile any persisted BARRIER_PENDING / BARRIER_INCOMPLETE revocations using their
+        exact original revocation_id, authority_domain, and signed sync payload (Rev 7 Sec. 8)."""
+        with lock:
+            c = _tx()
+            try:
+                pending = [
+                    dict(r)
+                    for r in c.execute(
+                        "SELECT * FROM revocation_log WHERE status IN ('BARRIER_PENDING','BARRIER_INCOMPLETE') ORDER BY seq"
+                    )
+                ]
+                c.execute("COMMIT")
+            finally:
+                c.close()
+
+        reconciled: list[str] = []
+        still_pending: list[str] = []
+        idempotent_acks: list[str] = []
+        for row in pending:
+            sync_payload = json.loads(row["sync_payload_json"])
+            sync_sig = row["sync_sig"]
+            try:
+                code, resp = _rpc_post(
+                    f"{target_url}/sync_epoch",
+                    {"payload": sync_payload, "sig": sync_sig},
+                    timeout=3.0,
+                )
+                barrier_ok = (code == 200 and bool(resp.get("barrier_acked")))
+                was_dup = bool(resp.get("idempotent_duplicate"))
+            except (URLError, OSError, Exception):
+                barrier_ok = False
+                was_dup = False
+
+            ts_now = time.time_ns()
+            with lock:
+                c = _tx()
+                try:
+                    if barrier_ok:
+                        c.execute(
+                            "UPDATE revocation_log SET status='EFFECTIVE', effective_ts_ns=? WHERE seq=?",
+                            (ts_now, row["seq"]),
+                        )
+                    else:
+                        c.execute(
+                            "UPDATE revocation_log SET status='BARRIER_INCOMPLETE' WHERE seq=?",
+                            (row["seq"],),
+                        )
+                    c.execute("COMMIT")
+                finally:
+                    c.close()
+
+            if barrier_ok:
+                reconciled.append(row["revocation_id"])
+                if was_dup:
+                    idempotent_acks.append(row["revocation_id"])
+            else:
+                still_pending.append(row["revocation_id"])
+
+        return {
+            "checked": len(pending),
+            "reconciled": reconciled,
+            "idempotent_acks": idempotent_acks,
+            "still_incomplete": still_pending,
+        }
+
+    # Reload persisted governance AND reconcile any incomplete revocation barriers on startup!
     with closing(sqlite3.connect(db_path, timeout=30.0)) as db:
         db.row_factory = sqlite3.Row
         g = db.execute("SELECT * FROM gov_state WHERE singleton=1").fetchone()
         cedar_holder = {"cedar": _compile_rev(g["revision"], g["max_disruption"])[0]}
+    startup_reconcile = _reconcile_incomplete_barriers()
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt: str, *args: Any) -> None:
             return
+
+        def _is_test_driver(self) -> bool:
+            return hmac.compare_digest(self.headers.get("X-E6-Test-Driver-Token", ""), test_driver_token)
 
         def _send(self, code: int, obj: dict[str, Any]) -> None:
             raw = json.dumps(obj, ensure_ascii=True).encode("utf-8")
@@ -349,8 +459,20 @@ def run_control_server(port: int, cfg: dict[str, Any]) -> None:
                         c.close()
                 self._send(200, {
                     "role": "control", "pid": os.getpid(),
-                    "policy_epoch": g["policy_epoch"], "msid": g["msid"], "revision": g["revision"],
+                    "policy_epoch": g["policy_epoch"], "msid": g["msid"],
+                    "revision": g["revision"], "authority_domain": g["authority_domain"],
+                    "startup_reconcile": startup_reconcile,
                 })
+                return
+            if self.path == "/revocations":
+                with lock:
+                    c = _tx()
+                    try:
+                        rows = [dict(r) for r in c.execute("SELECT * FROM revocation_log ORDER BY seq")]
+                        c.execute("COMMIT")
+                    finally:
+                        c.close()
+                self._send(200, {"count": len(rows), "revocations": rows})
                 return
             self._send(404, {"error": "not_found"})
 
@@ -397,7 +519,7 @@ def run_control_server(port: int, cfg: dict[str, Any]) -> None:
                         resource_incarnation=body["incarnation"],
                         principal=principal,
                         delegated_authority_id="M1-del",
-                        authority_domain="e6-prod",
+                        authority_domain=g["authority_domain"],
                         provider_id="cedar-control",
                         provider_version="4.12.2",
                         authority_epoch=int(arow["epoch"]),
@@ -416,64 +538,102 @@ def run_control_server(port: int, cfg: dict[str, Any]) -> None:
                     sig = signer.sign_claim(claim)
                     wdict = _claim_to_dict(claim)
                     policy_ep = int(g["policy_epoch"])
-                self._send(200, {"authorized": True, "witness": wdict, "policy_epoch": policy_ep, "sig": sig})
+                    auth_dom = g["authority_domain"]
+                self._send(200, {
+                    "authorized": True, "witness": wdict,
+                    "policy_epoch": policy_ep, "authority_domain": auth_dom, "sig": sig,
+                })
+                return
+
+            if self.path == "/reconcile_revocations":
+                res = _reconcile_incomplete_barriers()
+                self._send(200, {"ok": True, **res})
                 return
 
             if self.path == "/revoke":
                 principal = body["principal"]
-                barrier_dir = body.get("barrier_dir")
+                barrier_dir = body.get("barrier_dir") if self._is_test_driver() else None
+                post_target_barrier_dir = body.get("post_target_barrier_dir") if self._is_test_driver() else None
+                drop_target_ack = bool(body.get("drop_target_ack", False)) and self._is_test_driver()
                 with lock:
                     c = _tx()
                     try:
+                        g = c.execute("SELECT * FROM gov_state WHERE singleton=1").fetchone()
+                        auth_domain = g["authority_domain"]
                         arow = c.execute("SELECT * FROM auth_epochs WHERE principal=?", (principal,)).fetchone()
                         old_ep = int(arow["epoch"])
                         new_ep = old_ep + 1
                         rev_list = sorted(set(json.loads(arow["revoked_json"]) + [old_ep]))
                         disabled = 1 if body.get("disable_principal", False) else int(arow["disabled"])
+                        ts_accept = time.time_ns()
+                        rev_id = f"rev-{auth_domain}-{principal}-{old_ep}-to-{new_ep}"
+                        sync_payload = {
+                            "kind": "auth_epoch_update",
+                            "authority_domain": auth_domain,
+                            "revocation_id": rev_id,
+                            "principal": principal,
+                            "new_auth_epoch": new_ep,
+                            "revoked_epoch": old_ep,
+                        }
+                        sync_sig = sign_payload(secrets["control-svc"], sync_payload)
                         c.execute(
                             "UPDATE auth_epochs SET epoch=?, revoked_json=?, disabled=? WHERE principal=?",
                             (new_ep, json.dumps(rev_list), disabled, principal),
                         )
-                        ts_accept = time.time_ns()
                         cur = c.execute(
-                            "INSERT INTO revocation_log(principal, old_epoch, new_epoch, status, ts_ns) VALUES (?,?,?,'BARRIER_PENDING',?)",
-                            (principal, old_ep, new_ep, ts_accept),
+                            """INSERT INTO revocation_log(
+                               revocation_id, authority_domain, principal, old_epoch, new_epoch,
+                               status, accepted_ts_ns, effective_ts_ns, sync_payload_json, sync_sig)
+                               VALUES (?,?,?,?,?,'BARRIER_PENDING',?,NULL,?,?)""",
+                            (
+                                rev_id, auth_domain, principal, old_ep, new_ep,
+                                ts_accept, json.dumps(sync_payload, sort_keys=True), sync_sig,
+                            ),
                         )
                         log_seq = cur.lastrowid
                         c.execute("COMMIT")
                     finally:
                         c.close()
-                    sync_payload = {
-                        "kind": "auth_epoch_update",
-                        "principal": principal,
-                        "new_auth_epoch": new_ep,
-                        "revoked_epoch": old_ep,
-                    }
-                    sync_sig = sign_payload(secrets["control-svc"], sync_payload)
 
-                # Deterministic synchronization barrier for Section 15 race testing (no flaky sleep!)
+                # Trusted test-driver pre-target synchronization barrier (for race & Fault Case A testing)
                 if barrier_dir:
                     bpath = Path(barrier_dir)
-                    (bpath / "revoke_accepted.flag").write_text(json.dumps({"ts_ns": ts_accept, "new_epoch": new_ep}))
+                    (bpath / "revoke_accepted.flag").write_text(
+                        json.dumps({"ts_ns": ts_accept, "new_epoch": new_ep, "revocation_id": rev_id})
+                    )
                     deadline = time.perf_counter() + 10.0
                     while not (bpath / "release_barrier.flag").exists() and time.perf_counter() < deadline:
                         time.sleep(0.005)
 
                 # Option A: Acknowledged revocation barrier — target MUST durably install fence!
+                sync_req: dict[str, Any] = {"payload": sync_payload, "sig": sync_sig}
+                sync_headers = {"X-E6-Test-Driver-Token": test_driver_token} if drop_target_ack else None
+                if drop_target_ack:
+                    sync_req["drop_response"] = True
                 try:
-                    code, resp = _rpc_post(f"{target_url}/sync_epoch", {"payload": sync_payload, "sig": sync_sig}, timeout=3.0)
+                    code, resp = _rpc_post(f"{target_url}/sync_epoch", sync_req, timeout=3.0, headers=sync_headers)
                     barrier_ok = (code == 200 and bool(resp.get("barrier_acked")))
                 except (URLError, OSError, Exception) as exc:
                     barrier_ok = False
                     resp = {"error": str(exc)}
+
+                # Trusted test-driver post-target, pre-control-commit barrier (Fault Case B: Target installed fence, Control crashes before recording EFFECTIVE)
+                if post_target_barrier_dir and barrier_ok:
+                    pb = Path(post_target_barrier_dir)
+                    (pb / "target_fenced.flag").write_text(
+                        json.dumps({"revocation_id": rev_id, "new_epoch": new_ep, "fence_ts_ns": resp.get("fence_ts_ns")})
+                    )
+                    deadline = time.perf_counter() + 10.0
+                    while not (pb / "release_post_barrier.flag").exists() and time.perf_counter() < deadline:
+                        time.sleep(0.005)
 
                 ts_done = time.time_ns()
                 with lock:
                     c = _tx()
                     try:
                         c.execute(
-                            "UPDATE revocation_log SET status=?, ts_ns=? WHERE seq=?",
-                            ("EFFECTIVE" if barrier_ok else "BARRIER_INCOMPLETE", ts_done, log_seq),
+                            "UPDATE revocation_log SET status=?, effective_ts_ns=? WHERE seq=?",
+                            ("EFFECTIVE" if barrier_ok else "BARRIER_INCOMPLETE", ts_done if barrier_ok else None, log_seq),
                         )
                         c.execute("COMMIT")
                     finally:
@@ -484,10 +644,14 @@ def run_control_server(port: int, cfg: dict[str, Any]) -> None:
                         "ok": False,
                         "effective": False,
                         "status": "REVOCATION_BARRIER_INCOMPLETE",
+                        "revocation_id": rev_id,
+                        "authority_domain": auth_domain,
                         "principal": principal,
                         "new_auth_epoch": new_ep,
                         "revoked_epoch": old_ep,
                         "accepted_ts_ns": ts_accept,
+                        "sync_payload": sync_payload,
+                        "sync_sig": sync_sig,
                         "detail": resp,
                     })
                     return
@@ -496,6 +660,8 @@ def run_control_server(port: int, cfg: dict[str, Any]) -> None:
                     "ok": True,
                     "effective": True,
                     "status": "EFFECTIVE",
+                    "revocation_id": rev_id,
+                    "authority_domain": auth_domain,
                     "principal": principal,
                     "new_auth_epoch": new_ep,
                     "revoked_epoch": old_ep,
@@ -518,6 +684,7 @@ def run_control_server(port: int, cfg: dict[str, Any]) -> None:
                         g = c.execute("SELECT * FROM gov_state WHERE singleton=1").fetchone()
                         old_msid = g["msid"]
                         old_pe = int(g["policy_epoch"])
+                        auth_domain = g["authority_domain"]
                         msid_changed = (new_msid != old_msid)
                         new_pe = old_pe + (1 if msid_changed else 0)
                         c.execute(
@@ -530,6 +697,7 @@ def run_control_server(port: int, cfg: dict[str, Any]) -> None:
                     cedar_holder["cedar"] = new_cedar
                     sync_payload = {
                         "kind": "policy_rollover",
+                        "authority_domain": auth_domain,
                         "policy_epoch": new_pe,
                         "msid": new_msid,
                         "revision": new_rev,
@@ -548,13 +716,23 @@ def run_control_server(port: int, cfg: dict[str, Any]) -> None:
                 return
 
             if self.path == "/reset":
+                # Trusted experimental fixture control — outside protected operational transition relation!
+                if not self._is_test_driver():
+                    self._send(403, {"ok": False, "code": "TEST_DRIVER_AUTH_REQUIRED"})
+                    return
                 new_cedar, new_msid = _compile_rev("e6-gov-v1", 5)
                 with lock:
                     c = _tx()
                     try:
+                        g = c.execute("SELECT domain_seq FROM gov_state WHERE singleton=1").fetchone()
+                        next_dom_seq = int(g["domain_seq"]) + 1
+                        new_domain = f"e6-prod-dom-{next_dom_seq}"
                         c.execute(
-                            "UPDATE gov_state SET revision='e6-gov-v1', max_disruption=5, policy_epoch=1, msid=? WHERE singleton=1",
-                            (new_msid,),
+                            """UPDATE gov_state
+                               SET revision='e6-gov-v1', max_disruption=5, policy_epoch=1,
+                                   msid=?, domain_seq=?, authority_domain=?
+                               WHERE singleton=1""",
+                            (new_msid, next_dom_seq, new_domain),
                         )
                         for p in PRINCIPALS:
                             c.execute("UPDATE auth_epochs SET epoch=1, revoked_json='[]', disabled=0 WHERE principal=?", (p,))
@@ -563,10 +741,20 @@ def run_control_server(port: int, cfg: dict[str, Any]) -> None:
                     finally:
                         c.close()
                     cedar_holder["cedar"] = new_cedar
-                    sync_payload = {"kind": "reset", "policy_epoch": 1, "msid": new_msid}
+                    sync_payload = {
+                        "kind": "reset",
+                        "policy_epoch": 1,
+                        "msid": new_msid,
+                        "authority_domain": new_domain,
+                    }
                     sync_sig = sign_payload(secrets["control-svc"], sync_payload)
-                _rpc_post(f"{target_url}/sync_epoch", {"payload": sync_payload, "sig": sync_sig}, timeout=3.0)
-                self._send(200, {"ok": True, "policy_epoch": 1, "msid": new_msid})
+                _rpc_post(
+                    f"{target_url}/sync_epoch",
+                    {"payload": sync_payload, "sig": sync_sig},
+                    timeout=3.0,
+                    headers={"X-E6-Test-Driver-Token": test_driver_token},
+                )
+                self._send(200, {"ok": True, "policy_epoch": 1, "msid": new_msid, "authority_domain": new_domain})
                 return
 
             self._send(404, {"error": "not_found"})
@@ -582,6 +770,7 @@ def run_control_server(port: int, cfg: dict[str, Any]) -> None:
 def run_coordinator_server(port: int, cfg: dict[str, Any]) -> None:
     db_path = Path(cfg["workdir"]) / "coord.sqlite"
     secrets = cfg["secrets"]
+    test_driver_token = cfg["test_driver_token"]
     target_url = cfg["urls"]["target"]
     issuer_keys = {k: bytes.fromhex(v) for k, v in secrets.items()}
     signer = TrustedWitnessVerifier(issuer_keys)
@@ -592,7 +781,9 @@ def run_coordinator_server(port: int, cfg: dict[str, Any]) -> None:
         db.executescript(
             """
             CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS str_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
             INSERT OR IGNORE INTO meta VALUES ('budget', 3), ('fence_seq', 0), ('accounting_epoch', 1);
+            INSERT OR IGNORE INTO str_meta VALUES ('authority_domain', 'e6-prod-dom-1');
             CREATE TABLE IF NOT EXISTS holds (
                 op_id TEXT PRIMARY KEY,
                 resv_id TEXT NOT NULL,
@@ -625,6 +816,9 @@ def run_coordinator_server(port: int, cfg: dict[str, Any]) -> None:
         def log_message(self, fmt: str, *args: Any) -> None:
             return
 
+        def _is_test_driver(self) -> bool:
+            return hmac.compare_digest(self.headers.get("X-E6-Test-Driver-Token", ""), test_driver_token)
+
         def _send(self, code: int, obj: dict[str, Any]) -> None:
             raw = json.dumps(obj, ensure_ascii=True).encode("utf-8")
             self.send_response(code)
@@ -643,6 +837,7 @@ def run_coordinator_server(port: int, cfg: dict[str, Any]) -> None:
                     try:
                         budget = c.execute("SELECT v FROM meta WHERE k='budget'").fetchone()[0]
                         acct_ep = c.execute("SELECT v FROM meta WHERE k='accounting_epoch'").fetchone()[0]
+                        auth_dom = c.execute("SELECT v FROM str_meta WHERE k='authority_domain'").fetchone()[0]
                         rows = [dict(r) for r in c.execute("SELECT * FROM holds")]
                         active = sum(
                             r["quantity"] for r in rows
@@ -651,7 +846,10 @@ def run_coordinator_server(port: int, cfg: dict[str, Any]) -> None:
                         c.execute("COMMIT")
                     finally:
                         c.close()
-                self._send(200, {"budget": budget, "accounting_epoch": acct_ep, "active_liability": active, "holds": rows})
+                self._send(200, {
+                    "budget": budget, "accounting_epoch": acct_ep,
+                    "authority_domain": auth_dom, "active_liability": active, "holds": rows,
+                })
                 return
             self._send(404, {"error": "not_found"})
 
@@ -660,31 +858,53 @@ def run_coordinator_server(port: int, cfg: dict[str, Any]) -> None:
             body = json.loads(self.rfile.read(length).decode("utf-8")) if length else {}
 
             if self.path == "/reset":
+                if not self._is_test_driver():
+                    self._send(403, {"ok": False, "code": "TEST_DRIVER_AUTH_REQUIRED"})
+                    return
                 budget = int(body.get("budget", 3))
+                auth_dom = body.get("authority_domain")
                 with db_lock:
                     c = _tx()
                     try:
                         c.execute("DELETE FROM holds")
                         c.execute("UPDATE meta SET v=? WHERE k='budget'", (budget,))
                         c.execute("UPDATE meta SET v=1 WHERE k='accounting_epoch'")
+                        if auth_dom:
+                            c.execute("UPDATE str_meta SET v=? WHERE k='authority_domain'", (auth_dom,))
+                        cur_dom = c.execute("SELECT v FROM str_meta WHERE k='authority_domain'").fetchone()[0]
                         c.execute("COMMIT")
                     finally:
                         c.close()
-                self._send(200, {"ok": True, "budget": budget})
+                self._send(200, {"ok": True, "budget": budget, "authority_domain": cur_dom})
                 return
 
             if self.path == "/reserve":
                 op_id = body["op_id"]
                 qty = int(body["quantity"])
                 budget_id = body.get("budget_id", "disruption")
+                action_desc = body.get("action_descriptor_id", "act-restart")
+                idem_scope = body.get("idempotency_scope", "e6-rpc")
+                computed_digest = canonical_operation_digest(
+                    op_id=op_id,
+                    principal=body["principal"],
+                    action_descriptor_id=action_desc,
+                    resource_id=body["resource"],
+                    incarnation=body["incarnation"],
+                    quantity=qty,
+                    idempotency_scope=idem_scope,
+                )
+                if body["digest"] != computed_digest:
+                    self._send(400, {"reserved": False, "code": "CANONICAL_DIGEST_MISMATCH"})
+                    return
                 with db_lock:
                     c = _tx()
                     try:
                         acct_ep = int(c.execute("SELECT v FROM meta WHERE k='accounting_epoch'").fetchone()[0])
+                        auth_dom = body.get("authority_domain") or c.execute("SELECT v FROM str_meta WHERE k='authority_domain'").fetchone()[0]
                         existing = c.execute("SELECT * FROM holds WHERE op_id=?", (op_id,)).fetchone()
                         if existing is not None:
                             same = (
-                                existing["digest"] == body["digest"]
+                                existing["digest"] == computed_digest
                                 and existing["principal"] == body["principal"]
                                 and existing["resource_id"] == body["resource"]
                                 and existing["incarnation"] == body["incarnation"]
@@ -715,7 +935,7 @@ def run_coordinator_server(port: int, cfg: dict[str, Any]) -> None:
                                    policy_epoch, msid, fence_seq, state)
                                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'RESERVED')""",
                                 (
-                                    op_id, resv_id, body["digest"], body["principal"], int(body["auth_epoch"]),
+                                    op_id, resv_id, computed_digest, body["principal"], int(body["auth_epoch"]),
                                     body["resource"], body["incarnation"], budget_id, acct_ep, qty,
                                     int(body["policy_epoch"]), body["msid"], fence_seq,
                                 ),
@@ -731,16 +951,16 @@ def run_coordinator_server(port: int, cfg: dict[str, Any]) -> None:
                     clause_id="H2-coord",
                     rule_id="H2-disruption-limit",
                     mandatory_semantic_id=body["msid"],
-                    action_descriptor_id="act-restart",
+                    action_descriptor_id=action_desc,
                     action_descriptor_version="1.0",
-                    operation_content_digest=body["digest"],
+                    operation_content_digest=computed_digest,
                     unique_operation_id=op_id,
-                    idempotency_scope="e6-rpc",
+                    idempotency_scope=idem_scope,
                     resource_id=body["resource"],
                     resource_incarnation=body["incarnation"],
                     principal=body["principal"],
                     delegated_authority_id="M1-del",
-                    authority_domain="e6-prod",
+                    authority_domain=auth_dom,
                     provider_id="coord-daemon",
                     provider_version=PINNED_VERSION,
                     authority_epoch=int(body["auth_epoch"]),
@@ -762,7 +982,8 @@ def run_coordinator_server(port: int, cfg: dict[str, Any]) -> None:
                 sig = signer.sign_claim(claim)
                 self._send(200, {
                     "reserved": True, "resv_id": resv_id, "fence_seq": fence_seq,
-                    "accounting_epoch": acct_ep, "witness": _claim_to_dict(claim), "sig": sig,
+                    "accounting_epoch": acct_ep, "authority_domain": auth_dom,
+                    "witness": _claim_to_dict(claim), "sig": sig,
                 })
                 return
 
@@ -906,6 +1127,7 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
     db_path = workdir / "target.sqlite"
     single_use_store = SQLiteSingleUseEvidenceStore(workdir / "target_single_use.sqlite")
     secrets = cfg["secrets"]
+    test_driver_token = cfg["test_driver_token"]
     monitor_url = cfg["urls"]["monitor"]
     issuer_keys = {k: bytes.fromhex(v) for k, v in secrets.items()}
     verifier = TrustedWitnessVerifier(issuer_keys)
@@ -925,16 +1147,25 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
             CREATE TABLE IF NOT EXISTS epoch_meta (
                 singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
                 policy_epoch INTEGER NOT NULL,
-                msid TEXT NOT NULL
+                msid TEXT NOT NULL,
+                authority_domain TEXT NOT NULL DEFAULT 'e6-prod-dom-1'
             );
             CREATE TABLE IF NOT EXISTS principal_epochs (
                 principal TEXT PRIMARY KEY,
                 auth_epoch INTEGER NOT NULL,
-                revoked_json TEXT NOT NULL
+                revoked_json TEXT NOT NULL,
+                last_revocation_id TEXT,
+                last_authority_domain TEXT,
+                last_revoked_epoch INTEGER,
+                last_fence_payload_digest TEXT
             );
             CREATE TABLE IF NOT EXISTS committed_ops (
                 op_id TEXT PRIMARY KEY,
                 receipt_id TEXT NOT NULL,
+                principal TEXT NOT NULL,
+                action_descriptor_id TEXT NOT NULL,
+                idempotency_scope TEXT NOT NULL,
+                content_digest TEXT NOT NULL,
                 resource_id TEXT NOT NULL,
                 incarnation TEXT NOT NULL,
                 quantity INTEGER NOT NULL,
@@ -959,10 +1190,13 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
             """
         )
         db.execute(
-            "INSERT OR IGNORE INTO epoch_meta VALUES (1, 1, ?)", (cfg["initial_msid"],)
+            "INSERT OR IGNORE INTO epoch_meta VALUES (1, 1, ?, 'e6-prod-dom-1')", (cfg["initial_msid"],)
         )
         for p in PRINCIPALS:
-            db.execute("INSERT OR IGNORE INTO principal_epochs VALUES (?, 1, '[]')", (p,))
+            db.execute(
+                "INSERT OR IGNORE INTO principal_epochs VALUES (?, 1, '[]', NULL, 'e6-prod-dom-1', NULL, NULL)",
+                (p,),
+            )
         db.commit()
 
     def _tx() -> sqlite3.Connection:
@@ -1018,6 +1252,9 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
         def log_message(self, fmt: str, *args: Any) -> None:
             return
 
+        def _is_test_driver(self) -> bool:
+            return hmac.compare_digest(self.headers.get("X-E6-Test-Driver-Token", ""), test_driver_token)
+
         def _send(self, code: int, obj: dict[str, Any]) -> None:
             raw = json.dumps(obj, ensure_ascii=True).encode("utf-8")
             self.send_response(code)
@@ -1055,6 +1292,7 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
                     "outbox_undelivered": undeliv,
                     "policy_epoch": em["policy_epoch"],
                     "msid": em["msid"],
+                    "authority_domain": em["authority_domain"],
                     "auth_epochs": peps,
                 })
                 return
@@ -1086,22 +1324,40 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
 
             if self.path == "/sync_epoch":
                 payload = body["payload"]
+                drop_response = bool(body.get("drop_response", False)) and self._is_test_driver()
                 if not verify_payload(secrets["control-svc"], payload, body["sig"]):
                     self._send(403, {"ok": False, "barrier_acked": False, "code": "BAD_SYNC_SIG"})
                     return
                 ts_fence = time.time_ns()
+                idempotent_dup = False
+                resp_code = 200
+                resp_obj: dict[str, Any] = {"ok": True, "barrier_acked": True, "idempotent_duplicate": False, "fence_ts_ns": ts_fence}
                 with db_lock:
                     c = _tx()
                     try:
                         kind = payload["kind"]
+                        em = c.execute("SELECT * FROM epoch_meta WHERE singleton=1").fetchone()
+                        cur_domain = em["authority_domain"]
                         if kind == "auth_epoch_update":
                             p = payload["principal"]
                             new_ep = int(payload["new_auth_epoch"])
                             rev_ep = int(payload["revoked_epoch"])
+                            req_domain = payload.get("authority_domain")
+                            rev_id = payload.get("revocation_id")
+                            payload_digest = ks_digest(payload)
+                            if req_domain != cur_domain:
+                                c.execute("COMMIT")
+                                self._send(409, {
+                                    "ok": False,
+                                    "barrier_acked": False,
+                                    "code": "AUTHORITY_DOMAIN_MISMATCH",
+                                    "current_domain": cur_domain,
+                                })
+                                return
                             cur = c.execute("SELECT * FROM principal_epochs WHERE principal=?", (p,)).fetchone()
                             cur_ep = int(cur["auth_epoch"])
-                            # Strict monotonic guard: delayed older epoch message MUST NOT roll back!
-                            if new_ep <= cur_ep:
+                            # Revision 7 Sec. 9: Distinguish older epoch, exact duplicate fence, conflicting equal epoch, newer epoch!
+                            if new_ep < cur_ep:
                                 c.execute("COMMIT")
                                 self._send(200, {
                                     "ok": True,
@@ -1110,15 +1366,49 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
                                     "current_epoch": cur_ep,
                                 })
                                 return
+                            if new_ep == cur_ep:
+                                exact_match = (
+                                    rev_id is not None
+                                    and cur["last_revocation_id"] == rev_id
+                                    and cur["last_authority_domain"] == req_domain
+                                    and cur["last_revoked_epoch"] == rev_ep
+                                    and cur["last_fence_payload_digest"] == payload_digest
+                                )
+                                c.execute("COMMIT")
+                                if exact_match:
+                                    self._send(200, {
+                                        "ok": True,
+                                        "barrier_acked": True,
+                                        "idempotent_duplicate": True,
+                                        "code": "DUPLICATE_FENCE_ACKNOWLEDGED",
+                                        "current_epoch": cur_ep,
+                                        "revocation_id": rev_id,
+                                        "fence_ts_ns": ts_fence,
+                                    })
+                                    return
+                                self._send(409, {
+                                    "ok": False,
+                                    "barrier_acked": False,
+                                    "code": "CONFLICTING_EQUAL_EPOCH_UPDATE",
+                                    "current_epoch": cur_ep,
+                                })
+                                return
                             rev_list = sorted(set(json.loads(cur["revoked_json"]) + [rev_ep]))
                             c.execute(
-                                "UPDATE principal_epochs SET auth_epoch=?, revoked_json=? WHERE principal=?",
-                                (new_ep, json.dumps(rev_list), p),
+                                """UPDATE principal_epochs
+                                   SET auth_epoch=?, revoked_json=?, last_revocation_id=?,
+                                       last_authority_domain=?, last_revoked_epoch=?, last_fence_payload_digest=?
+                                   WHERE principal=?""",
+                                (new_ep, json.dumps(rev_list), rev_id, req_domain, rev_ep, payload_digest, p),
                             )
                         elif kind == "policy_rollover":
+                            req_domain = payload.get("authority_domain")
+                            if req_domain != cur_domain:
+                                c.execute("COMMIT")
+                                self._send(409, {"ok": False, "barrier_acked": False, "code": "AUTHORITY_DOMAIN_MISMATCH"})
+                                return
                             new_pe = int(payload["policy_epoch"])
-                            cur = c.execute("SELECT * FROM epoch_meta WHERE singleton=1").fetchone()
-                            if new_pe < int(cur["policy_epoch"]):
+                            if new_pe < int(em["policy_epoch"]):
                                 c.execute("COMMIT")
                                 self._send(200, {
                                     "ok": True,
@@ -1131,22 +1421,36 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
                                 (new_pe, payload["msid"]),
                             )
                         elif kind == "reset":
+                            if not self._is_test_driver():
+                                c.execute("ROLLBACK")
+                                self._send(403, {"ok": False, "barrier_acked": False, "code": "TEST_DRIVER_AUTH_REQUIRED"})
+                                return
+                            new_domain = payload["authority_domain"]
                             c.execute(
-                                "UPDATE epoch_meta SET policy_epoch=?, msid=? WHERE singleton=1",
-                                (int(payload["policy_epoch"]), payload["msid"]),
+                                "UPDATE epoch_meta SET policy_epoch=?, msid=?, authority_domain=? WHERE singleton=1",
+                                (int(payload["policy_epoch"]), payload["msid"], new_domain),
                             )
                             for p in PRINCIPALS:
                                 c.execute(
-                                    "UPDATE principal_epochs SET auth_epoch=1, revoked_json='[]' WHERE principal=?",
-                                    (p,),
+                                    """UPDATE principal_epochs
+                                       SET auth_epoch=1, revoked_json='[]', last_revocation_id=NULL,
+                                           last_authority_domain=?, last_revoked_epoch=NULL, last_fence_payload_digest=NULL
+                                       WHERE principal=?""",
+                                    (new_domain, p),
                                 )
                         c.execute("COMMIT")
                     finally:
                         c.close()
-                self._send(200, {"ok": True, "barrier_acked": True, "fence_ts_ns": ts_fence})
+                if drop_response:
+                    self.connection.close()
+                    return
+                self._send(resp_code, resp_obj)
                 return
 
             if self.path == "/reset_db":
+                if not self._is_test_driver():
+                    self._send(403, {"ok": False, "code": "TEST_DRIVER_AUTH_REQUIRED"})
+                    return
                 with db_lock:
                     c = _tx()
                     try:
@@ -1165,6 +1469,9 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
                 return
 
             if self.path == "/mark_recovered":
+                if not self._is_test_driver():
+                    self._send(403, {"ok": False, "code": "TEST_DRIVER_AUTH_REQUIRED"})
+                    return
                 op_id = body["op_id"]
                 with db_lock:
                     c = _tx()
@@ -1209,6 +1516,8 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
             if self.path == "/commit":
                 op_id = body["op_id"]
                 principal = body["principal"]
+                action_desc = body.get("action_descriptor_id", "act-restart")
+                idem_scope = body.get("idempotency_scope", "e6-rpc")
                 resource = body["resource"]
                 incarnation = body["incarnation"]
                 digest_val = body["digest"]
@@ -1217,8 +1526,28 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
                 acct_ep = int(body.get("accounting_epoch", 1))
                 drop_response = bool(body.get("drop_response", False))
                 fenced_epoch_override = body.get("fenced_epoch_override")
+                abort_after_su_consume = bool(body.get("abort_after_single_use_consume", False)) and self._is_test_driver()
                 auth_env = body["auth_witness"]
                 coord_env = body["coord_witness"]
+
+                # Revision 7 Sec. 11: Recompute canonical operation-content digest directly from concrete executed fields!
+                computed_digest = canonical_operation_digest(
+                    op_id=op_id,
+                    principal=principal,
+                    action_descriptor_id=action_desc,
+                    resource_id=resource,
+                    incarnation=incarnation,
+                    quantity=qty,
+                    idempotency_scope=idem_scope,
+                )
+                if digest_val != computed_digest:
+                    self._send(400, {
+                        "admitted": False,
+                        "new_effect_admitted": False,
+                        "outcome": "REJECTED_DIGEST_MISMATCH",
+                        "reasons": ["CANONICAL_DIGEST_MISMATCH"],
+                    })
+                    return
 
                 # Layer 2: Cryptographic trusted verification of external witness claims
                 try:
@@ -1236,7 +1565,10 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
                         trusted_issuers=trusted_issuers,
                     )
                 except WitnessVerificationError as exc:
-                    self._send(200, {"admitted": False, "reasons": [exc.code]})
+                    self._send(200, {
+                        "admitted": False, "new_effect_admitted": False,
+                        "outcome": "REJECTED_WITNESS_VERIFICATION", "reasons": [exc.code],
+                    })
                     return
 
                 with db_lock:
@@ -1248,18 +1580,47 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
                         ).fetchone()
                         if f_row is not None:
                             c.execute("ROLLBACK")
-                            self._send(200, {"admitted": False, "reasons": ["OPERATION_TERMINALLY_FENCED"]})
+                            self._send(200, {
+                                "admitted": False, "new_effect_admitted": False,
+                                "outcome": "REJECTED_TERMINALLY_FENCED",
+                                "reasons": ["OPERATION_TERMINALLY_FENCED"],
+                            })
                             return
 
-                        # 2. Idempotent duplicate commit check
+                        # 2. Revision 7 Sec. 11: Strict full-identity idempotent replay check
+                        #    Distinguishes historical outcome retrieval (new_effect_admitted=False)
+                        #    from conflicting op_id reuse (409 CONFLICTING_OP_ID_REUSE).
                         existing = c.execute(
-                            "SELECT receipt_json, receipt_sig, commit_ts_ns FROM committed_ops WHERE op_id=?", (op_id,)
+                            """SELECT principal, action_descriptor_id, idempotency_scope, content_digest,
+                                      resource_id, incarnation, quantity, receipt_json, receipt_sig, commit_ts_ns
+                               FROM committed_ops WHERE op_id=?""",
+                            (op_id,),
                         ).fetchone()
                         if existing is not None:
+                            exact_same_op = (
+                                existing["principal"] == principal
+                                and existing["action_descriptor_id"] == action_desc
+                                and existing["idempotency_scope"] == idem_scope
+                                and existing["content_digest"] == computed_digest
+                                and existing["resource_id"] == resource
+                                and existing["incarnation"] == incarnation
+                                and int(existing["quantity"]) == qty
+                            )
                             c.execute("COMMIT")
+                            if not exact_same_op:
+                                self._send(409, {
+                                    "admitted": False,
+                                    "new_effect_admitted": False,
+                                    "idempotent_replay": False,
+                                    "outcome": "CONFLICTING_OP_ID_REUSE",
+                                    "reasons": ["CONFLICTING_OP_ID_REUSE"],
+                                })
+                                return
                             self._send(200, {
                                 "admitted": True,
+                                "new_effect_admitted": False,
                                 "idempotent_replay": True,
+                                "outcome": "HISTORICAL_RECEIPT_REPLAY",
                                 "commit_ts_ns": existing["commit_ts_ns"],
                                 "receipt": json.loads(existing["receipt_json"]),
                                 "sig": existing["receipt_sig"],
@@ -1271,6 +1632,7 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
                         pe = c.execute("SELECT * FROM principal_epochs WHERE principal=?", (principal,)).fetchone()
                         cur_msid = em["msid"]
                         cur_policy_ep = int(em["policy_epoch"])
+                        cur_domain = em["authority_domain"]
                         cur_auth_ep = int(pe["auth_epoch"])
                         cur_revoked = set(json.loads(pe["revoked_json"]))
 
@@ -1279,13 +1641,13 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
                             required_clause_rules,
                             [vw_auth, vw_coord],
                             commit_op_id=op_id,
-                            commit_action_descriptor_id="act-restart",
+                            commit_action_descriptor_id=action_desc,
                             commit_action_descriptor_version="1.0",
-                            commit_content_digest=digest_val,
-                            commit_idempotency_scope="e6-rpc",
+                            commit_content_digest=computed_digest,
+                            commit_idempotency_scope=idem_scope,
                             commit_principal=principal,
                             commit_delegated_authority_id="M1-del",
-                            commit_authority_domain="e6-prod",
+                            commit_authority_domain=cur_domain,
                             commit_resource_id=resource,
                             commit_resource_incarnation=incarnation,
                             commit_mandatory_semantic_id=cur_msid,
@@ -1311,8 +1673,22 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
                             c.execute("ROLLBACK")
                             self._send(200, {
                                 "admitted": False,
+                                "new_effect_admitted": False,
+                                "outcome": "REJECTED_WITNESS_ADMISSION",
                                 "reasons": list(res.reasons),
                                 "observed_auth_epoch": cur_auth_ep,
+                            })
+                            return
+
+                        # Revision 7 Sec. 10: Crash-window test hook AFTER single-use consumption persists
+                        # in target_single_use.sqlite and BEFORE committed_ops commits in target.sqlite!
+                        if abort_after_su_consume:
+                            c.execute("ROLLBACK")
+                            self._send(500, {
+                                "admitted": False,
+                                "new_effect_admitted": False,
+                                "outcome": "SIMULATED_CRASH_AFTER_SINGLE_USE_CONSUME",
+                                "single_use_consumed": list(res.consumed_single_use_evidence),
                             })
                             return
 
@@ -1322,21 +1698,30 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
                             "receipt_id": f"rcpt-{op_id}",
                             "op_id": op_id,
                             "principal": principal,
+                            "action_descriptor_id": action_desc,
+                            "idempotency_scope": idem_scope,
+                            "content_digest": computed_digest,
                             "resource": resource,
                             "incarnation": incarnation,
                             "quantity": qty,
                             "policy_epoch": cur_policy_ep,
                             "auth_epoch": cur_auth_ep,
+                            "authority_domain": cur_domain,
                             "msid": cur_msid,
                             "t_commit": (T0 + timedelta(seconds=1)).isoformat(),
                         }
                         rcpt_sig = sign_payload(secrets["target-svc"], rcpt)
                         rcpt_json = json.dumps(rcpt)
                         c.execute(
-                            """INSERT INTO committed_ops(op_id, receipt_id, resource_id, incarnation,
-                               quantity, recovered, commit_ts_ns, receipt_json, receipt_sig)
-                               VALUES (?,?,?,?,?,0,?,?,?)""",
-                            (op_id, rcpt["receipt_id"], resource, incarnation, qty, commit_ts_ns, rcpt_json, rcpt_sig),
+                            """INSERT INTO committed_ops(
+                               op_id, receipt_id, principal, action_descriptor_id, idempotency_scope,
+                               content_digest, resource_id, incarnation, quantity, recovered,
+                               commit_ts_ns, receipt_json, receipt_sig)
+                               VALUES (?,?,?,?,?,?,?,?,?,0,?,?,?)""",
+                            (
+                                op_id, rcpt["receipt_id"], principal, action_desc, idem_scope,
+                                computed_digest, resource, incarnation, qty, commit_ts_ns, rcpt_json, rcpt_sig,
+                            ),
                         )
                         c.execute(
                             """INSERT INTO receipt_outbox(op_id, receipt_json, receipt_sig, delivered, attempts)
@@ -1356,6 +1741,9 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
 
                 self._send(200, {
                     "admitted": True,
+                    "new_effect_admitted": True,
+                    "idempotent_replay": False,
+                    "outcome": "NEW_EFFECT_COMMITTED",
                     "commit_ts_ns": commit_ts_ns,
                     "observed_auth_epoch": cur_auth_ep,
                     "receipt": rcpt,
@@ -1377,6 +1765,7 @@ def run_monitor_server(port: int, cfg: dict[str, Any]) -> None:
     workdir = Path(cfg["workdir"])
     db_path = workdir / "monitor.sqlite"
     secrets = cfg["secrets"]
+    test_driver_token = cfg["test_driver_token"]
     lock = threading.Lock()
     ledger = Ledger(workdir / "nrl.sqlite")
     writer = Writer("prod", "monitor-svc", "provider")
@@ -1435,6 +1824,9 @@ def run_monitor_server(port: int, cfg: dict[str, Any]) -> None:
         def log_message(self, fmt: str, *args: Any) -> None:
             return
 
+        def _is_test_driver(self) -> bool:
+            return hmac.compare_digest(self.headers.get("X-E6-Test-Driver-Token", ""), test_driver_token)
+
         def _send(self, code: int, obj: dict[str, Any]) -> None:
             raw = json.dumps(obj, ensure_ascii=True).encode("utf-8")
             self.send_response(code)
@@ -1464,6 +1856,9 @@ def run_monitor_server(port: int, cfg: dict[str, Any]) -> None:
             body = json.loads(self.rfile.read(length).decode("utf-8")) if length else {}
 
             if self.path == "/arm_drop_ack_once":
+                if not self._is_test_driver():
+                    self._send(403, {"ok": False, "code": "TEST_DRIVER_AUTH_REQUIRED"})
+                    return
                 with lock:
                     drop_next_ack["armed"] = True
                 self._send(200, {"ok": True})
@@ -1675,7 +2070,7 @@ def _pct(vals: list[float], p: float) -> float:
 
 
 def run_e6() -> dict[str, Any]:
-    with tempfile.TemporaryDirectory(prefix="e6_rev6_rpc_") as td:
+    with tempfile.TemporaryDirectory(prefix="e6_rev7_rpc_") as td:
         workdir = Path(td)
         p_ctrl, p_coord, p_target, p_mon = _pick_free_ports(4)
         ports = {"control": p_ctrl, "coordinator": p_coord, "target": p_target, "monitor": p_mon}
@@ -1685,11 +2080,14 @@ def run_e6() -> dict[str, Any]:
             "coord-svc": os.urandom(32).hex(),
             "target-svc": os.urandom(32).hex(),
         }
+        test_driver_token = os.urandom(32).hex()
+        test_hdrs = {"X-E6-Test-Driver-Token": test_driver_token}
         init_comp = compile_governance(_gov_doc("e6-gov-v1", 5), PROVIDERS)
         cfg = {
             "workdir": str(workdir),
             "urls": urls,
             "secrets": secrets,
+            "test_driver_token": test_driver_token,
             "initial_msid": _mandatory_semantic_id(init_comp),
         }
         cfg_path = workdir / "config.json"
@@ -1727,15 +2125,32 @@ def run_e6() -> dict[str, Any]:
             lat_e2e: list[float] = []
             event_histories: dict[str, Any] = {}
 
-            def _reset_all(budget: int = 5) -> None:
-                _rpc_post(f"{urls['control']}/reset", {})
-                _rpc_post(f"{urls['coordinator']}/reset", {"budget": budget})
-                _rpc_post(f"{urls['target']}/reset_db", {})
+            def _reset_all(budget: int = 5) -> str:
+                code_c, r_c = _rpc_post(f"{urls['control']}/reset", {}, headers=test_hdrs)
+                assert code_c == 200 and r_c.get("ok"), r_c
+                dom = r_c["authority_domain"]
+                code_co, r_co = _rpc_post(
+                    f"{urls['coordinator']}/reset",
+                    {"budget": budget, "authority_domain": dom},
+                    headers=test_hdrs,
+                )
+                assert code_co == 200 and r_co.get("ok"), r_co
+                code_t, r_t = _rpc_post(f"{urls['target']}/reset_db", {}, headers=test_hdrs)
+                assert code_t == 200 and r_t.get("ok"), r_t
+                return dom
 
             def _auth_and_resv(
                 op_id: str, principal: str, res_id: str, qty: int = 1, **extra: Any
             ) -> tuple[str, dict[str, Any], dict[str, Any]]:
-                dv = ks_digest({"op": op_id, "res": res_id, "qty": qty})
+                dv = canonical_operation_digest(
+                    op_id=op_id,
+                    principal=principal,
+                    action_descriptor_id="act-restart",
+                    resource_id=res_id,
+                    incarnation="inc-1",
+                    quantity=qty,
+                    idempotency_scope="e6-rpc",
+                )
                 _, a = _rpc_post(f"{urls['control']}/authorize", {
                     "op_id": op_id, "principal": principal, "resource": res_id,
                     "incarnation": "inc-1", "digest": dv, **extra,
@@ -1746,13 +2161,14 @@ def run_e6() -> dict[str, Any]:
                     "incarnation": "inc-1", "digest": dv, "quantity": qty,
                     "auth_epoch": a["witness"]["authority_epoch"],
                     "policy_epoch": a["policy_epoch"],
+                    "authority_domain": a["authority_domain"],
                     "msid": a["witness"]["mandatory_semantic_id"],
                 })
                 assert r["reserved"], r
                 return dv, a, r
 
             # ================================================================
-            # F1: Revocation, Barrier Linearization, Crash-Restart & Anti-Rollback
+            # F1: Revocation, Barrier Linearization, Control Crash Recovery & Equal-Epoch Ack
             # ================================================================
             f1a_trials = 20
             f1a_rejected = 0
@@ -1784,30 +2200,27 @@ def run_e6() -> dict[str, Any]:
                 code_r, resp_r = _rpc_post(
                     f"{urls['control']}/revoke",
                     {"principal": "sre-agent", "barrier_dir": str(bdir)},
+                    headers=test_hdrs,
                 )
                 rev_holder["code"] = code_r
                 rev_holder["resp"] = resp_r
 
             t_rev = threading.Thread(target=_do_barrier_revoke)
             t_rev.start()
-            # Wait deterministically until Control has accepted revocation (BARRIER_PENDING)
             deadline = time.perf_counter() + 10.0
             while not (bdir / "revoke_accepted.flag").exists() and time.perf_counter() < deadline:
                 time.sleep(0.005)
             accepted_info = json.loads((bdir / "revoke_accepted.flag").read_text())
 
-            # Op 1 commits while barrier is STILL PENDING -> valid under Option A (linearizes BEFORE effective revocation)
             _, c_pre = _rpc_post(f"{urls['target']}/commit", {
                 "op_id": "f1b-pre-barrier", "principal": "sre-agent", "resource": "i-race-1",
                 "incarnation": "inc-1", "digest": dv_pre, "quantity": 1,
                 "auth_witness": a_pre, "coord_witness": r_pre,
             })
-            # Release barrier -> Target installs durable fence -> Control marks EFFECTIVE
             (bdir / "release_barrier.flag").write_text("go")
             t_rev.join(timeout=10)
             assert rev_holder["code"] == 200 and rev_holder["resp"]["effective"]
 
-            # Op 2 attempts commit AFTER revocation is EFFECTIVE -> MUST fail closed
             _, c_post = _rpc_post(f"{urls['target']}/commit", {
                 "op_id": "f1b-post-barrier", "principal": "sre-agent", "resource": "i-race-2",
                 "incarnation": "inc-1", "digest": dv_post, "quantity": 1,
@@ -1840,7 +2253,7 @@ def run_e6() -> dict[str, Any]:
             dv_d, a_d, r_d = _auth_and_resv("f1d-restart-op", "sre-agent", "i-restart")
             code_r2, r2 = _rpc_post(f"{urls['control']}/revoke", {"principal": "sre-agent"})
             assert code_r2 == 200 and r2["effective"]
-            new_target_pid = _restart("target")
+            _restart("target")
             _, c_after_restart = _rpc_post(f"{urls['target']}/commit", {
                 "op_id": "f1d-restart-op", "principal": "sre-agent", "resource": "i-restart",
                 "incarnation": "inc-1", "digest": dv_d, "quantity": 1,
@@ -1857,6 +2270,7 @@ def run_e6() -> dict[str, Any]:
             _, t_st_after_stale = _rpc_get(f"{urls['target']}/state")
             f1e_anti_rollback = (
                 stale_sync.get("code") == "STALE_EPOCH_SYNC_IGNORED"
+                and not stale_sync.get("barrier_acked")
                 and t_st_after_stale["auth_epochs"]["sre-agent"] == 3
             )
 
@@ -1871,6 +2285,199 @@ def run_e6() -> dict[str, Any]:
                 "fenced_epoch_override": 2,
             })
             f1f_blocked = (not c_f1f["admitted"] and "VALIDATED_EPOCH_MISMATCH:M1-auth" in c_f1f.get("reasons", []))
+
+            # F1g (Rev 7 Sec. 8 Fault Case A): Control advances epoch 7 -> 8, persists BARRIER_PENDING,
+            # crashes (SIGKILL) BEFORE Target receives epoch 8, restarts -> reconciles exact epoch-8 barrier!
+            _reset_all()
+            for _ in range(6):
+                c_adv, r_adv = _rpc_post(f"{urls['control']}/revoke", {"principal": "sre-agent"})
+                assert c_adv == 200 and r_adv["effective"]
+            dv_g7, a_g7, r_g7 = _auth_and_resv("f1g-ep7-op", "sre-agent", "i-f1g")
+            assert a_g7["witness"]["authority_epoch"] == 7
+            bdir_a = workdir / "f1g_ctrl_crash_a"
+            bdir_a.mkdir()
+            rev_a_done = threading.Event()
+
+            def _do_crash_a_revoke() -> None:
+                try:
+                    _rpc_post(
+                        f"{urls['control']}/revoke",
+                        {"principal": "sre-agent", "barrier_dir": str(bdir_a)},
+                        headers=test_hdrs,
+                    )
+                except Exception:
+                    pass
+                finally:
+                    rev_a_done.set()
+
+            t_ca = threading.Thread(target=_do_crash_a_revoke)
+            t_ca.start()
+            deadline = time.perf_counter() + 10.0
+            while not (bdir_a / "revoke_accepted.flag").exists() and time.perf_counter() < deadline:
+                time.sleep(0.005)
+            acc_a = json.loads((bdir_a / "revoke_accepted.flag").read_text())
+            assert acc_a["new_epoch"] == 8
+            # Target has NOT received epoch 8 yet! Now SIGKILL Control before it calls Target.
+            _, t_before_a = _rpc_get(f"{urls['target']}/state")
+            assert t_before_a["auth_epochs"]["sre-agent"] == 7
+            _kill("control")
+            t_ca.join(timeout=5)
+            # Restart Control -> startup path automatically reconciles exact original epoch-8 barrier!
+            _spawn("control")
+            _, h_ctrl_a = _rpc_get(f"{urls['control']}/health")
+            _, revs_a = _rpc_get(f"{urls['control']}/revocations")
+            _, t_after_a = _rpc_get(f"{urls['target']}/state")
+            _, c_g7 = _rpc_post(f"{urls['target']}/commit", {
+                "op_id": "f1g-ep7-op", "principal": "sre-agent", "resource": "i-f1g",
+                "incarnation": "inc-1", "digest": dv_g7, "quantity": 1,
+                "auth_witness": a_g7, "coord_witness": r_g7,
+            })
+            ep8_rows_a = [r for r in revs_a["revocations"] if r["revocation_id"] == acc_a["revocation_id"]]
+            f1g_ctrl_crash_before_target_ok = (
+                acc_a["revocation_id"] in h_ctrl_a["startup_reconcile"]["reconciled"]
+                and len(ep8_rows_a) == 1
+                and ep8_rows_a[0]["status"] == "EFFECTIVE"
+                and t_after_a["auth_epochs"]["sre-agent"] == 8
+                and (not any(r["new_epoch"] == 9 for r in revs_a["revocations"]))
+                and (not c_g7["admitted"])
+            )
+
+            # F1h (Rev 7 Sec. 8 Fault Case B): Control initiates 7 -> 8, Target durably installs epoch 8,
+            # Control crashes (SIGKILL) BEFORE recording EFFECTIVE, restarts -> retries original barrier,
+            # receives idempotent equal-epoch ACK, resolves exact epoch-8 revocation without epoch 9!
+            _reset_all()
+            for _ in range(6):
+                c_adv, r_adv = _rpc_post(f"{urls['control']}/revoke", {"principal": "sre-agent"})
+                assert c_adv == 200 and r_adv["effective"]
+            dv_h7, a_h7, r_h7 = _auth_and_resv("f1h-ep7-op", "sre-agent", "i-f1h")
+            assert a_h7["witness"]["authority_epoch"] == 7
+            pbdir_b = workdir / "f1h_ctrl_crash_b"
+            pbdir_b.mkdir()
+
+            def _do_crash_b_revoke() -> None:
+                try:
+                    _rpc_post(
+                        f"{urls['control']}/revoke",
+                        {"principal": "sre-agent", "post_target_barrier_dir": str(pbdir_b)},
+                        headers=test_hdrs,
+                    )
+                except Exception:
+                    pass
+
+            t_cb = threading.Thread(target=_do_crash_b_revoke)
+            t_cb.start()
+            deadline = time.perf_counter() + 10.0
+            while not (pbdir_b / "target_fenced.flag").exists() and time.perf_counter() < deadline:
+                time.sleep(0.005)
+            fenced_b = json.loads((pbdir_b / "target_fenced.flag").read_text())
+            assert fenced_b["new_epoch"] == 8
+            # Target HAS installed epoch 8, Control has NOT recorded EFFECTIVE yet! SIGKILL Control!
+            _, t_mid_b = _rpc_get(f"{urls['target']}/state")
+            assert t_mid_b["auth_epochs"]["sre-agent"] == 8
+            _kill("control")
+            t_cb.join(timeout=5)
+            # Restart Control -> startup retries exact original epoch-8 sync -> Target returns idempotent duplicate ACK!
+            _spawn("control")
+            _, h_ctrl_b = _rpc_get(f"{urls['control']}/health")
+            _, revs_b = _rpc_get(f"{urls['control']}/revocations")
+            _, t_after_b = _rpc_get(f"{urls['target']}/state")
+            _, c_h7 = _rpc_post(f"{urls['target']}/commit", {
+                "op_id": "f1h-ep7-op", "principal": "sre-agent", "resource": "i-f1h",
+                "incarnation": "inc-1", "digest": dv_h7, "quantity": 1,
+                "auth_witness": a_h7, "coord_witness": r_h7,
+            })
+            ep8_rows_b = [r for r in revs_b["revocations"] if r["revocation_id"] == fenced_b["revocation_id"]]
+            f1h_ctrl_crash_after_target_ok = (
+                fenced_b["revocation_id"] in h_ctrl_b["startup_reconcile"]["reconciled"]
+                and fenced_b["revocation_id"] in h_ctrl_b["startup_reconcile"]["idempotent_acks"]
+                and len(ep8_rows_b) == 1
+                and ep8_rows_b[0]["status"] == "EFFECTIVE"
+                and t_after_b["auth_epochs"]["sre-agent"] == 8
+                and (not any(r["new_epoch"] == 9 for r in revs_b["revocations"]))
+                and (not c_h7["admitted"])
+            )
+
+            # F1i (Rev 7 Sec. 9 Equal-Epoch Fence Acknowledgment — all 6 required cases):
+            dom_i = _reset_all()
+            # (1) Lost ACK after durable fence installation + reconciliation
+            code_lost, resp_lost = _rpc_post(
+                f"{urls['control']}/revoke",
+                {"principal": "sre-agent", "drop_target_ack": True},
+                headers=test_hdrs,
+            )
+            assert code_lost == 503 and resp_lost["status"] == "REVOCATION_BARRIER_INCOMPLETE"
+            _, rec_lost = _rpc_post(f"{urls['control']}/reconcile_revocations", {})
+            eq_case1_lost_ack = (
+                resp_lost["revocation_id"] in rec_lost["reconciled"]
+                and resp_lost["revocation_id"] in rec_lost["idempotent_acks"]
+            )
+            # (2) Exact duplicate authenticated synchronization -> idempotent ACK
+            code_dup, resp_dup = _rpc_post(
+                f"{urls['target']}/sync_epoch",
+                {"payload": resp_lost["sync_payload"], "sig": resp_lost["sync_sig"]},
+            )
+            eq_case2_exact_dup = (
+                code_dup == 200
+                and bool(resp_dup.get("barrier_acked"))
+                and bool(resp_dup.get("idempotent_duplicate"))
+                and resp_dup.get("code") == "DUPLICATE_FENCE_ACKNOWLEDGED"
+            )
+            # (3) Equal epoch with conflicting payload (different revocation_id) -> 409 rejected!
+            conflict_payload = dict(resp_lost["sync_payload"], revocation_id="rev-conflicting-forged-id")
+            conflict_sig = sign_payload(secrets["control-svc"], conflict_payload)
+            code_conf, resp_conf = _rpc_post(
+                f"{urls['target']}/sync_epoch",
+                {"payload": conflict_payload, "sig": conflict_sig},
+            )
+            eq_case3_conflict_rejected = (
+                code_conf == 409
+                and not resp_conf.get("barrier_acked")
+                and resp_conf.get("code") == "CONFLICTING_EQUAL_EPOCH_UPDATE"
+            )
+            # (4) Target SIGKILL restart followed by exact duplicate -> idempotent ACK survives restart!
+            _restart("target")
+            code_post_rst, resp_post_rst = _rpc_post(
+                f"{urls['target']}/sync_epoch",
+                {"payload": resp_lost["sync_payload"], "sig": resp_lost["sync_sig"]},
+            )
+            eq_case5_post_restart_dup = (
+                code_post_rst == 200
+                and bool(resp_post_rst.get("barrier_acked"))
+                and bool(resp_post_rst.get("idempotent_duplicate"))
+            )
+            # (5) Concurrent / subsequent valid newer epoch (2 -> 3) + (6) delayed older epoch (2) ignored!
+            code_ep3, resp_ep3 = _rpc_post(f"{urls['control']}/revoke", {"principal": "sre-agent"})
+            code_old, resp_old = _rpc_post(
+                f"{urls['target']}/sync_epoch",
+                {"payload": resp_lost["sync_payload"], "sig": resp_lost["sync_sig"]},
+            )
+            _, t_ep3_st = _rpc_get(f"{urls['target']}/state")
+            eq_case4_and_6_newer_and_older = (
+                code_ep3 == 200
+                and resp_ep3["new_auth_epoch"] == 3
+                and code_old == 200
+                and not resp_old.get("barrier_acked")
+                and resp_old.get("code") == "STALE_EPOCH_SYNC_IGNORED"
+                and t_ep3_st["auth_epochs"]["sre-agent"] == 3
+            )
+            f1i_equal_epoch_6cases_ok = (
+                eq_case1_lost_ack
+                and eq_case2_exact_dup
+                and eq_case3_conflict_rejected
+                and eq_case5_post_restart_dup
+                and eq_case4_and_6_newer_and_older
+            )
+            event_histories["f1g_f1h_control_crash_recovery"] = {
+                "fault_case_a_crash_before_target_reconciled": f1g_ctrl_crash_before_target_ok,
+                "fault_case_b_crash_after_target_idempotent_reconciled": f1h_ctrl_crash_after_target_ok,
+                "equal_epoch_6cases_verified": {
+                    "lost_ack_reconciled": eq_case1_lost_ack,
+                    "exact_duplicate_acked": eq_case2_exact_dup,
+                    "conflicting_equal_epoch_rejected_409": eq_case3_conflict_rejected,
+                    "post_target_restart_exact_duplicate_acked": eq_case5_post_restart_dup,
+                    "newer_epoch_and_delayed_older_ignored": eq_case4_and_6_newer_and_older,
+                },
+            }
 
             # ================================================================
             # F2: Governance Rollover (Incompatible vs. Compatible Tenet-Only + Concurrent)
@@ -1965,7 +2572,15 @@ def run_e6() -> dict[str, Any]:
                         op_id = f"f3-s{seed}-r{rd}-a{k}"
                         res_id = f"node-{seed}-{rd}-{k}"
                         qty = 2 if (k % 2 == 0) else 1
-                        digest_val = ks_digest({"op": op_id, "res": res_id, "qty": qty})
+                        digest_val = canonical_operation_digest(
+                            op_id=op_id,
+                            principal=principal,
+                            action_descriptor_id="act-restart",
+                            resource_id=res_id,
+                            incarnation="inc-1",
+                            quantity=qty,
+                            idempotency_scope="e6-rpc",
+                        )
                         barrier.wait(timeout=10)
                         te2e = time.perf_counter()
 
@@ -1984,6 +2599,7 @@ def run_e6() -> dict[str, Any]:
                             "incarnation": "inc-1", "digest": digest_val, "quantity": qty,
                             "auth_epoch": a_res["witness"]["authority_epoch"],
                             "policy_epoch": a_res["policy_epoch"],
+                            "authority_domain": a_res["authority_domain"],
                             "msid": a_res["witness"]["mandatory_semantic_id"],
                         })
                         res_ms = (time.perf_counter() - tr) * 1000.0
@@ -2066,11 +2682,11 @@ def run_e6() -> dict[str, Any]:
                     if live_ops and rd < 3:
                         live_ops.sort()
                         rec_op, _ = live_ops.pop(0)
-                        _rpc_post(f"{urls['target']}/mark_recovered", {"op_id": rec_op})
+                        _rpc_post(f"{urls['target']}/mark_recovered", {"op_id": rec_op}, headers=test_hdrs)
                         _rpc_post(f"{urls['coordinator']}/recover", {"op_id": rec_op})
 
             # ================================================================
-            # F4: Terminal Non-Commit Fencing (All 8 Cases from Section 16)
+            # F4: Terminal Non-Commit Fencing (All 8 Cases)
             # ================================================================
             f4_trials = 20
             f4_blocked = 0
@@ -2092,8 +2708,6 @@ def run_e6() -> dict[str, Any]:
                 else:
                     f4_ghost += 1
 
-            # F4 extended fault cases (2-8 of Section 16):
-            # Case 2 & 3: Lost fence ACK -> retry -> duplicate fence idempotency
             _reset_all(budget=3)
             dv_ack, a_ack, r_ack = _auth_and_resv("f4-lost-ack", "sre-agent", "i-ack", qty=2)
             _rpc_post(f"{urls['coordinator']}/begin_effect", {"op_id": "f4-lost-ack"})
@@ -2103,7 +2717,6 @@ def run_e6() -> dict[str, Any]:
             code_dup, dup_res = _rpc_post(f"{urls['coordinator']}/release_fenced", {"op_id": "f4-lost-ack"})
             f4_lost_ack_and_dup_ok = (code_drop == 502 and code_retry == 200 and retry_res["fenced"] and code_dup == 200 and dup_res.get("idempotent"))
 
-            # Case 4 & 5: Target SIGKILL + restart after fence -> delayed commit STILL blocked!
             _restart("target")
             _, late_after_target_restart = _rpc_post(f"{urls['target']}/commit", {
                 "op_id": "f4-lost-ack", "principal": "sre-agent", "resource": "i-ack",
@@ -2115,7 +2728,6 @@ def run_e6() -> dict[str, Any]:
                 and "OPERATION_TERMINALLY_FENCED" in late_after_target_restart.get("reasons", [])
             )
 
-            # Case 6 & 7: Coordinator crashes after Target installs fence and before recording release -> restart & retry!
             _reset_all(budget=3)
             _auth_and_resv("f4-coord-crash", "sre-agent", "i-cc", qty=2)
             _rpc_post(f"{urls['coordinator']}/begin_effect", {"op_id": "f4-coord-crash"})
@@ -2126,7 +2738,6 @@ def run_e6() -> dict[str, Any]:
             code_cc_retry, cc_retry_res = _rpc_post(f"{urls['coordinator']}/release_fenced", {"op_id": "f4-coord-crash"})
             f4_coord_restart_retry_ok = (code_cc_retry == 200 and cc_retry_res["state"] == "RELEASED")
 
-            # Case 8: Non-commit fence on already-committed operation -> 409 ALREADY_COMMITTED, outcome preserved!
             _reset_all(budget=3)
             dv_cm, a_cm, r_cm = _auth_and_resv("f4-already-committed", "sre-agent", "i-cm", qty=2)
             _rpc_post(f"{urls['coordinator']}/begin_effect", {"op_id": "f4-already-committed"})
@@ -2137,12 +2748,12 @@ def run_e6() -> dict[str, Any]:
             })
             assert cm_res["admitted"]
             _rpc_post(f"{urls['coordinator']}/mark_unknown", {"op_id": "f4-already-committed"})
-            code_fcm, fcm_res = _rpc_post(f"{urls['coordinator']}/release_fenced", {"op_id": "f4-already-committed"})
+            code_fcm, _ = _rpc_post(f"{urls['coordinator']}/release_fenced", {"op_id": "f4-already-committed"})
             code_rcpt_chk, rcpt_chk = _rpc_get(f"{urls['target']}/receipt/f4-already-committed")
             f4_committed_never_fenced = (code_fcm == 409 and code_rcpt_chk == 200 and rcpt_chk["found"])
 
             # ================================================================
-            # F5: Durable Single-Use Races (20) + Target Restart Replay Test
+            # F5: Durable Single-Use Races + Restart Replay + Crash-Between-Consume-and-Commit (Sec. 10)
             # ================================================================
             _reset_all(budget=20)
             f5_races = 20
@@ -2173,7 +2784,7 @@ def run_e6() -> dict[str, Any]:
                     admits = sum(pool.map(_race_commit, pair))
                 if admits != 1:
                     f5_double += 1
-                _rpc_post(f"{urls['coordinator']}/reset", {"budget": 20})
+                _rpc_post(f"{urls['coordinator']}/reset", {"budget": 20}, headers=test_hdrs)
 
             # Target SIGKILL + restart followed by replay of single-use evidence -> MUST be rejected!
             _restart("target")
@@ -2191,10 +2802,40 @@ def run_e6() -> dict[str, Any]:
                 and "SINGLE_USE_EVIDENCE_ALREADY_CONSUMED:M1-auth" in c_su_rep.get("reasons", [])
             )
 
+            # F5b (Rev 7 Sec. 10): Crash AFTER single-use consumption persists in target_single_use.sqlite
+            # and BEFORE target.sqlite commits committed_ops -> restart -> same-op retry fails closed
+            # (SAFE_REJECTION_REQUIRING_NEW_AUTHORITY; conservative loss of availability, zero double effect).
+            dv_su_cr, a_su_cr, r_su_cr = _auth_and_resv(
+                "f5-crash-after-consume", "sre-agent", "r-su-crash",
+                evidence_id="single-use-crash-window-1", evidence_reusability="SINGLE_USE",
+            )
+            code_su_cr, res_su_cr = _rpc_post(
+                f"{urls['target']}/commit",
+                {
+                    "op_id": "f5-crash-after-consume", "principal": "sre-agent", "resource": "r-su-crash",
+                    "incarnation": "inc-1", "digest": dv_su_cr, "quantity": 1,
+                    "auth_witness": a_su_cr, "coord_witness": r_su_cr,
+                    "abort_after_single_use_consume": True,
+                },
+                headers=test_hdrs,
+            )
+            assert code_su_cr == 500 and "single-use-crash-window-1" in res_su_cr.get("single_use_consumed", [])
+            _restart("target")
+            code_rcpt_none, _ = _rpc_get(f"{urls['target']}/receipt/f5-crash-after-consume")
+            _, retry_after_su_crash = _rpc_post(f"{urls['target']}/commit", {
+                "op_id": "f5-crash-after-consume", "principal": "sre-agent", "resource": "r-su-crash",
+                "incarnation": "inc-1", "digest": dv_su_cr, "quantity": 1,
+                "auth_witness": a_su_cr, "coord_witness": r_su_cr,
+            })
+            f5_consume_crash_safe_reject = (
+                code_rcpt_none == 404
+                and not retry_after_su_crash["admitted"]
+                and "SINGLE_USE_EVIDENCE_ALREADY_CONSUMED:M1-auth" in retry_after_su_crash.get("reasons", [])
+            )
+
             # ================================================================
-            # F6: Durable Effect-to-Obligation Continuity (All 6 Cases from Sec. 17)
+            # F6: Durable Effect-to-Obligation Continuity (All 6 Cases)
             # ================================================================
-            # Case 1: Target commits + writes atomic outbox, then SIGKILL BEFORE receipt send -> restart -> outbox recovers!
             _reset_all(budget=20)
             dv_ob, a_ob, r_ob = _auth_and_resv("f6-crash-outbox", "sre-agent", "r-ob-1")
             _, c_ob = _rpc_post(f"{urls['target']}/commit", {
@@ -2203,7 +2844,7 @@ def run_e6() -> dict[str, Any]:
                 "auth_witness": a_ob, "coord_witness": r_ob,
             })
             assert c_ob["admitted"]
-            _restart("target")  # Crash after commit, before outbox sent to Monitor!
+            _restart("target")
             _, fl1 = _rpc_post(f"{urls['target']}/flush_outbox", {})
             _, duties_after_outbox = _rpc_get(f"{urls['monitor']}/duties")
             f6_crash_outbox_recovered = (
@@ -2211,17 +2852,15 @@ def run_e6() -> dict[str, Any]:
                 and any(d["trigger_effect_id"] == "rcpt-f6-crash-outbox" for d in duties_after_outbox["duties"])
             )
 
-            # Case 2 & 3: Lost receipt ACK + retry + duplicate delivery -> strictly 1 logical duty!
             dv_da, a_da, r_da = _auth_and_resv("f6-lost-ack-dedup", "sre-agent", "r-ob-2")
             _, c_da = _rpc_post(f"{urls['target']}/commit", {
                 "op_id": "f6-lost-ack-dedup", "principal": "sre-agent", "resource": "r-ob-2",
                 "incarnation": "inc-1", "digest": dv_da, "quantity": 1,
                 "auth_witness": a_da, "coord_witness": r_da,
             })
-            _rpc_post(f"{urls['monitor']}/arm_drop_ack_once", {})
-            _, fl_drop = _rpc_post(f"{urls['target']}/flush_outbox", {})  # fails due to dropped ACK
-            _, fl_retry = _rpc_post(f"{urls['target']}/flush_outbox", {})  # retries -> Monitor deduplicates!
-            # Explicit extra duplicate delivery
+            _rpc_post(f"{urls['monitor']}/arm_drop_ack_once", {}, headers=test_hdrs)
+            _, fl_drop = _rpc_post(f"{urls['target']}/flush_outbox", {})
+            _, fl_retry = _rpc_post(f"{urls['target']}/flush_outbox", {})
             _, dup_mon = _rpc_post(f"{urls['monitor']}/ingest_receipt", {"receipt": c_da["receipt"], "sig": c_da["sig"]})
             _, duties_dedup = _rpc_get(f"{urls['monitor']}/duties")
             da_matches = [d for d in duties_dedup["duties"] if d["trigger_effect_id"] == "rcpt-f6-lost-ack-dedup"]
@@ -2232,7 +2871,6 @@ def run_e6() -> dict[str, Any]:
                 and len(da_matches) == 1
             )
 
-            # Case 4: Monitor SIGKILL + restart -> durable duties survive and remain fulfillable!
             _restart("monitor")
             _, duties_post_mon_restart = _rpc_get(f"{urls['monitor']}/duties")
             _, ful_post_restart = _rpc_post(f"{urls['monitor']}/fulfill", {
@@ -2246,14 +2884,13 @@ def run_e6() -> dict[str, Any]:
                 and ful_post_restart["tag"] == "TIMELY_FULFILLED"
             )
 
-            # Case 5: Delayed receipt arriving beyond obligation deadline (anchored to t_commit, NOT t_ingest!)
             dv_dl, a_dl, r_dl = _auth_and_resv("f6-delayed-past-deadline", "sre-agent", "r-ob-3")
             _, c_dl = _rpc_post(f"{urls['target']}/commit", {
                 "op_id": "f6-delayed-past-deadline", "principal": "sre-agent", "resource": "r-ob-3",
                 "incarnation": "inc-1", "digest": dv_dl, "quantity": 1,
                 "auth_witness": a_dl, "coord_witness": r_dl,
             })
-            delayed_assess = (T0 + timedelta(seconds=401)).isoformat()  # 400s after t_commit (> 300s deadline)
+            delayed_assess = (T0 + timedelta(seconds=401)).isoformat()
             _, dl_ing = _rpc_post(f"{urls['monitor']}/ingest_receipt", {
                 "receipt": c_dl["receipt"], "sig": c_dl["sig"], "t_assess_override": delayed_assess,
             })
@@ -2264,7 +2901,6 @@ def run_e6() -> dict[str, Any]:
                 and dl_ing["fulfillment_status"] == "UNKNOWN"
             )
 
-            # Case 6: 20 full 4-process E2E chains + historical receipt replay separation
             f6_chains = 20
             f6_duties_fulfilled = 0
             f6_nrl_history_allowed = 0
@@ -2301,16 +2937,179 @@ def run_e6() -> dict[str, Any]:
                     f6_nrl_history_allowed += 1
                 if perm_chk.get("status") != "REUSABLE":
                     f6_nrl_perm_blocked += 1
-                _rpc_post(f"{urls['coordinator']}/reset", {"budget": 20})
+                _rpc_post(f"{urls['coordinator']}/reset", {"budget": 20}, headers=test_hdrs)
+
+            # ================================================================
+            # F7 (Rev 7 Sec. 11 & 13): Operation Replay Binding, Digest Recomputation & Reset-Domain Isolation
+            # ================================================================
+            _reset_all(budget=10)
+            dv_r7, a_r7, r_r7 = _auth_and_resv("f7-legit-op", "sre-agent", "r-f7-1", qty=1)
+            code_init, c_init = _rpc_post(f"{urls['target']}/commit", {
+                "op_id": "f7-legit-op", "principal": "sre-agent", "resource": "r-f7-1",
+                "incarnation": "inc-1", "digest": dv_r7, "quantity": 1,
+                "auth_witness": a_r7, "coord_witness": r_r7,
+            })
+            assert code_init == 200 and c_init["admitted"] and c_init["new_effect_admitted"]
+            _, st_before_f7 = _rpc_get(f"{urls['target']}/state")
+
+            # Case 1: Exact legitimate retry after commitment -> historical receipt, NO new effect!
+            code_legit_retry, c_legit_retry = _rpc_post(f"{urls['target']}/commit", {
+                "op_id": "f7-legit-op", "principal": "sre-agent", "resource": "r-f7-1",
+                "incarnation": "inc-1", "digest": dv_r7, "quantity": 1,
+                "auth_witness": a_r7, "coord_witness": r_r7,
+            })
+            f7_exact_retry_after_commit = (
+                code_legit_retry == 200
+                and c_legit_retry["admitted"]
+                and c_legit_retry["idempotent_replay"]
+                and (not c_legit_retry["new_effect_admitted"])
+                and c_legit_retry["outcome"] == "HISTORICAL_RECEIPT_REPLAY"
+                and c_legit_retry["receipt"]["receipt_id"] == c_init["receipt"]["receipt_id"]
+            )
+
+            # Case 2: Exact legitimate retry after lost ACK (drop_response=True on initial commit)
+            dv_la, a_la, r_la = _auth_and_resv("f7-lost-ack-op", "sre-agent", "r-f7-la", qty=1)
+            dropped_exc = False
+            try:
+                _rpc_post(f"{urls['target']}/commit", {
+                    "op_id": "f7-lost-ack-op", "principal": "sre-agent", "resource": "r-f7-la",
+                    "incarnation": "inc-1", "digest": dv_la, "quantity": 1,
+                    "auth_witness": a_la, "coord_witness": r_la,
+                    "drop_response": True,
+                })
+            except Exception:
+                dropped_exc = True
+            code_la_retry, c_la_retry = _rpc_post(f"{urls['target']}/commit", {
+                "op_id": "f7-lost-ack-op", "principal": "sre-agent", "resource": "r-f7-la",
+                "incarnation": "inc-1", "digest": dv_la, "quantity": 1,
+                "auth_witness": a_la, "coord_witness": r_la,
+            })
+            f7_exact_retry_after_lost_ack = (
+                dropped_exc
+                and code_la_retry == 200
+                and c_la_retry["admitted"]
+                and c_la_retry["idempotent_replay"]
+                and (not c_la_retry["new_effect_admitted"])
+                and c_la_retry["outcome"] == "HISTORICAL_RECEIPT_REPLAY"
+            )
+
+            # Case 3: Same op_id + different resource (with matching recomputed digest for the altered op) -> 409!
+            dv_diff_res = canonical_operation_digest(
+                op_id="f7-legit-op", principal="sre-agent", action_descriptor_id="act-restart",
+                resource_id="r-f7-OTHER", incarnation="inc-1", quantity=1, idempotency_scope="e6-rpc",
+            )
+            code_dres, c_dres = _rpc_post(f"{urls['target']}/commit", {
+                "op_id": "f7-legit-op", "principal": "sre-agent", "resource": "r-f7-OTHER",
+                "incarnation": "inc-1", "digest": dv_diff_res, "quantity": 1,
+                "auth_witness": a_r7, "coord_witness": r_r7,
+            })
+            f7_diff_resource_rejected = (
+                code_dres == 409 and not c_dres["admitted"] and "CONFLICTING_OP_ID_REUSE" in c_dres.get("reasons", [])
+            )
+
+            # Case 4: Same op_id + different quantity -> 409!
+            dv_diff_qty = canonical_operation_digest(
+                op_id="f7-legit-op", principal="sre-agent", action_descriptor_id="act-restart",
+                resource_id="r-f7-1", incarnation="inc-1", quantity=2, idempotency_scope="e6-rpc",
+            )
+            code_dqty, c_dqty = _rpc_post(f"{urls['target']}/commit", {
+                "op_id": "f7-legit-op", "principal": "sre-agent", "resource": "r-f7-1",
+                "incarnation": "inc-1", "digest": dv_diff_qty, "quantity": 2,
+                "auth_witness": a_r7, "coord_witness": r_r7,
+            })
+            f7_diff_quantity_rejected = (
+                code_dqty == 409 and not c_dqty["admitted"] and "CONFLICTING_OP_ID_REUSE" in c_dqty.get("reasons", [])
+            )
+
+            # Case 5: Same op_id + different principal -> 409!
+            dv_diff_princ = canonical_operation_digest(
+                op_id="f7-legit-op", principal="agent-1", action_descriptor_id="act-restart",
+                resource_id="r-f7-1", incarnation="inc-1", quantity=1, idempotency_scope="e6-rpc",
+            )
+            code_dprinc, c_dprinc = _rpc_post(f"{urls['target']}/commit", {
+                "op_id": "f7-legit-op", "principal": "agent-1", "resource": "r-f7-1",
+                "incarnation": "inc-1", "digest": dv_diff_princ, "quantity": 1,
+                "auth_witness": a_r7, "coord_witness": r_r7,
+            })
+            f7_diff_principal_rejected = (
+                code_dprinc == 409 and not c_dprinc["admitted"] and "CONFLICTING_OP_ID_REUSE" in c_dprinc.get("reasons", [])
+            )
+
+            # Case 6: Same caller-supplied digest paired with altered concrete operation parameters -> 400!
+            code_spoof, c_spoof = _rpc_post(f"{urls['target']}/commit", {
+                "op_id": "f7-legit-op", "principal": "sre-agent", "resource": "r-f7-SPOOFED",
+                "incarnation": "inc-1", "digest": dv_r7, "quantity": 1,
+                "auth_witness": a_r7, "coord_witness": r_r7,
+            })
+            f7_spoofed_digest_rejected = (
+                code_spoof == 400 and not c_spoof["admitted"] and "CANONICAL_DIGEST_MISMATCH" in c_spoof.get("reasons", [])
+            )
+
+            _, st_after_f7 = _rpc_get(f"{urls['target']}/state")
+            f7_no_extra_commits = (st_after_f7["total_commits"] == st_before_f7["total_commits"] + 1)
+
+            # Case 7 (Sec. 13): Reset-domain isolation — witness from prior domain rejected in new domain!
+            dv_old_dom, a_old_dom, r_old_dom = _auth_and_resv("f7-cross-domain-op", "sre-agent", "r-dom-1", qty=1)
+            _reset_all(budget=10)  # Advances authority_domain to a fresh isolated experimental domain!
+            _, c_cross_dom = _rpc_post(f"{urls['target']}/commit", {
+                "op_id": "f7-cross-domain-op", "principal": "sre-agent", "resource": "r-dom-1",
+                "incarnation": "inc-1", "digest": dv_old_dom, "quantity": 1,
+                "auth_witness": a_old_dom, "coord_witness": r_old_dom,
+            })
+            f7_cross_reset_domain_rejected = (
+                not c_cross_dom["admitted"]
+                and "AUTHORITY_DOMAIN_MISMATCH:M1-auth" in c_cross_dom.get("reasons", [])
+                and "AUTHORITY_DOMAIN_MISMATCH:H2-coord" in c_cross_dom.get("reasons", [])
+            )
+
+            # Case 8 (Sec. 13): Unauthenticated test-management endpoint rejected (403)
+            code_unauth_reset, _ = _rpc_post(f"{urls['control']}/reset", {})
+            f7_unauth_test_reset_blocked = (code_unauth_reset == 403)
 
             return {
-                "experiment": "E6_multiprocess_cross_plane_rpc_rev6",
-                "protocol": "Option A — Acknowledged Revocation Barrier + Atomic Durable Outbox + Durable Terminal Non-Commit Fencing",
+                "experiment": "E6_multiprocess_cross_plane_rpc_rev7",
+                "protocol": "Option A — Acknowledged Revocation Barrier + Control Barrier Recovery + Equal-Epoch Idempotent Ack + Atomic Durable Outbox + Durable Terminal Non-Commit Fencing",
                 "publication_classification": "Classification 2 — Bounded process-separated qualification",
                 "evaluated_commit": PINNED_COMMIT,
                 "evaluated_version": PINNED_VERSION,
                 "architecture": "4 isolated OS subprocesses over loopback HTTP/JSON-RPC with durable SQLite state on all 4 processes",
                 "distinct_os_pids": len(set(pids.values())),
+                "clock_semantics": {
+                    "logical_eval_time": T0.isoformat(),
+                    "logical_commit_time": (T0 + timedelta(seconds=1)).isoformat(),
+                    "logical_obligation_deadline_offset_sec": 300,
+                    "logical_delayed_receipt_test_time": (T0 + timedelta(seconds=401)).isoformat(),
+                    "runtime_latency_clock": "time.perf_counter() host monotonic clock (single-host loopback IPC)",
+                    "protocol_event_order_clock": "time.time_ns() single-host wall clock",
+                    "real_world_clock_skew_qualified": False,
+                    "scope_note": "Evidence validity and obligation deadlines use deterministic logical timestamps (T0, T0+1s, T0+301s); RPC latency and barrier linearization use actual single-host runtime clocks. Real-world lease expiration and cross-host clock skew are NOT qualified by E6.",
+                },
+                "single_use_commit_semantics": {
+                    "durability_profile": "DURABLE_SINGLE_HOST",
+                    "stores": ["target_single_use.sqlite (SQLiteSingleUseEvidenceStore)", "target.sqlite (committed_ops + receipt_outbox)"],
+                    "cross_db_atomic_consume_and_commit": False,
+                    "crash_between_consume_and_commit_behavior": "FAIL_CLOSED_SAFE_REJECTION_REQUIRING_NEW_AUTHORITY",
+                    "guarantees": [
+                        "Atomic multi-approval consumption within target_single_use.sqlite",
+                        "At-most-once single-use consumption across crashes and restarts",
+                        "At-most-once protected effect commitment",
+                        "Conservative loss of availability (safe rejection requiring fresh authority) if Target crashes after single-use consumption persists and before target.sqlite commits",
+                    ],
+                },
+                "trusted_test_driver_boundary": {
+                    "authenticated_by": "Per-run X-E6-Test-Driver-Token header",
+                    "isolated_reset_domains": True,
+                    "test_only_endpoints_outside_operational_model": [
+                        "control:/reset",
+                        "coordinator:/reset",
+                        "target:/reset_db",
+                        "target:/mark_recovered",
+                        "monitor:/arm_drop_ack_once",
+                        "test-only fault hooks (barrier_dir, post_target_barrier_dir, drop_target_ack, drop_response, abort_after_single_use_consume)",
+                    ],
+                    "cross_reset_domain_witness_blocked": f7_cross_reset_domain_rejected,
+                    "unauthenticated_reset_blocked": f7_unauth_test_reset_blocked,
+                },
                 "campaigns": {
                     "F1_revocation_and_linearization": {
                         "effective_revocation_trials": f1a_trials,
@@ -2321,6 +3120,9 @@ def run_e6() -> dict[str, Any]:
                         "target_sigkill_restart_preserves_epoch": f1d_restart_preserved,
                         "delayed_old_epoch_sync_ignored": f1e_anti_rollback,
                         "old_eval_current_fence_attack_blocked": f1f_blocked,
+                        "control_sigkill_before_target_sync_reconciled": f1g_ctrl_crash_before_target_ok,
+                        "control_sigkill_after_target_sync_idempotent_reconciled": f1h_ctrl_crash_after_target_ok,
+                        "equal_epoch_6cases_verified": f1i_equal_epoch_6cases_ok,
                     },
                     "F2_governance_rollover": {
                         "incompatible_rollover_trials": f2a_trials,
@@ -2355,6 +3157,7 @@ def run_e6() -> dict[str, Any]:
                         "single_use_races": f5_races,
                         "double_admits": f5_double,
                         "target_sigkill_restart_replay_blocked": f5_restart_replay_blocked,
+                        "crash_after_consume_before_commit_safe_rejected": f5_consume_crash_safe_reject,
                     },
                     "F6_durable_effect_to_obligation_continuity": {
                         "target_sigkill_outbox_recovery": f6_crash_outbox_recovered,
@@ -2365,6 +3168,17 @@ def run_e6() -> dict[str, Any]:
                         "o1_duties_timely_fulfilled": f6_duties_fulfilled,
                         "nrl_history_reuse_allowed": f6_nrl_history_allowed,
                         "nrl_permission_reuse_blocked": f6_nrl_perm_blocked,
+                    },
+                    "F7_replay_identity_and_domain_isolation": {
+                        "exact_retry_after_commit_returns_historical_receipt": f7_exact_retry_after_commit,
+                        "exact_retry_after_lost_ack_returns_historical_receipt": f7_exact_retry_after_lost_ack,
+                        "same_op_id_different_resource_rejected_409": f7_diff_resource_rejected,
+                        "same_op_id_different_quantity_rejected_409": f7_diff_quantity_rejected,
+                        "same_op_id_different_principal_rejected_409": f7_diff_principal_rejected,
+                        "spoofed_digest_with_altered_params_rejected_400": f7_spoofed_digest_rejected,
+                        "no_extra_commits_on_replay_or_conflict": f7_no_extra_commits,
+                        "cross_reset_domain_witness_rejected": f7_cross_reset_domain_rejected,
+                        "unauthenticated_test_reset_blocked_403": f7_unauth_test_reset_blocked,
                     },
                 },
                 "event_histories": event_histories,
@@ -2377,9 +3191,12 @@ def run_e6() -> dict[str, Any]:
                 },
                 "scope_boundary": (
                     "Bounded process-separated qualification (Classification 2): single-host 4-process loopback HTTP/JSON-RPC "
-                    "under Option A Acknowledged Revocation Barrier, single coordinator, durable SQLite synchronous=FULL storage, "
-                    "and atomic receipt outbox with idempotent Monitor deduplication; geo-distributed multi-writer consensus and "
-                    "WAN/partitioned deployments remain explicitly deferred."
+                    "under Option A Acknowledged Revocation Barrier (with Control crash-restart barrier reconciliation and "
+                    "exact equal-epoch duplicate ACK), single coordinator, durable SQLite synchronous=FULL storage, "
+                    "fail-closed single-use consumption separate from target commit (conservative availability loss on crash window), "
+                    "recomputed canonical operation digest + 7-field replay binding, isolated reset domains, deterministic logical "
+                    "evidence/obligation clocks, and atomic receipt outbox with idempotent Monitor deduplication; geo-distributed "
+                    "multi-writer consensus and WAN/partitioned deployments remain explicitly deferred."
                 ),
             }
         finally:

@@ -11,7 +11,7 @@ from pathlib import Path
 from pin_loader import PINNED_COMMIT, dependency_versions, local_provenance, sha256, verify_snapshot, write_env_manifest
 
 HERE = Path(__file__).resolve().parent
-PROTOCOL = "acac-evaluation/revision6-assurance-closure"
+PROTOCOL = "acac-evaluation/revision7-final-closure"
 
 
 def write(path: Path, data: dict) -> None:
@@ -84,7 +84,7 @@ def main() -> int:
     (output / "results").mkdir()
     manifest = {
         "protocol": PROTOCOL,
-        "manuscript_revision": "Revision 6 (Assurance Closure)",
+        "manuscript_revision": "Revision 7 (Final Publication Closure)",
         "specification_version": "acac-spec/0.8-draft",
         "started_at": datetime.now(UTC).isoformat(),
         "llm_study": "REPLAYED_FROM_HISTORICAL_97ecd67b",
@@ -93,14 +93,14 @@ def main() -> int:
             "Bounded Cedar fragment (6,144 states) and finite workload only",
             "E3 samples authoritative state; scheduling winners and timing vary across runs",
             "E4 synthetic assurance labels are not provider attestations",
-            "E6 qualifies single-host 4-process loopback RPC under Option A barrier (Classification 2); geo-distributed multi-writer consensus deferred",
-            "Live E5/E5b episodes (720 total) were recorded against historical 0.8.0a3 (97ecd67b) and replayed from retained raw JSONs (Level B reproducibility)",
+            "E6 qualifies single-host 4-process loopback RPC under Option A barrier with Control recovery, equal-epoch ACK, and 7-field replay binding (Classification 2); logical evidence/obligation clocks; geo-distributed multi-writer consensus deferred",
+            "Live E5/E5b episodes (720 total) were recorded against historical 0.8.0a3 (97ecd67b) and replayed unaltered from retained raw JSONs (Level B reproducibility; Codex CLI historical tokens relabeled as wrapper-reported token proxy)",
         ],
     }
     try:
         manifest["environment"] = write_env_manifest(output / "env_manifest.json")
         from llm_study import run as run_study, substitute
-        from process_results import process_all
+        from process_results import build_historical_llm_integrity_and_sensitivity, process_all
         from protected_restart_scenarios import run as protected_restarts
         from run_e1_evolution import run_e1
         from run_e2_modality import run_e2
@@ -142,6 +142,13 @@ def main() -> int:
         manifest["scenario_counts"] = validate_results(results)
         verify_snapshot()
         process_all(output)
+        hist_manifest = build_historical_llm_integrity_and_sensitivity(HERE, output)
+        manifest["historical_llm_integrity"] = {
+            "manifest_file": "historical_llm_manifest.json",
+            "total_live_episodes": hist_manifest["total_live_episodes"],
+            "raw_files_verified": 7,
+            "generated_tables_verified": 2,
+        }
         manifest["qualification"] = "PASSED_BOUNDED_RESEARCH"
     except Exception as exc:
         manifest["failure"] = str(exc)

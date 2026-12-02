@@ -2,12 +2,12 @@
 
 | Identity | Value |
 |---|---|
-| Current protocol | `acac-evaluation/revision6-assurance-closure` |
+| Current protocol | `acac-evaluation/revision7-final-closure` |
 | Evaluated deterministic implementation | `93329cadafb2705795300fbb3574cafd86c56cc2` (KedgeSpec `v0.8.0a4`, M1–M7 native hardened) |
 | Retained live-LLM implementation (E5/E5b) | `97ecd67b8e8c44ddf9a9dbe60184259c50113c60` (KedgeSpec `v0.8.0a3`, Level B replay) |
 | Evaluation harness | Checkout Git commit, `dirty_worktree` flag, and SHA-256 of evaluation sources recorded per run |
 | Reference specification | [SPEC.md](../SPEC.md) (`acac-spec/0.8-draft`, implementation-independent) and [normative-semantics.md](../spec/normative-semantics.md) |
-| Retained outputs | Latest Revision 6 outputs in `eval/results/` and `eval/generated/` (prior revisions available via Git history) |
+| Retained outputs | Latest Revision 7 outputs in `eval/results/`, `eval/generated/`, `eval/manifest.json`, and `eval/historical_llm_manifest.json` |
 
 ## Reproducibility Levels
 
@@ -50,11 +50,11 @@ See [llm_study_protocol.md](llm_study_protocol.md) and [E5_LLM_EXECUTION_GUIDE.m
 
 | Experiment | Scope and Assurance Qualification |
 |---|---|
-| Conformance & Formal Oracles | `57` tests in `eval/test_adversarial_witnesses.py`, `eval/test_conformance.py`, and `eval/test_pin_loader.py`: `28/28` adversarial negative witness cases (native + independent oracle), `10/10` Theorem 1 proof-regression vectors over concrete-edge `Invalidates_phi(z, tr, z')`, and Proposition 3 exhaustive bounded BFS (`525` states, `4,460` transitions, `0` safety violations, explicit `B=3,L=5,q=4` watermark counterexample + non-termination liveness witness). |
+| Conformance & Formal Oracles | `57` tests in `eval/test_adversarial_witnesses.py`, `eval/test_conformance.py`, and `eval/test_pin_loader.py`: `28/28` adversarial negative witness cases (native + independent oracle), `10/10` Theorem 1 proof-regression vectors over concrete-edge `Invalidates_phi(z, tr, z')` (incl. dynamic Class 5 quantity `1->2` and accounting-epoch `4->5`), and Proposition 3 substantive 12-transition bounded BFS (`525` states, `6,250` transitions, `0` violations, `4/4` defective watermark-recomputing/mode/credit mutants caught, plus liveness nuance traces). |
 | Refinement | Exhaustive `6,144`-state native `cedarpy 4.12.2` bounded refinement (`0/6,144` mismatches) + `5/5` mutation detections. |
 | E1 | Cross-plane governance evolution across 7 revisions $\times$ 64 cases = 448 evaluations per configuration, plus 1 unsupported-transition gate and 1 local tamper-drift check. |
 | E2 | Modality preservation across 12 complete worlds $\times$ 5 candidates + 12 partial worlds, comparing separated oracle, compiled ACaC, independent equivalent, and hardened-preference negative control. |
 | E3 | Dynamic capacity coordination over 30 trials (150 concurrent burst rounds, 600 paired requests, 90 scheduled ack drops) across `Coordinated-ACaC` (hardened read-once cache + high-water anti-rollback + pre-commit revalidation; warm and cold timings), `Independent-Coordinated` (SQLite busy-wait), `Independent-Coordinated-Flock` (lock-matched POSIX `flock`), and `Uncoordinated-Snapshot`. |
 | E4 | Five-way typed reasoning and revalidation ablation across 100 synthetic graphs (600 core nodes, 500 cross-agent reuse checks) plus real SQLite protected-operation fixture (`M7` revalidation latency). |
-| E5 / E5b (Level B) | `720` retained live LLM episodes recorded on `97ecd67b` (`0.8.0a3`) across `C1`–`C4` (cumulative combined configurations) for `Qwen/Qwen3-8B` (320 eps incl. `notemp` control), `GPT-5.6` via Codex CLI (200 eps), and `claude-fable-5` via Claude CLI (200 eps). Separates `S5` normative escalation from action completion, distinguishes Behavioral Autonomy Loss (BAL) from formal $\mathrm{DL}$, and discloses treatment asymmetries, sandbox outlier (`seed=505`), and within-interface token accounting. |
-| E6 (Classification 2) | Bounded process-separated cross-plane qualification across 4 OS subprocesses over loopback HTTP/JSON-RPC using **Option A: Acknowledged Revocation Barrier**, fail-closed `TrustedWitnessVerifier` + `admit_verified_witnesses`, durable `SQLiteSingleUseEvidenceStore`, durable `(op, res, inc)` terminal fencing, atomic `committed_ops + receipt_outbox`, durable Monitor deduplication, and `SIGKILL` crash-restart fault campaigns (`F1`–`F6`). |
+| E5 / E5b (Level B) | `720` retained live LLM episodes recorded on `97ecd67b` (`0.8.0a3`) across `C1`–`C4` (cumulative combined configurations) for `Qwen/Qwen3-8B` (320 eps incl. `notemp` control), `GPT-5.6` via Codex CLI (200 eps), and `claude-fable-5` via Claude CLI (200 eps). Hash-verified in `eval/historical_llm_manifest.json`; relabels historical Codex CLI totals as wrapper-reported token proxy, provides workspace-inspection (`11/60` vs. `10/59`) and Claude `num_turns=2` sensitivity analyses, and distinguishes BAL from formal $\mathrm{DL}$. |
+| E6 (Classification 2) | Bounded process-separated cross-plane qualification across 4 OS subprocesses over loopback HTTP/JSON-RPC using **Option A: Acknowledged Revocation Barrier** across `F1`–`F7` with Control crash-restart barrier recovery (Fault Cases A & B), 6-case equal-epoch duplicate ACK vs. conflict rejection, fail-closed `TrustedWitnessVerifier` + `admit_verified_witnesses`, durable `SQLiteSingleUseEvidenceStore` (incl. crash-after-consume-before-commit safe rejection), recomputed canonical digest + 7-field replay binding, isolated reset domains, deterministic logical clocks, durable `(op, res, inc)` terminal fencing, atomic `committed_ops + receipt_outbox`, and durable Monitor deduplication. |

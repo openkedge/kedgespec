@@ -362,15 +362,71 @@ def run_theorem1_10_proof_regression_vectors() -> dict[str, Any]:
     n4 = admit_verified_witnesses({"c_auth": "M1"}, [_verified(verifier, authority_epoch=7, fenced_epoch_at_commit=7)], **_ctx(commit_authority_epoch=7, min_authority_epoch=8))
     _add(4, "authority_epoch_rollback", "Lemma 1 Class 4 monotonic non-reused epochs", False, n4, o4["premise_discharged"], "native + independent concrete oracle")
 
-    # 5. Reservation correct op_id but insufficient quantity -> REJECT
-    o5 = verify_lemma1_concrete_trace("coordinated_reservation", lambda z: z.reservations["op-1"][3] >= 3, [z7, z7], ["Noop"], 0, expected_op_id="op-1", expected_budget_id="disruption", expected_accounting_epoch=4, required_quantity=3, expected_msid="msid-v1")
-    n5 = admit_verified_witnesses({"c_resv": "H2"}, [_verified(verifier, clause_id="c_resv", rule_id="H2", provider_id="coord-svc", provider_version=PINNED_VERSION, trusted_issuer="coord-svc", preservation_class="coordinated_reservation", active_reservation_bound_op_id="op-1", reservation_id="resv-1", budget_id="disruption", accounting_epoch=4, reserved_quantity=2)], **_ctx(expected_reservations={"c_resv": ExpectedReservation("disruption", 4, 3)}))
-    _add(5, "reservation_insufficient_quantity", "Lemma 1 Class 5 reserved_quantity >= required_quantity", False, n5, o5["premise_discharged"], "native + independent concrete oracle")
+    # 5. Dynamic post-validation required-quantity increase (1-unit hold stays active while required changes 1 -> 2) -> REJECT
+    z_q1 = ConcreteGlobalState(
+        target_versions={"i1": ("inc-1", 0, True)},
+        history=frozenset({"ev-past"}),
+        auth_epochs={"prod-fleet": 7},
+        revoked_epochs={"prod-fleet": frozenset()},
+        reservations={"op-1": ("resv-1", "disruption", 4, 1, "msid-v1")},
+        active_msid="msid-v1",
+        clock_sec=10.0,
+        active_accounting_epochs={"disruption": 4},
+        required_quantities={"op-1": 1},
+    )
+    z_q2 = replace(z_q1, required_quantities={"op-1": 2})  # 1-unit reservation remains active!
+    o5 = verify_lemma1_concrete_trace(
+        "coordinated_reservation",
+        lambda z: z.reservations["op-1"][3] >= z.required_quantities["op-1"],
+        [z_q1, z_q2],
+        ["RequiredQuantityChange"],
+        0,
+        expected_op_id="op-1",
+        expected_budget_id="disruption",
+        expected_accounting_epoch=4,
+        required_quantity=2,
+        expected_msid="msid-v1",
+    )
+    assert o5["holds_at_l_k"] and (not o5["holds_at_commit"]) and len(o5["concrete_invalidating_edges"]) == 1
+    n5 = admit_verified_witnesses(
+        {"c_resv": "H2"},
+        [_verified(verifier, clause_id="c_resv", rule_id="H2", provider_id="coord-svc", provider_version=PINNED_VERSION, trusted_issuer="coord-svc", preservation_class="coordinated_reservation", active_reservation_bound_op_id="op-1", reservation_id="resv-1", budget_id="disruption", accounting_epoch=4, reserved_quantity=1)],
+        **_ctx(expected_reservations={"c_resv": ExpectedReservation("disruption", 4, 2)}),
+    )
+    _add(5, "reservation_1unit_active_required_changes_to_2", "Lemma 1 Class 5 reserved_quantity >= required_quantity (1-unit hold vs required=2)", False, n5, o5["premise_discharged"], "native + independent concrete oracle")
 
-    # 6. Reservation correct quantity but incompatible accounting epoch -> REJECT
-    o6 = verify_lemma1_concrete_trace("coordinated_reservation", lambda z: z.reservations["op-1"][2] == 5, [z7, z7], ["Noop"], 0, expected_op_id="op-1", expected_budget_id="disruption", expected_accounting_epoch=5, required_quantity=2, expected_msid="msid-v1")
-    n6 = admit_verified_witnesses({"c_resv": "H2"}, [_verified(verifier, clause_id="c_resv", rule_id="H2", provider_id="coord-svc", provider_version=PINNED_VERSION, trusted_issuer="coord-svc", preservation_class="coordinated_reservation", active_reservation_bound_op_id="op-1", reservation_id="resv-1", budget_id="disruption", accounting_epoch=4, reserved_quantity=2)], **_ctx(expected_reservations={"c_resv": ExpectedReservation("disruption", 5, 2)}))
-    _add(6, "reservation_incompatible_accounting_epoch", "Lemma 1 Class 5 accounting_epoch binding", False, n6, o6["premise_discharged"], "native + independent concrete oracle")
+    # 6. Dynamic accounting-epoch advance (4 -> 5) while old epoch-4 reservation stays physically present -> REJECT
+    z_ep4 = ConcreteGlobalState(
+        target_versions={"i1": ("inc-1", 0, True)},
+        history=frozenset({"ev-past"}),
+        auth_epochs={"prod-fleet": 7},
+        revoked_epochs={"prod-fleet": frozenset()},
+        reservations={"op-1": ("resv-1", "disruption", 4, 2, "msid-v1")},
+        active_msid="msid-v1",
+        clock_sec=10.0,
+        active_accounting_epochs={"disruption": 4},
+        required_quantities={"op-1": 2},
+    )
+    z_ep5 = replace(z_ep4, active_accounting_epochs={"disruption": 5})  # old epoch-4 hold still present!
+    o6 = verify_lemma1_concrete_trace(
+        "coordinated_reservation",
+        lambda z: z.reservations["op-1"][2] == z.active_accounting_epochs["disruption"],
+        [z_ep4, z_ep5],
+        ["AccountingEpochChange"],
+        0,
+        expected_op_id="op-1",
+        expected_budget_id="disruption",
+        expected_accounting_epoch=5,
+        required_quantity=2,
+        expected_msid="msid-v1",
+    )
+    assert o6["holds_at_l_k"] and (not o6["holds_at_commit"]) and len(o6["concrete_invalidating_edges"]) == 1
+    n6 = admit_verified_witnesses(
+        {"c_resv": "H2"},
+        [_verified(verifier, clause_id="c_resv", rule_id="H2", provider_id="coord-svc", provider_version=PINNED_VERSION, trusted_issuer="coord-svc", preservation_class="coordinated_reservation", active_reservation_bound_op_id="op-1", reservation_id="resv-1", budget_id="disruption", accounting_epoch=4, reserved_quantity=2)],
+        **_ctx(expected_reservations={"c_resv": ExpectedReservation("disruption", 5, 2)}),
+    )
+    _add(6, "accounting_epoch_changes_old_reservation_present", "Lemma 1 Class 5 accounting_epoch binding (epoch 4->5 while old hold remains)", False, n6, o6["premise_discharged"], "native + independent concrete oracle")
 
     # 7. Lease-preserving ClockAdvance -> ADMIT
     z_ok = replace(z7, clock_sec=15.0)
@@ -416,6 +472,25 @@ class TestPinnedAdversarialAssurance(unittest.TestCase):
         res = verify_proposition3_bounded_oracle()
         self.assertEqual(res["safety_invariant_violations"], 0)
         self.assertEqual(res["fixed_cap_drain_violations"], 0)
+        self.assertEqual(res["substantive_property_checks"]["total_violations"], 0)
+        self.assertEqual(res["defective_mutants_detected"], res["defective_mutants_total"])
+        self.assertEqual(res["defective_mutants_total"], 4)
+        self.assertTrue(
+            res["defective_mutants"]["mutant_1_excessive_admit_recompute_watermark"]["tautological_L_le_W_holds"]
+        )
+        self.assertTrue(
+            res["defective_mutants"]["mutant_1_excessive_admit_recompute_watermark"]["detected_by_strengthened_oracle"]
+        )
+        self.assertTrue(
+            res["edge_case_traces"]["case_4b_unresolved_below_capacity_terminates"][
+                "draining_terminated_despite_unresolved_hold"
+            ]
+        )
+        self.assertTrue(
+            res["edge_case_traces"]["case_5b_expansion_terminates_without_reaching_original_B0"][
+                "confirms_L_gt_B0_at_termination"
+            ]
+        )
         self.assertGreater(res["bounded_states_explored"], 500)
 
 

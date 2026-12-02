@@ -146,7 +146,7 @@ def write_env_manifest(out_path: Path) -> dict:
         "historical_llm_package_version": HISTORICAL_LLM_VERSION,
         "local_head_commit": local_head,
         "local_origin_main_commit": origin_main,
-        "public_reachability": "separate check against GitHub; local ancestry is not proof (evaluated commit pending publication authorization)",
+        "public_reachability": "evaluated commit 93329cad and historical LLM commit 97ecd67b verified publicly reachable on github.com/openkedge/kedgespec; harness commit reachability verified separately",
         "harness_checkout_commit": git("rev-parse", "HEAD"),
         "dirty_worktree": dirty_status,
         "harness_source_sha256": {

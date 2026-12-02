@@ -1022,12 +1022,19 @@ class TestReservationCorrespondence(unittest.TestCase):
         self.assertTrue(m.invariant_holds())
 
     def test_proposition3_bounded_model_checker_and_nine_edge_cases(self) -> None:
-        """Section 5.4: Exhaustive bounded BFS + exact B=3,L=5,q=4 counterexample + 9 edge cases."""
+        """Revision 7 Sec. 4-5: Exhaustive bounded BFS over 12 transitions + substantive transition checks + 4 defective mutants + liveness cases."""
         report = verify_proposition3_bounded_oracle()
         self.assertGreater(report["bounded_states_explored"], 500)
-        self.assertGreater(report["transitions_checked"], 3000)
+        self.assertGreater(report["transitions_checked"], 5000)
         self.assertEqual(report["safety_invariant_violations"], 0)
         self.assertEqual(report["fixed_cap_drain_violations"], 0)
+        self.assertEqual(report["defective_mutants_detected"], 4)
+        self.assertTrue(
+            report["defective_mutants"]["mutant_1_excessive_admit_recompute_watermark"]["tautological_L_le_W_holds"]
+        )
+        self.assertTrue(
+            report["defective_mutants"]["mutant_1_excessive_admit_recompute_watermark"]["detected_by_strengthened_oracle"]
+        )
         cex = report["edge_case_traces"]["counterexample_release_exceeds_excess"]
         self.assertEqual(cex["after"]["L"], 1)
         self.assertEqual(cex["after"]["X"], 0)
@@ -1036,6 +1043,16 @@ class TestReservationCorrespondence(unittest.TestCase):
         self.assertTrue(
             report["edge_case_traces"]["case_4_unknown_blocks_expiry_and_liveness_cex"][
                 "remains_draining_without_progress_assumption"
+            ]
+        )
+        self.assertTrue(
+            report["edge_case_traces"]["case_4b_unresolved_below_capacity_terminates"][
+                "draining_terminated_despite_unresolved_hold"
+            ]
+        )
+        self.assertTrue(
+            report["edge_case_traces"]["case_5b_expansion_terminates_without_reaching_original_B0"][
+                "confirms_L_gt_B0_at_termination"
             ]
         )
 
