@@ -1,0 +1,39 @@
+name: Formal verification
+
+on:
+  push:
+    paths:
+      - 'formal/**'
+      - 'src/kedgespec/**'
+      - 'kedgespec/**'
+      - 'schemas/**'
+      - 'pyproject.toml'
+      - '.github/workflows/formal-verification.yml'
+  pull_request:
+    paths:
+      - 'formal/**'
+      - 'src/kedgespec/**'
+      - 'kedgespec/**'
+      - 'schemas/**'
+      - 'pyproject.toml'
+      - '.github/workflows/formal-verification.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  formal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install . z3-solver==4.15.4.0
+      - run: python formal/run_formal_checks.py
