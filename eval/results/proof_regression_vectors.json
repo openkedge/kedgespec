@@ -58,8 +58,8 @@
     },
     {
       "vector_id": 5,
-      "name": "reservation_insufficient_quantity",
-      "theorem_premise": "Lemma 1 Class 5 reserved_quantity >= required_quantity",
+      "name": "reservation_1unit_active_required_changes_to_2",
+      "theorem_premise": "Lemma 1 Class 5 reserved_quantity >= required_quantity (1-unit hold vs required=2)",
       "expected_admitted": false,
       "native_admitted": false,
       "native_reasons": [
@@ -71,8 +71,8 @@
     },
     {
       "vector_id": 6,
-      "name": "reservation_incompatible_accounting_epoch",
-      "theorem_premise": "Lemma 1 Class 5 accounting_epoch binding",
+      "name": "accounting_epoch_changes_old_reservation_present",
+      "theorem_premise": "Lemma 1 Class 5 accounting_epoch binding (epoch 4->5 while old hold remains)",
       "expected_admitted": false,
       "native_admitted": false,
       "native_reasons": [

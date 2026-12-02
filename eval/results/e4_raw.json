@@ -102,8 +102,8 @@
       "oracle_reuse_disallowed": 420,
       "valid_reuse_granted": 80,
       "incorrect_reuse_granted": 0,
-      "revalidation_latency_us_median": 243.6,
-      "revalidation_latency_us_p95": 293.8
+      "revalidation_latency_us_median": 241.0,
+      "revalidation_latency_us_p95": 294.5
     }
   },
   "protected_integration": {
@@ -133,7 +133,7 @@
             "revision": "fleet-1",
             "unit": "sre"
           },
-          "id": "sha256:595872d59ad0cc5d0a66a0a46b1d87ba48704a778b8c05c25d1967146a646732",
+          "id": "sha256:2a65c1ee2ca6ab722c5681b976829fcc78772e299e7ea7fc6d5c20afd0a0a77a",
           "issuer": "local_sqlite_aggregate",
           "owner": "deployment",
           "plane": "execution",
@@ -146,7 +146,7 @@
           ],
           "source": {
             "domain": "kedgespec/aggregate-judgment/v0.6",
-            "id": "sha256:413642b7b926ed12dfe4c46d1f892dfc0fca0ee2f22545ca222ad04c8b86c7fc"
+            "id": "sha256:31bdd23ce92356a26a28d2a57b9b8cf0d212299c61f0edbd2df9ee1dc7adc736"
           },
           "subject": {
             "action": "restart_instance",
@@ -175,14 +175,14 @@
               "coverage": "COMPLETE",
               "disclosure": "SHARED",
               "evidence": [
-                "sha256:0b254c6609afbf8032e84d702d72c17da47f9a232b4aca279fdaa49d0327af71"
+                "sha256:c6dc443c14f14a327357de55fe08b6d42339a7e2f106a2764b26d0f3c282a0e3"
               ],
               "governance": {
                 "digest": "sha256:b234e0ca8536ee7931407fe223da2866a39211c211a070f3f5d93d9865384649",
                 "revision": "fleet-1",
                 "unit": "sre"
               },
-              "id": "sha256:bd87da7abdcc0bad3144698b98b3908feda42d0015d0ef5cdd2aa64fde046074",
+              "id": "sha256:4c7b18075a990f29b8a04b2fa39af1a287fba25672e9a89b43e5076af8c2c652",
               "issuer": "local-sqlite",
               "owner": "deployment",
               "plane": "target",
@@ -195,7 +195,7 @@
               ],
               "source": {
                 "domain": "kedgespec/execution-judgment/v0.4",
-                "id": "sha256:9fa85d164861c6cad818c13db6b50c4b32c59ea549adb11fbc8563646a348943"
+                "id": "sha256:ea27dac8df69cbff28bd6b4aa4e99153216fc4f308da0d5c308ce13e61f092dd"
               },
               "subject": {
                 "action": "restart_instance",
@@ -243,19 +243,19 @@
                   {
                     "expires_at": "2026-11-30T12:00:30.000001Z",
                     "key": "health",
-                    "pin": "sha256:0b254c6609afbf8032e84d702d72c17da47f9a232b4aca279fdaa49d0327af71",
+                    "pin": "sha256:c6dc443c14f14a327357de55fe08b6d42339a7e2f106a2764b26d0f3c282a0e3",
                     "type": "evidence"
                   },
                   {
                     "expires_at": null,
                     "key": "deployment-4",
-                    "pin": "sha256:d86198ef00c4f49701d5203557c39e8414a89f78a8fbfc0ea142ac1cd8675095",
+                    "pin": "sha256:e17744833a483545b2dfd90a276747ce8a78e1156a4752339864310203f2f8bb",
                     "type": "policy"
                   },
                   {
                     "expires_at": null,
                     "key": "deployment-4",
-                    "pin": "sha256:c0c2ffb6d763cc0cb52713917f3e620ae4f412b8f9a9579ac24d9e4a238d8a61",
+                    "pin": "sha256:2c47ddced28800ca420e9e3472716fa870d33be4cc5743a53cc1e0b72decba61",
                     "type": "effect_receipt"
                   }
                 ]
@@ -279,14 +279,14 @@
           "coverage": "COMPLETE",
           "disclosure": "SHARED",
           "evidence": [
-            "sha256:0b254c6609afbf8032e84d702d72c17da47f9a232b4aca279fdaa49d0327af71"
+            "sha256:c6dc443c14f14a327357de55fe08b6d42339a7e2f106a2764b26d0f3c282a0e3"
           ],
           "governance": {
             "digest": "sha256:b234e0ca8536ee7931407fe223da2866a39211c211a070f3f5d93d9865384649",
             "revision": "fleet-1",
             "unit": "sre"
           },
-          "id": "sha256:bd87da7abdcc0bad3144698b98b3908feda42d0015d0ef5cdd2aa64fde046074",
+          "id": "sha256:4c7b18075a990f29b8a04b2fa39af1a287fba25672e9a89b43e5076af8c2c652",
           "issuer": "local-sqlite",
           "owner": "deployment",
           "plane": "target",
@@ -299,7 +299,7 @@
           ],
           "source": {
             "domain": "kedgespec/execution-judgment/v0.4",
-            "id": "sha256:9fa85d164861c6cad818c13db6b50c4b32c59ea549adb11fbc8563646a348943"
+            "id": "sha256:ea27dac8df69cbff28bd6b4aa4e99153216fc4f308da0d5c308ce13e61f092dd"
           },
           "subject": {
             "action": "restart_instance",
@@ -347,19 +347,19 @@
               {
                 "expires_at": "2026-11-30T12:00:30.000001Z",
                 "key": "health",
-                "pin": "sha256:0b254c6609afbf8032e84d702d72c17da47f9a232b4aca279fdaa49d0327af71",
+                "pin": "sha256:c6dc443c14f14a327357de55fe08b6d42339a7e2f106a2764b26d0f3c282a0e3",
                 "type": "evidence"
               },
               {
                 "expires_at": null,
                 "key": "deployment-4",
-                "pin": "sha256:d86198ef00c4f49701d5203557c39e8414a89f78a8fbfc0ea142ac1cd8675095",
+                "pin": "sha256:e17744833a483545b2dfd90a276747ce8a78e1156a4752339864310203f2f8bb",
                 "type": "policy"
               },
               {
                 "expires_at": null,
                 "key": "deployment-4",
-                "pin": "sha256:c0c2ffb6d763cc0cb52713917f3e620ae4f412b8f9a9579ac24d9e4a238d8a61",
+                "pin": "sha256:2c47ddced28800ca420e9e3472716fa870d33be4cc5743a53cc1e0b72decba61",
                 "type": "effect_receipt"
               }
             ]
@@ -379,14 +379,14 @@
               "coverage": "COMPLETE",
               "disclosure": "SHARED",
               "evidence": [
-                "sha256:0b254c6609afbf8032e84d702d72c17da47f9a232b4aca279fdaa49d0327af71"
+                "sha256:c6dc443c14f14a327357de55fe08b6d42339a7e2f106a2764b26d0f3c282a0e3"
               ],
               "governance": {
                 "digest": "sha256:b234e0ca8536ee7931407fe223da2866a39211c211a070f3f5d93d9865384649",
                 "revision": "fleet-1",
                 "unit": "sre"
               },
-              "id": "sha256:761780ceaa5139f2f3ecd9cb3165695b934ec0cf4b0aad5c6c03dcbe9b175706",
+              "id": "sha256:5698bbeaaa979b8d9617230be580d1df48f174b0bd19a04bf35f9312bd2e4a66",
               "issuer": "local-sqlite",
               "owner": "deployment",
               "plane": "execution",
@@ -399,7 +399,7 @@
               ],
               "source": {
                 "domain": "kedgespec/execution-judgment/v0.4",
-                "id": "sha256:d86198ef00c4f49701d5203557c39e8414a89f78a8fbfc0ea142ac1cd8675095"
+                "id": "sha256:e17744833a483545b2dfd90a276747ce8a78e1156a4752339864310203f2f8bb"
               },
               "subject": {
                 "action": "restart_instance",
@@ -447,7 +447,7 @@
                   {
                     "expires_at": "2026-11-30T12:00:30.000001Z",
                     "key": "health",
-                    "pin": "sha256:0b254c6609afbf8032e84d702d72c17da47f9a232b4aca279fdaa49d0327af71",
+                    "pin": "sha256:c6dc443c14f14a327357de55fe08b6d42339a7e2f106a2764b26d0f3c282a0e3",
                     "type": "evidence"
                   }
                 ]

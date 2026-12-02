@@ -48,22 +48,22 @@ Hardened-Pref-NegCtrl & 0/25 & 6/35 & 29/35 & 0 & 4/12 \\
 \midrule
 Invariant-violation rounds / trials & 0/150 \;(0/30) & 0/150 \;(0/30) & 100/150 \;(30/30) \\
 Peak physical occupancy & 5 (cap $\le$5) & 5 (cap $\le$5) & 12 (cap $\le$5) \\
-Units: req / resv / comm / recov & 1220 / 339 / 339 / 222 & 1220 / 338 / 338 / 219 & 1220 / 0 / 450 / 265 \\
-Utilization: peak / round / time-wt. & 100.0\% / 94.1\% / 74.7\% & 100.0\% / 94.8\% / 75.8\% & 100.0\% / 98.2\% / 89.1\% (oversub.) \\
-Ack drops (sched / inj) $\to$ unk / rec & 90 / 40 $\to$ 40 / 40 & 90 / 34 $\to$ 34 / 34 & 90 / 31 $\to$ 31 / 0 \\
+Units: req / resv / comm / recov & 1220 / 337 / 337 / 222 & 1220 / 337 / 337 / 218 & 1220 / 0 / 450 / 265 \\
+Utilization: peak / round / time-wt. & 100.0\% / 95.1\% / 75.6\% & 100.0\% / 94.4\% / 75.4\% & 100.0\% / 98.2\% / 89.1\% (oversub.) \\
+Ack drops (sched / inj) $\to$ unk / rec & 90 / 39 $\to$ 39 / 39 & 90 / 30 $\to$ 30 / 30 & 90 / 31 $\to$ 31 / 0 \\
 Incorrect early releases / dup.\ commits & 0 / 0 & 0 / 0 & 31 / 0 \\
-Reserve call total — warm cache (med / p95) & 3.352 / 6.524\,ms (SHA-256 cached) & 1.712 / 22.955\,ms (SQLite busy-wait) & N/A \\
-\quad $\hookrightarrow$ Lock-matched bare SQLite (\code{flock}, med / p95) & --- (uses \code{flock} above) & 0.517 / 1.370\,ms (\code{flock} matched) & N/A \\
-\quad $\hookrightarrow$ Reserve call — cold reload (med / p95) & 30.093 / 68.892\,ms (disk reload) & N/A & N/A \\
-\quad $\hookrightarrow$ Warm Gov/NEC+auth vs.\ coord.\ tx (med) & 3.205\,ms vs.\ 0.131\,ms & N/A vs.\ 1.712\,ms & N/A \\
-\quad $\hookrightarrow$ Evid.\ verify / eff.+audit / recon.\ (med) & 0.071 / 7.13 / 0.651\,ms & N/A / 0.225\,ms / N/A & N/A \\
+Reserve call total — warm cache (med / p95) & 3.183 / 6.697\,ms (SHA-256 cached) & 1.934 / 27.492\,ms (SQLite busy-wait) & N/A \\
+\quad $\hookrightarrow$ Lock-matched bare SQLite (\code{flock}, med / p95) & --- (uses \code{flock} above) & 0.560 / 1.283\,ms (\code{flock} matched) & N/A \\
+\quad $\hookrightarrow$ Reserve call — cold reload (med / p95) & 29.707 / 68.615\,ms (disk reload) & N/A & N/A \\
+\quad $\hookrightarrow$ Warm Gov/NEC+auth vs.\ coord.\ tx (med) & 3.053\,ms vs.\ 0.134\,ms & N/A vs.\ 1.934\,ms & N/A \\
+\quad $\hookrightarrow$ Evid.\ verify / eff.+audit / recon.\ (med) & 0.067 / 7.004 / 0.638\,ms & N/A / 0.241\,ms / N/A & N/A \\
 \bottomrule
 \end{tabularx}
 \end{table*}
 
 \begin{table*}[!t]
 \centering
-\caption{Experiment E4 (Five-Way Ablation of Typed Reasoning and Revalidation across 100 graphs, 600 core nodes with overlapping shared-mandate support sets, 500 cross-agent reuse checks). False invalidations are reported over BOTH denominators: all relevant valid/preserved judgments ($380$, including 100 immutable historical receipts) and actively revalidatable non-historical valid judgments ($280$). Median / p95 \SysName{} M7 revalidation latency: 243.6\,$\mu$s / 293.8\,$\mu$s.}
+\caption{Experiment E4 (Five-Way Ablation of Typed Reasoning and Revalidation across 100 graphs, 600 core nodes with overlapping shared-mandate support sets, 500 cross-agent reuse checks). False invalidations are reported over BOTH denominators: all relevant valid/preserved judgments ($380$, including 100 immutable historical receipts) and actively revalidatable non-historical valid judgments ($280$). Median / p95 \SysName{} M7 revalidation latency: 241.0\,$\mu$s / 294.5\,$\mu$s.}
 \label{tab:e4-results}
 \scriptsize
 \setlength{\tabcolsep}{4pt}

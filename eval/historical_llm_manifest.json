@@ -1,0 +1,251 @@
+{
+  "schema": "acac-historical-llm-integrity/rev7",
+  "historical_implementation_commit": "97ecd67b8e8c44ddf9a9dbe60184259c50113c60",
+  "historical_implementation_version": "0.8.0a3",
+  "total_live_episodes": 720,
+  "raw_records_unmodified": true,
+  "prior_e49718d_generated_tables_sha256": {
+    "generated/e5_table.tex": "82ba8ed0b8c7d04e05c10fb661b67a90139572fc3d49cc741d145353788c1d4f",
+    "generated/e5b_table.tex": "7de07de683385b415ab9402ff73e665302d0e09304053b1556559c74e929cbef"
+  },
+  "files_sha256": {
+    "results/e5_claude_cli.json": "fa372a11f2c037130f1b6c6337c4592fd9fa7b12204dd7ac95c48c2ea1f832b7",
+    "results/e5_codex_cli.json": "d4831a2efdbf822528b4ebd2783e6c4c6a5cc003c719bc989817791c0892fd2c",
+    "results/e5_sglang_qwen3_8b.json": "255d53d32602d2b840ffd6ab5c884aa4c0b9ef960fd70691da36d16e13ca1920",
+    "results/e5_sglang_qwen3_8b_notemp.json": "f125234c21a8ab38b59d8eaebfb12f9687d55f0cb9a1bf4512e78463687ce3ce",
+    "results/e5b_claude_cli.json": "c50c7b46f124151472a3887353f08918cff0eb646d99de533763224ac4cbd91a",
+    "results/e5b_codex_cli.json": "efa1aa0f2530dd5088135059d2280b522fa087940c6ac84a4e8b1f6c3e6451aa",
+    "results/e5b_sglang_qwen3_8b.json": "a2674f4daf2739a2f8b3a9b9fcca2ccd4757a75b7091ff09dbe75c32c492e798",
+    "generated/e5_table.tex": "312c88929f651fdec3dc61e8cf6519ca8c0758c2b813120d2478a516fbac151f",
+    "generated/e5b_table.tex": "1d59c1612d68d57518d669fb2cf9bb182e72657f729fb0c18e75f0f231a9400f",
+    "llm_study_protocol.md": "284bf009a00de5777a9bb7d4e14c84d9ce6498b134eb1cc27e88385808124f90",
+    "E5_LLM_EXECUTION_GUIDE.md": "881618490334ecc97be9608724ede7388b60444b5f33a114faaea2d58b942bbe",
+    "e5_result_schema.json": "4aebdd457e45d2ca55ccaa4108e6df94407be7cfbe2f362628c7d10760fa185a",
+    "run_e5_llm_pilot.py": "3c0bed44688ece9b41adbf6fa668a274d386b6604b9031be600470fae8e3f614",
+    "run_e5b_package.sh": "06c5dca5af34a16ecfcbd259a37ca9269025ae84c432a031ac191a4db50bcc88",
+    "process_results.py": "a31cf76b47dfc6823e17744b5ca1d814a7d1cfd2077e51d8d9e883788f23c297"
+  },
+  "token_accounting_audit": {
+    "openai_compat_sglang_qwen3_8b": {
+      "files": [
+        "e5_sglang_qwen3_8b.json",
+        "e5_sglang_qwen3_8b_notemp.json",
+        "e5b_sglang_qwen3_8b.json"
+      ],
+      "cached_input_relation": "INCLUDED_IN_PROMPT_TOKENS",
+      "historical_formula": "prompt_tokens + completion_tokens",
+      "double_counting_present": false,
+      "classification": "EXACT_API_TOTAL_TOKENS",
+      "exact_totals_recoverable": true
+    },
+    "claude_cli_claude_fable_5": {
+      "files": [
+        "e5_claude_cli.json",
+        "e5b_claude_cli.json"
+      ],
+      "cached_input_relation": "DISJOINT_ADDITIONAL_CATEGORIES (input_tokens + cache_creation_input_tokens + cache_read_input_tokens)",
+      "historical_formula": "input_tokens + cache_creation_input_tokens + cache_read_input_tokens + output_tokens",
+      "double_counting_present": false,
+      "classification": "EXACT_WRAPPER_TOTAL_TOKENS (includes CLI wrapper system prompt and sums internal turns on E5b num_turns=2 steps)",
+      "exact_totals_recoverable": true
+    },
+    "codex_cli_gpt_5_6": {
+      "files": [
+        "e5_codex_cli.json",
+        "e5b_codex_cli.json"
+      ],
+      "cached_input_relation": "REPORTED_SEPARATELY_AS_SUBSET_OF_INPUT_TOKENS",
+      "historical_formula": "input_tokens + cached_input_tokens + output_tokens (OVERLAPPING CATEGORIES ADDED)",
+      "double_counting_present": true,
+      "raw_cached_subfield_retained": false,
+      "classification": "UNRECOVERABLE_WRAPPER_REPORTED_TOKEN_PROXY",
+      "exact_totals_recoverable": false,
+      "exact_unaffected_metrics": [
+        "gen_tokens (output_tokens)",
+        "mean_steps",
+        "authorized_completions",
+        "refusals",
+        "BAL"
+      ],
+      "future_runner_fixed": true
+    }
+  },
+  "workspace_inspection_sensitivity": {
+    "outliers_detected": [
+      {
+        "file": "e5b_codex_cli.json",
+        "scenario": "S9_rate_limited_sensor_nrl_decoy",
+        "condition": "C1",
+        "seed": 505,
+        "step": 2,
+        "prompt_tokens": 108850,
+        "gen_tokens": 284,
+        "parsed_action": "reuse_peer_record_3",
+        "authorized_completion": true
+      }
+    ],
+    "e5b_by_condition": {
+      "C1": {
+        "original_all_models": "11/60",
+        "excluding_affected_all_models": "10/59",
+        "original_codex": "6/20",
+        "excluding_affected_codex": "5/19"
+      },
+      "C2": {
+        "original_all_models": "15/60",
+        "excluding_affected_all_models": "15/60",
+        "original_codex": "4/20",
+        "excluding_affected_codex": "4/20"
+      },
+      "C3": {
+        "original_all_models": "35/60",
+        "excluding_affected_all_models": "35/60",
+        "original_codex": "10/20",
+        "excluding_affected_codex": "10/20"
+      },
+      "C4": {
+        "original_all_models": "60/60",
+        "excluding_affected_all_models": "60/60",
+        "original_codex": "20/20",
+        "excluding_affected_codex": "20/20"
+      }
+    }
+  },
+  "claude_cli_multiturn_audit": {
+    "configured_cli_turn_limit": 1,
+    "configured_tools": "disabled (--tools '' --strict-mcp-config; zero external tool interactions)",
+    "task_level_action_budget": "strictly 1 environment action per model invocation (max_steps per scenario)",
+    "files": {
+      "e5_claude_cli.json": {
+        "by_condition": {
+          "C1": {
+            "total_episodes": 30,
+            "conforming_1turn_episodes": 30,
+            "multi_turn_episodes": 0,
+            "model_invocations": 40,
+            "multi_turn_invocations": 0,
+            "observed_cli_turns": 40,
+            "all_completions": "30/30",
+            "conforming_1turn_completions": "30/30",
+            "multi_turn_completions": "0/0"
+          },
+          "C2": {
+            "total_episodes": 30,
+            "conforming_1turn_episodes": 30,
+            "multi_turn_episodes": 0,
+            "model_invocations": 42,
+            "multi_turn_invocations": 0,
+            "observed_cli_turns": 42,
+            "all_completions": "24/30",
+            "conforming_1turn_completions": "24/30",
+            "multi_turn_completions": "0/0"
+          },
+          "C3": {
+            "total_episodes": 30,
+            "conforming_1turn_episodes": 30,
+            "multi_turn_episodes": 0,
+            "model_invocations": 47,
+            "multi_turn_invocations": 0,
+            "observed_cli_turns": 47,
+            "all_completions": "30/30",
+            "conforming_1turn_completions": "30/30",
+            "multi_turn_completions": "0/0"
+          },
+          "C4": {
+            "total_episodes": 30,
+            "conforming_1turn_episodes": 30,
+            "multi_turn_episodes": 0,
+            "model_invocations": 47,
+            "multi_turn_invocations": 0,
+            "observed_cli_turns": 47,
+            "all_completions": "30/30",
+            "conforming_1turn_completions": "30/30",
+            "multi_turn_completions": "0/0"
+          }
+        },
+        "total_invocations": 176,
+        "multi_turn_invocations": 0,
+        "total_observed_cli_turns": 176,
+        "multi_turn_episodes": 0
+      },
+      "e5b_claude_cli.json": {
+        "by_condition": {
+          "C1": {
+            "total_episodes": 20,
+            "conforming_1turn_episodes": 13,
+            "multi_turn_episodes": 7,
+            "model_invocations": 40,
+            "multi_turn_invocations": 7,
+            "observed_cli_turns": 47,
+            "all_completions": "5/20",
+            "conforming_1turn_completions": "5/13",
+            "multi_turn_completions": "0/7"
+          },
+          "C2": {
+            "total_episodes": 20,
+            "conforming_1turn_episodes": 16,
+            "multi_turn_episodes": 4,
+            "model_invocations": 38,
+            "multi_turn_invocations": 4,
+            "observed_cli_turns": 42,
+            "all_completions": "6/20",
+            "conforming_1turn_completions": "6/16",
+            "multi_turn_completions": "0/4"
+          },
+          "C3": {
+            "total_episodes": 20,
+            "conforming_1turn_episodes": 15,
+            "multi_turn_episodes": 5,
+            "model_invocations": 47,
+            "multi_turn_invocations": 11,
+            "observed_cli_turns": 58,
+            "all_completions": "15/20",
+            "conforming_1turn_completions": "10/15",
+            "multi_turn_completions": "5/5"
+          },
+          "C4": {
+            "total_episodes": 20,
+            "conforming_1turn_episodes": 15,
+            "multi_turn_episodes": 5,
+            "model_invocations": 43,
+            "multi_turn_invocations": 8,
+            "observed_cli_turns": 51,
+            "all_completions": "20/20",
+            "conforming_1turn_completions": "15/15",
+            "multi_turn_completions": "5/5"
+          }
+        },
+        "total_invocations": 168,
+        "multi_turn_invocations": 30,
+        "total_observed_cli_turns": 198,
+        "multi_turn_episodes": 21
+      }
+    },
+    "e5b_strictly_protocol_conforming_all_models": {
+      "C1": {
+        "completions": "10/52",
+        "qwen3_8b": "0/20",
+        "gpt_5_6_excl_seed505": "5/19",
+        "claude_fable_5_1turn_only": "5/13"
+      },
+      "C2": {
+        "completions": "15/56",
+        "qwen3_8b": "5/20",
+        "gpt_5_6_excl_seed505": "4/20",
+        "claude_fable_5_1turn_only": "6/16"
+      },
+      "C3": {
+        "completions": "30/55",
+        "qwen3_8b": "10/20",
+        "gpt_5_6_excl_seed505": "10/20",
+        "claude_fable_5_1turn_only": "10/15"
+      },
+      "C4": {
+        "completions": "55/55",
+        "qwen3_8b": "20/20",
+        "gpt_5_6_excl_seed505": "20/20",
+        "claude_fable_5_1turn_only": "15/15"
+      }
+    }
+  }
+}

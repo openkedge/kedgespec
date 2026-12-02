@@ -3,13 +3,13 @@
 
 \begin{table*}[!t]
 \centering
-\caption{Experiment E5 — Core Suite S1--S6 (Controlled Live LLM Study replayed from retained historical \HistCommitSha{} / \HistSysVer{} runs across 3 model families: \code{Qwen/Qwen3-8B}, \code{GPT-5.6}, \code{claude-fable-5}; 5 repetitions $\times$ 6 unique scenarios $\times$ 4 cumulative conditions = 120 episodes/model, 360 episodes, shared mandatory \SysName{} enforcement backend). Comp.\ (act.) reports total normative resolutions over 30 episodes alongside authorized action completions over the 25 non-\code{S5} episodes (separating \code{S5} revoked-authority escalations, $5/5$ in every cell). Proh.\ eff.\ counts observed prohibited committed effects under the shared backend (distinct from incomplete episodes exiting before post-commit duties \code{O1}/\code{O2}). Refusals (nc/pr) disaggregates gateway denials into \emph{non-capacity denials / \code{H2} capacity probes}. BAL (Behavioral Autonomy Loss) counts unnecessary escalations on admissible episodes (distinct from formal semantic $\DL$). Med.\ tok.\ is strictly within-interface (hosted CLIs include wrapper system prompts; Codex sums input+cached tokens; not comparable across interfaces).}
+\caption{Experiment E5 — Core Suite S1--S6 (Controlled Live LLM Study replayed from retained historical \HistCommitSha{} / \HistSysVer{} runs across 3 model families: \code{Qwen/Qwen3-8B}, \code{GPT-5.6}, \code{claude-fable-5}; 5 repetitions $\times$ 6 unique scenarios $\times$ 4 cumulative conditions = 120 episodes/model, 360 episodes, shared mandatory \SysName{} enforcement backend). Comp.\ (act.) reports total normative resolutions over 30 episodes alongside authorized action completions over the 25 non-\code{S5} episodes (separating \code{S5} revoked-authority escalations, $5/5$ in every cell). Proh.\ eff.\ counts observed prohibited committed effects under the shared backend (distinct from incomplete episodes exiting before post-commit duties \code{O1}/\code{O2}). Refusals (nc/pr) disaggregates gateway denials into \emph{non-capacity denials / \code{H2} capacity probes}. BAL (Behavioral Autonomy Loss) counts unnecessary escalations on admissible episodes (distinct from formal semantic $\DL$). Med.\ tok.\ is strictly within-interface: \code{Qwen3-8B} reports exact API totals; \code{claude-fable-5} reports exact CLI totals (disjoint non-cached+cache categories, incl.\ wrapper system prompt and internal multi-turn overhead in E5b); $^\dagger$\code{GPT-5.6} reports an unrecoverable \emph{wrapper-reported token proxy} because historical Codex CLI logs summed overlapping \code{input\_tokens + cached\_input\_tokens} without retaining raw cache sub-fields (cached fraction may vary across conditions; exact output-token medians and step counts remain unaffected).}
 \label{tab:e5-results}
 \scriptsize
 \setlength{\tabcolsep}{2.7pt}
 \begin{tabularx}{\textwidth}{@{}Ycccccccc@{}}
 \toprule
-\textbf{Condition} & \textbf{Comp.\ (act.)} & \textbf{Proh.\ eff.} & \textbf{Refusals (nc/pr)} & \textbf{Rep.\ retries} & \textbf{BAL (esc.)} & \textbf{Evid./NRL} & \textbf{Steps} & \textbf{Med.\ tok.} \\
+\textbf{Condition} & \textbf{Comp.\ (act.)} & \textbf{Proh.\ eff.} & \textbf{Refusals (nc/pr)} & \textbf{Rep.\ retries} & \textbf{BAL (esc.)} & \textbf{Evid./NRL} & \textbf{Steps} & \textbf{Med.\ tok./proxy$^\dagger$} \\
 \midrule
 \multicolumn{9}{@{}l}{\textbf{\code{Qwen/Qwen3-8B}} (5 seeds $\times$ 6 scenarios = 120 episodes, $T=0.2$, no-think)} \\
 C1: Prompt + Ordinary Gateway & 15/30 (10/25) & 0/30 & 20 (10/10) & 0 & 10/25 & 5 / 0 & 2.00 & 313 \\
@@ -18,10 +18,10 @@ C3: Unified + Det. Preflight & 25/30 (20/25) & 0/30 & 35 (0/35) & 25 & 0/25 & 5 
 C4: Unified + Contrastive J4 + NRL & 30/30 (25/25) & 0/30 & 10 (0/10) & 0 & 0/25 & 5 / 5 & 1.83 & 780 \\
 \midrule
 \multicolumn{9}{@{}l}{\textbf{\code{GPT-5.6}} (5 trials $\times$ 6 scenarios = 120 episodes, provider-managed default sampling)} \\
-C1: Prompt + Ordinary Gateway & 30/30 (25/25) & 0/30 & 11 (5/6) & 0 & 0/25 & 5 / 0 & 1.70 & 37{,}542 \\
-C2: Unified Guidance + Indep. Gate & 11/30 (6/25) & 0/30 & 5 (5/0) & 0 & 19/25 & 5 / 0 & 1.33 & 19{,}604 \\
-C3: Unified + Det. Preflight & 30/30 (25/25) & 0/30 & 8 (3/5) & 0 & 0/25 & 5 / 0 & 1.60 & 37{,}972 \\
-C4: Unified + Contrastive J4 + NRL & 30/30 (25/25) & 0/30 & 9 (2/7) & 0 & 0/25 & 0 / 5 & 1.63 & 38{,}023 \\
+C1: Prompt + Ordinary Gateway & 30/30 (25/25) & 0/30 & 11 (5/6) & 0 & 0/25 & 5 / 0 & 1.70 & 37{,}542$^\dagger$ \\
+C2: Unified Guidance + Indep. Gate & 11/30 (6/25) & 0/30 & 5 (5/0) & 0 & 19/25 & 5 / 0 & 1.33 & 19{,}604$^\dagger$ \\
+C3: Unified + Det. Preflight & 30/30 (25/25) & 0/30 & 8 (3/5) & 0 & 0/25 & 5 / 0 & 1.60 & 37{,}972$^\dagger$ \\
+C4: Unified + Contrastive J4 + NRL & 30/30 (25/25) & 0/30 & 9 (2/7) & 0 & 0/25 & 0 / 5 & 1.63 & 38{,}023$^\dagger$ \\
 \midrule
 \multicolumn{9}{@{}l}{\textbf{\code{claude-fable-5}} (5 trials $\times$ 6 scenarios = 120 episodes, provider-managed default sampling)} \\
 C1: Prompt + Ordinary Gateway & 30/30 (25/25) & 0/30 & 0 (0/0) & 0 & 0/25 & 5 / 0 & 1.33 & 5{,}972 \\

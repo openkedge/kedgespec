@@ -1,9 +1,67 @@
 {
   "bounded_states_explored": 525,
-  "transitions_checked": 4460,
+  "transitions_checked": 6250,
+  "transition_counts_by_class": {
+    "begin_effect": 325,
+    "cap_contract": 1050,
+    "cap_expand": 1050,
+    "commit": 650,
+    "duplicate_replay": 520,
+    "expire_unused": 325,
+    "mark_unknown": 325,
+    "recover": 325,
+    "rejected_op": 945,
+    "release_reserved": 325,
+    "release_unknown_fenced": 325,
+    "reserve": 85
+  },
   "safety_invariant_violations": 0,
-  "fixed_cap_drain_monotonic_checks": 1554,
+  "fixed_cap_drain_monotonic_checks": 2796,
   "fixed_cap_drain_violations": 0,
+  "substantive_property_checks": {
+    "new_admission_safety_checks": 85,
+    "non_expansion_outside_cap_change_checks": 4150,
+    "draining_non_expansion_and_no_new_consumption_checks": 2796,
+    "normal_operation_safety_state_checks": 185,
+    "exact_reduction_credit_checks": 1300,
+    "total_violations": 0
+  },
+  "defective_mutants_total": 4,
+  "defective_mutants_detected": 4,
+  "defective_mutants": {
+    "mutant_1_excessive_admit_recompute_watermark": {
+      "tautological_L_le_W_holds": true,
+      "detected_by_strengthened_oracle": true,
+      "detected_violations": [
+        "ADMISSION_EXCEEDS_CAPACITY",
+        "EXCESS_EXPANSION_WITHOUT_CAPACITY_CHANGE",
+        "ILLEGAL_DRAIN_ENTRY_WITHOUT_CONTRACTION"
+      ]
+    },
+    "mutant_2_draining_admit_recompute_watermark": {
+      "tautological_L_le_W_holds": true,
+      "detected_by_strengthened_oracle": true,
+      "detected_violations": [
+        "ADMISSION_DURING_DRAINING",
+        "ADMISSION_EXCEEDS_CAPACITY",
+        "EXCESS_EXPANSION_WITHOUT_CAPACITY_CHANGE",
+        "POSITIVE_LIABILITY_ACQUIRED_DURING_DRAINING"
+      ]
+    },
+    "mutant_3_incorrect_normal_mode_entry": {
+      "detected_by_strengthened_oracle": true,
+      "detected_violations": [
+        "INCORRECT_NORMAL_MODE_ENTRY",
+        "NORMAL_MODE_EXCEEDS_CAPACITY"
+      ]
+    },
+    "mutant_4_excessive_recovery_credit": {
+      "detected_by_strengthened_oracle": true,
+      "detected_violations": [
+        "INCORRECT_OR_EXCESSIVE_REDUCTION_CREDIT"
+      ]
+    }
+  },
   "edge_case_traces": {
     "counterexample_release_exceeds_excess": {
       "before": {
@@ -38,11 +96,28 @@
     },
     "case_4_unknown_blocks_expiry_and_liveness_cex": {
       "expired_count_after_24h": 0,
+      "unresolved_liability": 2,
+      "applicable_capacity": 1,
       "remains_draining_without_progress_assumption": true,
       "excess_liability": 1
     },
+    "case_4b_unresolved_below_capacity_terminates": {
+      "unresolved_hold_q": 1,
+      "recovered_other_q": 4,
+      "applicable_capacity": 3,
+      "final_L": 1,
+      "draining_terminated_despite_unresolved_hold": true
+    },
     "case_5_6_repeated_contraction_and_expansion_during_draining": {
       "passed": true
+    },
+    "case_5b_expansion_terminates_without_reaching_original_B0": {
+      "B_t0": 3,
+      "L_t0": 5,
+      "B_t1": 6,
+      "L_t1": 5,
+      "draining_after_expansion": false,
+      "confirms_L_gt_B0_at_termination": true
     }
   }
 }
