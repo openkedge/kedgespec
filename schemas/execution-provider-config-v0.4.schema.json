@@ -23,6 +23,12 @@
     "audience": {
       "type": "string",
       "minLength": 1
+    },
+    "capacity_contraction": {
+      "enum": [
+        "reject",
+        "drain"
+      ]
     }
   },
   "required": [
@@ -32,5 +38,21 @@
     "evidence_profile",
     "audience"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "capacity_contraction"
+        ]
+      },
+      "then": {
+        "properties": {
+          "provider": {
+            "const": "local_sqlite"
+          }
+        }
+      }
+    }
+  ]
 }

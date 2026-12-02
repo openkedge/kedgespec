@@ -52,7 +52,12 @@ def desired(workspace: Workspace) -> tuple[dict, dict, Compilation, Resolution]:
 
 
 def budget_impacts(workspace: Workspace, compiled: Compilation) -> list[dict]:
-    return plan_impacts(workspace.path("state_dir") / "restart.sqlite", compiled.spec)
+    configuration = compiled.manifest.get("execution", {}).get("configuration", {})
+    return plan_impacts(
+        workspace.path("state_dir") / "restart.sqlite",
+        compiled.spec,
+        contraction=configuration.get("capacity_contraction", "reject"),
+    )
 
 
 def compatibility(workspace: Workspace, compiled: Compilation) -> list[dict]:

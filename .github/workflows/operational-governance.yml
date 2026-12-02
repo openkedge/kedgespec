@@ -1,0 +1,23 @@
+name: Operational governance reference
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  disposable-deployment:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install .
+      - run: python -m unittest discover -s tests/integration -p test_operational_governance.py -v
+      - run: python examples/operational-governance/demo.py > operational-reference.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: operational-reference
+          path: operational-reference.json

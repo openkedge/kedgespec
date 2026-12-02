@@ -1,7 +1,10 @@
 """A registered provider for an isolated SQLite configuration value."""
 
+import hmac
 import json
 import sqlite3
+from datetime import datetime
+from hashlib import sha256
 from pathlib import Path
 
 from kedgespec.case import Observation, Proposal, Snapshot
@@ -177,6 +180,20 @@ class ConfigurationProvider:
             "provider_binding": compiled.installed.id,
             "predecessor": prior["plan"] if prior else None,
             "generation": prior["generation"] + 1 if prior else 1,
+            "approval_impact": [
+                {
+                    "request": row["id"],
+                    "state": row["state"],
+                    "review": "POTENTIAL_REVALIDATION"
+                    if row["mandatory"] != compiled.enforcement
+                    else "SAME_MANDATORY_IDENTITY",
+                }
+                for row in db.execute(
+                    """SELECT a.id,a.state,json_extract(o.data,'$.scope.mandatory_digest') AS mandatory
+                       FROM operation_approval a JOIN operation o ON a.operation=o.digest
+                       WHERE a.state IN ('REQUESTED','GRANTED') ORDER BY a.id"""
+                )
+            ],
         }
         return {"id": identity("configuration-activation", body), **body}
 
@@ -238,6 +255,25 @@ class ConfigurationProvider:
     def construct(self, **fields):
         with self.target.transaction() as db:
             return self._active(db)[0].operation(**fields)
+
+    def adoption(self):
+        with self.target.transaction() as db:
+            row = db.execute("SELECT * FROM installed_governance").fetchone()
+            if row is None:
+                return {"status": "UNKNOWN", "reason": "NO_ACTIVE_ACTIVATION"}
+            try:
+                compiled, epoch = self._active(db)
+            except (OSError, ValidationError):
+                return {"status": "UNKNOWN", "reason": "ACTIVE_BINDING_UNVERIFIED"}
+            return {
+                "status": "OBSERVED_LOCAL",
+                "provider": PROVIDER,
+                "generation": row["generation"],
+                "approval_plan": row["plan"],
+                "policy_epoch": epoch,
+                "observed": compiled.compatibility(),
+                "governance": compiled.contract["governance"],
+            }
 
     @staticmethod
     def _actor(db, operation, credential):
@@ -695,6 +731,107 @@ class ConfigurationProvider:
                 "operation": operation.digest,
                 "next_action": "REVIEW_ORIGINAL_OPERATION",
             }
+
+    def _operator(self, db, authority, scope, credential):
+        row = db.execute(
+            "SELECT * FROM operation_approver WHERE id=? AND scope=?",
+            (authority, scope),
+        ).fetchone()
+        if row is None or not hmac.compare_digest(
+            row["credential"], sha256(credential).hexdigest()
+        ):
+            raise ValidationError("the scoped approval operator is not enrolled")
+        return row
+
+    def inspect_approvals(self, authority, scope, credential):
+        with self.target.transaction() as db:
+            operator = self._operator(db, authority, scope, credential)
+            now = self.clock.now()
+            compiled, epoch = self._active(db)
+            rows = []
+            for row in db.execute(
+                """SELECT a.id,a.operation,a.rule,a.requirement,a.state,a.expires,a.epoch,o.id AS operation_id,
+                          o.data,o.receipt FROM operation_approval a JOIN operation o ON a.operation=o.digest
+                   WHERE a.authority=? AND a.scope=? ORDER BY a.id""",
+                (authority, scope),
+            ):
+                stored = json.loads(row["data"])["scope"]
+                active = row["state"] == "GRANTED"
+                expired = active and now >= datetime.fromisoformat(row["expires"])
+                state = (
+                    "REVOKED"
+                    if active and row["epoch"] != operator["epoch"]
+                    else "EXPIRED"
+                    if expired
+                    else row["state"]
+                )
+                rows.append(
+                    {
+                        "request": row["id"],
+                        "operation": row["operation"],
+                        "operation_id": row["operation_id"],
+                        "rule": row["rule"],
+                        "requirement": row["requirement"],
+                        "state": state,
+                        "expires": row["expires"],
+                        "receipt": json.loads(row["receipt"])["id"]
+                        if row["receipt"]
+                        else None,
+                        "revalidation": (
+                            "HISTORICAL_EFFECT"
+                            if row["receipt"]
+                            else "POTENTIAL_REVALIDATION"
+                            if stored["policy_epoch"] != epoch
+                            or stored["mandatory_digest"] != compiled.enforcement
+                            else "SAME_MANDATORY_IDENTITY"
+                        ),
+                    }
+                )
+            return {
+                "status": "OBSERVED_LOCAL",
+                "provider": PROVIDER,
+                "scope": scope,
+                "approvals": rows,
+            }
+
+    def review_approval(self, identifier, authority, scope, credential):
+        with self.target.transaction() as db:
+            self._operator(db, authority, scope, credential)
+            row = db.execute(
+                """SELECT a.rule,a.requirement,a.state,o.data FROM operation_approval a
+                   JOIN operation o ON o.digest=a.operation
+                   WHERE a.id=? AND a.authority=? AND a.scope=?""",
+                (identifier, authority, scope),
+            ).fetchone()
+            if row is None:
+                return {"status": "UNKNOWN", "reason": "NO_SCOPED_APPROVAL"}
+            data = json.loads(row["data"])
+            return {
+                "status": "FOUND",
+                "request": identifier,
+                "rule": row["rule"],
+                "requirement": row["requirement"],
+                "state": row["state"],
+                "operation": data["operation"],
+                "authority_context": data["scope"],
+            }
+
+    def load_original(self, identifier, principal, workload, scope, credential):
+        with self.target.transaction() as db:
+            row = db.execute(
+                "SELECT data FROM operation WHERE id=?", (identifier,)
+            ).fetchone()
+            if not row:
+                return None
+            operation = Operation(json.loads(row["data"])["operation"])
+            if (
+                operation.document["actor"]
+                != {"principal": principal, "workload": workload}
+                or operation.action["scope"] != scope
+            ):
+                return None
+            self._actor(db, operation, credential)
+            return operation
 
     def journal(self):
         with self.target.transaction() as db:

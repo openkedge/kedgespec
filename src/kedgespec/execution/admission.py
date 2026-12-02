@@ -579,6 +579,7 @@ class LocalRestart:
                             **linkage,
                             "contract_record": contract,
                             "bound_record": issued["id"],
+                            "operation_document": operation.document,
                         }
                     ),
                 ),

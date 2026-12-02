@@ -10,7 +10,7 @@ from pathlib import Path
 
 import yaml
 
-from . import interchange
+from . import interchange, operations_cli
 from .diagnostics import authoring_schema, inspect_installation
 from .execution.aggregate import usage
 from .language import LOCK, format_source, resolve
@@ -30,12 +30,14 @@ COMMANDS = {
     "obligations",
     "opa",
     "interchange",
+    "operations",
     "doctor",
     "schema",
 }
 
 
 def arguments(commands, explain) -> None:
+    operations_cli.arguments(commands)
     formatter = commands.add_parser(
         "fmt", help="format declarative YAML deterministically"
     )
@@ -344,6 +346,8 @@ def _operational(args) -> dict:
 
 
 def dispatch(args) -> tuple[dict | str, int]:
+    if args.command == "operations":
+        return operations_cli.dispatch(args)
     if args.command == "doctor":
         integrations = args.integration + (["opa"] if args.opa_binary else [])
         result = inspect_installation(integrations, opa_binary=args.opa_binary)

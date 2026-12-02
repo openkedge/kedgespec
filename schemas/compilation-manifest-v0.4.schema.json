@@ -296,6 +296,12 @@
             "audience": {
               "type": "string",
               "minLength": 1
+            },
+            "capacity_contraction": {
+              "enum": [
+                "reject",
+                "drain"
+              ]
             }
           },
           "required": [

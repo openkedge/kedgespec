@@ -102,7 +102,11 @@ def holdings(db: sqlite3.Connection, op: Operation) -> list[sqlite3.Row]:
 def expire_unused(db: sqlite3.Connection, now: datetime) -> int:
     expired = [
         row
-        for row in db.execute("SELECT * FROM capacity_hold WHERE state='RESERVED'")
+        for row in db.execute(
+            """SELECT h.* FROM capacity_hold h
+               LEFT JOIN invocation_progress p ON p.operation_id=h.operation_id
+               WHERE h.state='RESERVED' AND COALESCE(p.phase,'')!='DISPATCH_PENDING'"""
+        )
         if now >= datetime.fromisoformat(row["expires"])
     ]
     for hold in expired:
@@ -124,16 +128,23 @@ def usage(db: sqlite3.Connection, budget: Budget, principal: str | None = None) 
         "SELECT state, principal, quantity FROM capacity_hold WHERE budget=? AND scope=?",
         (budget.id, budget.scope),
     )
-    committed = reserved = child = 0
+    committed = reserved = 0
+    occupied: dict[str, int] = {}
     for row in rows:
         state = row["state"]
         if state == "COMMITTED":
             committed += row["quantity"]
         elif state in OUTSTANDING:
             reserved += row["quantity"]
-        if state in LIVE and principal == row["principal"]:
-            child += row["quantity"]
+        if state in LIVE:
+            occupied[row["principal"]] = (
+                occupied.get(row["principal"], 0) + row["quantity"]
+            )
     available = budget.limit - committed - reserved
+    draining = available < 0 or any(
+        count > budget.ceilings.get(actor, 0) for actor, count in occupied.items()
+    )
+    child = occupied.get(principal, 0)
     if principal is not None:
         available = min(available, budget.ceilings.get(principal, 0) - child)
     return {
@@ -143,8 +154,11 @@ def usage(db: sqlite3.Connection, budget: Budget, principal: str | None = None) 
         "limit": budget.limit,
         "committed": committed,
         "reserved": reserved,
-        "available": available,
+        "available": 0 if draining else max(0, available),
         "actor_occupied": child,
+        "mode": "DRAINING" if draining else "NORMAL",
+        "liability": committed + reserved,
+        "overage": max(0, committed + reserved - budget.limit),
     }
 
 
@@ -333,7 +347,9 @@ def advance(
         )
 
 
-def plan_impacts(path: Path, spec: Governance) -> list[dict]:
+def plan_impacts(
+    path: Path, spec: Governance, *, contraction: str = "reject"
+) -> list[dict]:
     """Observe outstanding liabilities without expiring leases or creating a target."""
     if not path.is_file():
         return []
@@ -368,14 +384,18 @@ def plan_impacts(path: Path, spec: Governance) -> list[dict]:
             p: sum(row["quantity"] for row in rows if row["principal"] == p)
             for p in sorted({row["principal"] for row in rows})
         }
-        blocked = (
-            desired is None
-            or desired.scope != scope
-            or desired.unit != unit
-            or desired.accounting != "concurrent_occupancy"
-            or committed + reserved > desired.limit
-            or any(qty > desired.ceilings.get(p, 0) for p, qty in principals.items())
+        compatible = (
+            desired is not None
+            and desired.scope == scope
+            and desired.unit == unit
+            and desired.accounting == "concurrent_occupancy"
+            and principals.keys() <= desired.ceilings.keys()
         )
+        overcommitted = compatible and (
+            committed + reserved > desired.limit
+            or any(qty > desired.ceilings[p] for p, qty in principals.items())
+        )
+        blocked = not compatible or (overcommitted and contraction == "reject")
         impacts.append(
             {
                 "budget": budget_id,
@@ -386,6 +406,11 @@ def plan_impacts(path: Path, spec: Governance) -> list[dict]:
                 "actor_occupied": principals,
                 "desired_limit": desired.limit if desired else None,
                 "blocked": blocked,
+                **(
+                    {"capacity_mode": "DRAINING" if overcommitted else "NORMAL"}
+                    if contraction == "drain" and compatible
+                    else {}
+                ),
             }
         )
     return impacts
