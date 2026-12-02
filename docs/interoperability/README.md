@@ -40,3 +40,7 @@ The [operational requirement catalog](../../conformance/current/operational.json
 lists checks that need native target, trust, and fault-domain evidence.
 Use the [proposed standards process](standards-process.md) for extensions
 and compatibility questions.
+
+For an executable custom provider, use the
+[registered configuration example](../../examples/extensible-governed-execution/README.md)
+and [registered conformance profile](registered-execution.md).

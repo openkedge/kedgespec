@@ -12,13 +12,13 @@ Use Python 3.11 or newer and a JDK on `PATH`. CI uses Temurin 21.
 
 ```sh
 python -m pip install . z3-solver==4.15.4.0
-python formal/run_formal_checks.py
+python formal/run_formal_checks.py --bounded-composition --report formal-evidence.json
 ```
 
 On the first run the runner downloads TLC 1.7.4, verifies its SHA-256, and
 caches the jar under `${XDG_CACHE_HOME:-$HOME/.cache}/kedgespec/formal/`.
 For offline use, supply a local jar with `--tla-jar /path/to/tla2tools.jar`
-or set `TLA_JAR`. Add `--verbose` to see TLC's counterexample traces and
+or set `TLA_JAR`. The supplied jar must match the published pin. Add `--verbose` to see TLC's counterexample traces and
 state counts. The runner exits nonzero for an unexpected outcome. Each TLC
 mutant configuration selects its intended invariant so an unrelated TLC
 failure cannot satisfy the control.
@@ -90,3 +90,10 @@ python formal/smt/verify_nir_refinement_z3.py --governance path/to/governance.ya
 The split-store model exercises the epoch and semantic-identity conditions of
 Lemma 1 and Theorems 1–2 for this boundary. Other preservation classes and
 provider qualification premises remain part of the paper's assumptions.
+
+The JSON report binds Java, TLC and Z3 identities, model and configuration
+SHA-256 values, exhaustive results, named mutant outcomes and observed
+traces. The separate bounded composition gate records Models A and B and
+their mutant controls. Those finite models do not establish refinement
+of the new single-store configuration provider. That boundary is
+exercised by the native concurrent and rollback regression.

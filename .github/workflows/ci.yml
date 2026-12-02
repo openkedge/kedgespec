@@ -69,6 +69,8 @@ jobs:
           "$RUNNER_TEMP/installed/bin/kedgespec" providers
           "$RUNNER_TEMP/installed/bin/kedgespec" interchange
           "$RUNNER_TEMP/installed/bin/python" examples/interoperable-agent-governance/demo.py
+          "$RUNNER_TEMP/installed/bin/python" examples/extensible-governed-execution/demo.py --frameworks
+          "$RUNNER_TEMP/installed/bin/python" examples/operational-governance/demo.py
           "$RUNNER_TEMP/installed/bin/python" examples/agent-controls-as-code/demo.py
           "$RUNNER_TEMP/installed/bin/python" conformance/run.py --implementation "wheel@${GITHUB_SHA}" --profile CORE --output core-report.json -- "$RUNNER_TEMP/installed/bin/python" conformance/kedgespec_adapter.py
           python -m venv "$RUNNER_TEMP/source-install"

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -14,7 +15,8 @@ import sys
 import tempfile
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 FORMAL = Path(__file__).resolve().parent
@@ -43,6 +45,10 @@ class Result:
     name: str
     passed: bool
     detail: str
+    expected_invariant: str | None = None
+    observed_invariants: tuple[str, ...] = ()
+    states: int | None = None
+    counterexample: str | None = None
 
 
 def sha256(path):
@@ -89,6 +95,10 @@ def locate_jar(explicit):
         jar = Path(explicit).expanduser().resolve()
         if not jar.is_file():
             raise FileNotFoundError(f"Cannot find TLC jar at {jar}")
+        if sha256(jar) != TLC_SHA256:
+            raise ValueError(
+                f"Externally supplied TLC jar does not match pinned {TLC_VERSION} SHA-256"
+            )
         return jar
 
     cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")).expanduser()
@@ -183,7 +193,17 @@ def run_tlc(java, jar, module, config, expected, workdir, verbose):
 
     if verbose or not passed:
         print(f"\n{config.stem}\n{check.stdout}", end="")
-    return Result(config.stem, passed, detail)
+    states = TLC_STATES.search(check.stdout)
+    trace = check.stdout.split("Error: The behavior up to this point is:", 1)
+    return Result(
+        config.stem,
+        passed,
+        detail,
+        expected,
+        tuple(violations),
+        int(states[1].replace(",", "")) if states else None,
+        trace[1].split("Finished in", 1)[0].strip() if len(trace) == 2 else None,
+    )
 
 
 def run_smt():
@@ -191,6 +211,8 @@ def run_smt():
         check = subprocess.run(
             [sys.executable, str(FORMAL / "smt" / "verify_nir_refinement_z3.py")],
             cwd=FORMAL.parent,
+            capture_output=True,
+            text=True,
             timeout=TIMEOUT,
             check=False,
         )
@@ -198,12 +220,18 @@ def run_smt():
         return Result(
             "NIR / Cedar (Z3)", False, f"Z3 verifier timed out after {TIMEOUT}s"
         )
+    print(check.stdout, end="")
+    if check.stderr:
+        print(check.stderr, end="", file=sys.stderr)
     if check.returncode:
         return Result(
             "NIR / Cedar (Z3)", False, f"Unexpected verifier exit {check.returncode}"
         )
     return Result(
-        "NIR / Cedar (Z3)", True, "2 unsat, 5 sat controls, tenet edit identical"
+        "NIR / Cedar (Z3)",
+        True,
+        "2 unsat, 5 sat controls, tenet edit identical",
+        counterexample=check.stdout,
     )
 
 
@@ -215,15 +243,37 @@ def main():
     parser.add_argument(
         "--verbose", action="store_true", help="Show TLC logs and counterexample traces"
     )
+    parser.add_argument(
+        "--report",
+        type=Path,
+        help="Write machine-readable tool, model and outcome evidence",
+    )
+    parser.add_argument(
+        "--bounded-composition",
+        action="store_true",
+        help="Also execute the separate finite-state composition model",
+    )
     args = parser.parse_args()
 
     results = []
+    toolchain = {}
     try:
         checks = list(configurations())
         java = shutil.which("java")
         if java is None:
             raise FileNotFoundError("Java is required to run TLC")
         jar = locate_jar(args.tla_jar)
+        resolved_java = Path(java).resolve()
+        java_version = subprocess.run(
+            [java, "-version"], text=True, capture_output=True, check=True, timeout=15
+        )
+        toolchain.update(
+            java={
+                "sha256": sha256(resolved_java),
+                "version": (java_version.stderr or java_version.stdout).strip(),
+            },
+            tlc={"distribution": TLC_VERSION, "sha256": sha256(jar)},
+        )
         with tempfile.TemporaryDirectory(prefix="kedgespec-tlc-") as metadata:
             for module, config, expected in checks:
                 print(f"Checking {config.stem}", flush=True)
@@ -238,11 +288,55 @@ def main():
                         args.verbose,
                     )
                 )
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
         results.append(Result("TLC setup", False, str(exc)))
 
     print("Checking NIR / Cedar refinement", flush=True)
     results.append(run_smt())
+    try:
+        toolchain["z3"] = version("z3-solver")
+    except PackageNotFoundError:
+        toolchain["z3"] = None
+    bmc = None
+    bmc_source = FORMAL.parent / "eval/verify_distributed_composition.py"
+    if args.bounded_composition:
+        try:
+            result = subprocess.run(
+                [sys.executable, str(bmc_source)],
+                capture_output=True,
+                text=True,
+                timeout=TIMEOUT,
+                check=False,
+            )
+            bmc = json.loads(result.stdout)
+            valid = result.returncode == 0 and bmc.get("all_clean_passed") is True
+            results.append(
+                Result("Bounded composition", valid, "Finite-state models A and B")
+            )
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            results.append(Result("Bounded composition", False, str(exc)))
+    if args.report:
+        inputs = [
+            *TLA.glob("*.tla"),
+            *TLA.glob("*.cfg"),
+            *list((FORMAL / "smt").glob("*.py")),
+        ]
+        if args.bounded_composition and bmc_source.exists():
+            inputs.append(bmc_source)
+        evidence = {
+            "version": "acac-formal-evidence/1",
+            "toolchain": toolchain,
+            "inputs": {
+                str(path.relative_to(FORMAL.parent)): sha256(path)
+                for path in sorted(inputs)
+            },
+            "checks": [asdict(result) for result in results],
+            "bounded_composition": bmc,
+            "status": "PASSED"
+            if all(result.passed for result in results)
+            else "FAILED",
+        }
+        args.report.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     width = max(len(result.name) for result in results)
     print(f"\n{'Check':<{width}}  Result  Detail")
     print(f"{'-' * width}  ------  ------")

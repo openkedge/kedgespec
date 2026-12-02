@@ -1,0 +1,42 @@
+[
+  {
+    "id": "REG01",
+    "meaning": "Require exact descriptor, implemented artifact, scope and independently accepted qualification. Deny unqualified claims.",
+    "vectors": [
+      "qualified-installation",
+      "self-attestation",
+      "missing-descriptor",
+      "unqualified-boundary",
+      "qualification-provider-mismatch",
+      "unbounded-scope"
+    ]
+  },
+  {
+    "id": "REG02",
+    "meaning": "Preserve mandatory semantic identity across tenet-only edits. Reidentify a changed hard rule.",
+    "vectors": [
+      "governance-tenet",
+      "governance-hard"
+    ]
+  },
+  {
+    "id": "APP01",
+    "meaning": "Exact local approval never supplies delegated authority. Only a current, unrevoked, favorable and single-use grant can discharge its requirement.",
+    "vectors": [
+      "approval-missing",
+      "approval-valid",
+      "approval-replay",
+      "approval-revocation",
+      "approval-expiration",
+      "approval-substitution",
+      "approved-prohibition"
+    ]
+  },
+  {
+    "id": "REC01",
+    "meaning": "Retain uncertain local liability, fence non-commit before release, and preserve historical receipts and verified recovery credit.",
+    "vectors": [
+      "fenced-local-draining"
+    ]
+  }
+]

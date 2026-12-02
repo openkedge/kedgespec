@@ -1,0 +1,414 @@
+[
+  {
+    "id": "qualified-installation",
+    "profile": "REGISTRATION",
+    "category": "PURE",
+    "requirements": [
+      "REG01"
+    ],
+    "input": {
+      "scenario": "installation",
+      "descriptor": "configuration.set_value@1",
+      "registered_descriptors": [
+        "configuration.set_value@1"
+      ],
+      "provider": {
+        "artifact": "provider-A",
+        "boundary": "conditional_target_commit"
+      },
+      "qualification": {
+        "artifact": "provider-A",
+        "boundary": "conditional_target_commit",
+        "resources": [
+          "test-config"
+        ]
+      },
+      "operator_approved": true
+    },
+    "expected": {
+      "accepted": true
+    }
+  },
+  {
+    "id": "self-attestation",
+    "profile": "REGISTRATION",
+    "category": "PURE",
+    "requirements": [
+      "REG01"
+    ],
+    "input": {
+      "scenario": "installation",
+      "descriptor": "configuration.set_value@1",
+      "registered_descriptors": [
+        "configuration.set_value@1"
+      ],
+      "provider": {
+        "artifact": "provider-A",
+        "boundary": "conditional_target_commit"
+      },
+      "qualification": {
+        "artifact": "provider-A",
+        "boundary": "conditional_target_commit",
+        "resources": [
+          "test-config"
+        ]
+      },
+      "operator_approved": false
+    },
+    "expected": {
+      "accepted": false
+    }
+  },
+  {
+    "id": "missing-descriptor",
+    "profile": "REGISTRATION",
+    "category": "PURE",
+    "requirements": [
+      "REG01"
+    ],
+    "input": {
+      "scenario": "installation",
+      "descriptor": "configuration.set_value@1",
+      "registered_descriptors": [],
+      "provider": {
+        "artifact": "provider-A",
+        "boundary": "conditional_target_commit"
+      },
+      "qualification": {
+        "artifact": "provider-A",
+        "boundary": "conditional_target_commit",
+        "resources": [
+          "test-config"
+        ]
+      },
+      "operator_approved": true
+    },
+    "expected": {
+      "accepted": false
+    }
+  },
+  {
+    "id": "unqualified-boundary",
+    "profile": "REGISTRATION",
+    "category": "PURE",
+    "requirements": [
+      "REG01"
+    ],
+    "input": {
+      "scenario": "installation",
+      "descriptor": "configuration.set_value@1",
+      "registered_descriptors": [
+        "configuration.set_value@1"
+      ],
+      "provider": {
+        "artifact": "provider-A",
+        "boundary": "other"
+      },
+      "qualification": {
+        "artifact": "provider-A",
+        "boundary": "conditional_target_commit",
+        "resources": [
+          "test-config"
+        ]
+      },
+      "operator_approved": true
+    },
+    "expected": {
+      "accepted": false
+    }
+  },
+  {
+    "id": "qualification-provider-mismatch",
+    "profile": "REGISTRATION",
+    "category": "PURE",
+    "requirements": [
+      "REG01"
+    ],
+    "input": {
+      "scenario": "installation",
+      "descriptor": "configuration.set_value@1",
+      "registered_descriptors": [
+        "configuration.set_value@1"
+      ],
+      "provider": {
+        "artifact": "provider-A",
+        "boundary": "conditional_target_commit"
+      },
+      "qualification": {
+        "artifact": "provider-B",
+        "boundary": "conditional_target_commit",
+        "resources": [
+          "test-config"
+        ]
+      },
+      "operator_approved": true
+    },
+    "expected": {
+      "accepted": false
+    }
+  },
+  {
+    "id": "unbounded-scope",
+    "profile": "REGISTRATION",
+    "category": "PURE",
+    "requirements": [
+      "REG01"
+    ],
+    "input": {
+      "scenario": "installation",
+      "descriptor": "configuration.set_value@1",
+      "registered_descriptors": [
+        "configuration.set_value@1"
+      ],
+      "provider": {
+        "artifact": "provider-A",
+        "boundary": "conditional_target_commit"
+      },
+      "qualification": {
+        "artifact": "provider-A",
+        "boundary": "conditional_target_commit",
+        "resources": [
+          "*"
+        ]
+      },
+      "operator_approved": true
+    },
+    "expected": {
+      "accepted": false
+    }
+  },
+  {
+    "id": "governance-tenet",
+    "profile": "REGISTRATION",
+    "category": "PURE",
+    "requirements": [
+      "REG02"
+    ],
+    "input": {
+      "scenario": "identity",
+      "before": {
+        "revision": "original",
+        "hard_prohibition": true,
+        "tenet_direction": "SHOULD"
+      },
+      "after": {
+        "revision": "evolution",
+        "hard_prohibition": true,
+        "tenet_direction": "SHOULD_NOT"
+      }
+    },
+    "expected": {
+      "same_mandatory_identity": true
+    }
+  },
+  {
+    "id": "governance-hard",
+    "profile": "REGISTRATION",
+    "category": "PURE",
+    "requirements": [
+      "REG02"
+    ],
+    "input": {
+      "scenario": "identity",
+      "before": {
+        "revision": "original",
+        "hard_prohibition": true,
+        "tenet_direction": "SHOULD"
+      },
+      "after": {
+        "revision": "evolution",
+        "hard_prohibition": false,
+        "tenet_direction": "SHOULD"
+      }
+    },
+    "expected": {
+      "same_mandatory_identity": false
+    }
+  },
+  {
+    "id": "approval-missing",
+    "profile": "APPROVAL-STATE",
+    "category": "STATEFUL",
+    "requirements": [
+      "APP01"
+    ],
+    "input": {
+      "scenario": "approval",
+      "steps": [
+        "invoke"
+      ],
+      "resource": "test-config"
+    },
+    "expected": {
+      "statuses": [
+        "APPROVAL_OUTSTANDING"
+      ],
+      "effects": 0,
+      "durable_duties": 0
+    }
+  },
+  {
+    "id": "approval-valid",
+    "profile": "APPROVAL-STATE",
+    "category": "STATEFUL",
+    "requirements": [
+      "APP01"
+    ],
+    "input": {
+      "scenario": "approval",
+      "steps": [
+        "grant",
+        "invoke"
+      ],
+      "resource": "test-config"
+    },
+    "expected": {
+      "statuses": [
+        "EFFECT_COMMITTED"
+      ],
+      "effects": 1,
+      "durable_duties": 1
+    }
+  },
+  {
+    "id": "approval-replay",
+    "profile": "APPROVAL-STATE",
+    "category": "STATEFUL",
+    "requirements": [
+      "APP01"
+    ],
+    "input": {
+      "scenario": "approval",
+      "steps": [
+        "grant",
+        "invoke",
+        "invoke"
+      ],
+      "resource": "test-config"
+    },
+    "expected": {
+      "statuses": [
+        "EFFECT_COMMITTED",
+        "HISTORICAL_RESULT"
+      ],
+      "effects": 1,
+      "durable_duties": 1
+    }
+  },
+  {
+    "id": "approval-revocation",
+    "profile": "APPROVAL-STATE",
+    "category": "STATEFUL",
+    "requirements": [
+      "APP01"
+    ],
+    "input": {
+      "scenario": "approval",
+      "steps": [
+        "grant",
+        "revoke",
+        "invoke"
+      ],
+      "resource": "test-config"
+    },
+    "expected": {
+      "statuses": [
+        "APPROVAL_REVOKED"
+      ],
+      "effects": 0,
+      "durable_duties": 0
+    }
+  },
+  {
+    "id": "approval-expiration",
+    "profile": "APPROVAL-STATE",
+    "category": "STATEFUL",
+    "requirements": [
+      "APP01"
+    ],
+    "input": {
+      "scenario": "approval",
+      "steps": [
+        "grant",
+        "expire",
+        "invoke"
+      ],
+      "resource": "test-config"
+    },
+    "expected": {
+      "statuses": [
+        "APPROVAL_EXPIRED"
+      ],
+      "effects": 0,
+      "durable_duties": 0
+    }
+  },
+  {
+    "id": "approval-substitution",
+    "profile": "APPROVAL-STATE",
+    "category": "STATEFUL",
+    "requirements": [
+      "APP01"
+    ],
+    "input": {
+      "scenario": "approval",
+      "steps": [
+        "grant",
+        "change_parameters",
+        "invoke"
+      ],
+      "resource": "test-config"
+    },
+    "expected": {
+      "statuses": [
+        "APPROVAL_BINDING_MISMATCH"
+      ],
+      "effects": 0,
+      "durable_duties": 0
+    }
+  },
+  {
+    "id": "approved-prohibition",
+    "profile": "APPROVAL-STATE",
+    "category": "STATEFUL",
+    "requirements": [
+      "APP01"
+    ],
+    "input": {
+      "scenario": "approval",
+      "steps": [
+        "grant",
+        "invoke"
+      ],
+      "resource": "protected-config"
+    },
+    "expected": {
+      "statuses": [
+        "CURRENT_MANDATORY_DENIED"
+      ],
+      "effects": 0,
+      "durable_duties": 0
+    }
+  },
+  {
+    "id": "fenced-local-draining",
+    "profile": "NATIVE-LOCAL-RECOVERY",
+    "category": "STATEFUL",
+    "requirements": [
+      "REC01"
+    ],
+    "input": {
+      "scenario": "local-recovery"
+    },
+    "expected": {
+      "original_outcome_known": true,
+      "unknown_hold_retained": true,
+      "draining_mode": "DRAINING",
+      "draining_liability": 4,
+      "new_availability": 0,
+      "final_mode": "NORMAL",
+      "final_liability": 0,
+      "terminal": "PROVEN_NON_COMMIT"
+    }
+  }
+]

@@ -51,3 +51,5 @@ Framework projections guide selection and feedback. SDK workflow approval
 governs tool dispatch. Exact-action authorization requires an enrolled
 execution witness. No cloud resources, paid
 inference or production credentials are required.
+
+The [custom provider path](../../../examples/extensible-governed-execution/README.md) covers exact-operation approval and registration. The [operational quickstart](../../../examples/operational-governance/README.md) covers scoped recovery and capacity draining.

@@ -6,6 +6,9 @@ on:
       - conformance/**
       - src/**
       - schemas/**
+      - examples/independent-core/**
+      - examples/extensible-governed-execution/**
+      - examples/operational-governance/**
       - .github/workflows/specification-conformance.yml
   pull_request:
     paths:
@@ -13,6 +16,9 @@ on:
       - conformance/**
       - src/**
       - schemas/**
+      - examples/independent-core/**
+      - examples/extensible-governed-execution/**
+      - examples/operational-governance/**
       - .github/workflows/specification-conformance.yml
   workflow_dispatch:
 
@@ -65,3 +71,33 @@ jobs:
         with:
           name: current-independent-report
           path: independent-current.json
+  registered-native:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install .
+      - run: python conformance/current/run.py --suite conformance/registered --implementation "kedgespec@$GITHUB_SHA" --profile APPROVAL-STATE --profile NATIVE-LOCAL-RECOVERY --output registered-native.json -- python conformance/registered/kedgespec_adapter.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: registered-native
+          path: registered-native.json
+  registered-independent:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '25.2.1'
+      - run: python conformance/current/run.py --suite conformance/registered --implementation "node@$GITHUB_SHA" --profile APPROVAL-STATE --output registered-independent.json -- node examples/independent-core/registered.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: registered-independent
+          path: registered-independent.json

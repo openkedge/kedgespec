@@ -8,3 +8,5 @@ recursive-include research *.py *.md *.json
 recursive-include conformance *.py *.md *.json
 recursive-include benchmarks *.py *.md
 recursive-include tests *.py *.json *.md
+recursive-include formal *.py *.md *.tla *.cfg
+include tools/verify_research_references.py

@@ -55,3 +55,11 @@ provider and an independently run deployment remain open adoption goals.
 ## Milestone 13 — Developer adoption and design-partner readiness
 
 Three public quickstarts cover Observe, Compile and Assure. The milestone adds installation diagnostics, scoped assessment summaries, a governance change review and a non-deploying repository workflow. The next gate is an authorized onboarding study with independent participants. [Milestone report](docs/milestones/13-developer-adoption.md)
+
+## Milestones 14–16 — Extensible execution and operational qualification
+
+The reference now registers a custom action, binds and consumes an exact
+operation approval on one host, and provides scoped deployment, budget
+and recovery commands. The developer candidate has a separate portable
+profile and packaging gate. The next step is an authorized independent
+trial of the provider and operational paths. [Release report](docs/milestones/16-release-and-independent-qualification.md)

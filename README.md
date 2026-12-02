@@ -16,6 +16,15 @@ Hard rules protect boundaries such as customer data and disruption budgets. Pref
 | Researchers | [Publication freeze](docs/milestones/09d-publication-freeze.md), [reference specification](SPEC.md), [portable conformance](conformance/README.md), [current profile](docs/milestones/12a-portable-conformance.md), [reproduction](eval/README.md), [claims and evidence](research/claims.md) |
 | Platform teams | [Compile and review](docs/guides/adoption/compile.md), [observe existing governance](docs/guides/adoption/observe.md), [lifecycle](spec/governance-lifecycle.md), [deployment boundaries](SECURITY.md), [design-partner guide](docs/guides/design-partner-evaluation.md), [external qualification plan](docs/qualification/external-execution-plan.md) |
 
+## Registered actions and operations
+
+Use the [provider quickstart](examples/extensible-governed-execution/README.md)
+to register and invoke a custom action. Use the
+[operational quickstart](examples/operational-governance/README.md) to
+inspect adoption, review an exact approval and reconcile an uncertain
+effect. The [migration notes](docs/guides/upgrade-0.9.md) cover the
+`0.9.0a1` candidate and its reference profiles.
+
 ## Try it
 
 ```sh

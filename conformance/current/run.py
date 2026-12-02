@@ -10,9 +10,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
 
-def load():
+def load(directory=HERE):
     def read(name):
-        return json.loads((HERE / f"{name}.json").read_text())
+        return json.loads((directory / f"{name}.json").read_text())
 
     spec, requirements, vectors = read("profile"), read("requirements"), read("vectors")
     traced = {row["id"]: set(row["vectors"]) for row in requirements}
@@ -164,16 +164,26 @@ def run(spec, vectors, command, claims, implementation, timeout):
 
 
 def main():
-    spec, vectors = load()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--profile", choices=spec["profiles"], action="append", required=True
-    )
+    parser.add_argument("--profile", action="append", required=True)
     parser.add_argument("--implementation", required=True)
+    parser.add_argument(
+        "--suite",
+        type=Path,
+        default=HERE,
+        help="Use a separate portable profile and vector directory",
+    )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--timeout", type=float, default=15)
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    try:
+        spec, vectors = load(args.suite)
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        parser.error(f"cannot load portable suite: {exc}")
+    unknown = set(args.profile) - spec["profiles"].keys()
+    if unknown:
+        parser.error(f"unknown profiles: {', '.join(sorted(unknown))}")
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
     if not command or not math.isfinite(args.timeout) or args.timeout <= 0:
         parser.error("an adapter and positive finite timeout are required")

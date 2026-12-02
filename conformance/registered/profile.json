@@ -1,0 +1,18 @@
+{
+  "protocol": "acac-conformance/2",
+  "semantic_profile": "acac-registered/0.1",
+  "reference_specification": "acac-spec/0.8-draft",
+  "profiles": {
+    "REGISTRATION": [],
+    "APPROVAL-STATE": [
+      "REGISTRATION"
+    ],
+    "NATIVE-LOCAL-RECOVERY": [
+      "REGISTRATION"
+    ]
+  },
+  "categories": [
+    "PURE",
+    "STATEFUL"
+  ]
+}

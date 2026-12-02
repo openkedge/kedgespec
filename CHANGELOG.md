@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0a1
+
+- Add operator-pinned registration, a public extension interface, and scoped single-use configuration approval.
+- Preserve original operation outcomes and isolate reasoning publication failures.
+- Add scoped operational inspection, original-operation recovery, and opt-in local capacity draining.
+- Add registered action conformance, formal evidence reports, and an isolated reference deployment bundle.
+
 ## 0.8.0a5
 
 - Add current-draft portable conformance alongside the legacy profile.

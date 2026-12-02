@@ -1,7 +1,14 @@
 {
   "version": "acac-integration-inventory/1",
   "specification": "acac-spec/0.8-draft",
-  "status_vocabulary": ["IMPLEMENTED", "TESTED", "STATIC_COMPATIBLE", "OPERATIONALLY_QUALIFIED", "BLOCKED", "NOT_EXECUTED"],
+  "status_vocabulary": [
+    "IMPLEMENTED",
+    "TESTED",
+    "STATIC_COMPATIBLE",
+    "OPERATIONALLY_QUALIFIED",
+    "BLOCKED",
+    "NOT_EXECUTED"
+  ],
   "integrations": [
     {
       "component": "Cedar",
@@ -9,10 +16,20 @@
       "profile": "KedgeSpec native Cedar snapshot decision",
       "operation_domain": "Projected NIR mandatory policies, including restart_instance@1 in the local composition",
       "status": "TESTED",
-      "native_dependencies": ["cedarpy 4.12.2"],
-      "configuration": ["Generated schema, policy and binding", "Declared fact and scope mapping"],
-      "limitations": ["Independent control decision. The effect provider validates evidence and admits effects."],
-      "evidence": ["tests/integration/test_preview_providers.py", "tests/integration/test_governed_frameworks.py"]
+      "native_dependencies": [
+        "cedarpy 4.12.2"
+      ],
+      "configuration": [
+        "Generated schema, policy and binding",
+        "Declared fact and scope mapping"
+      ],
+      "limitations": [
+        "Independent control decision. The effect provider validates evidence and admits effects."
+      ],
+      "evidence": [
+        "tests/integration/test_preview_providers.py",
+        "tests/integration/test_governed_frameworks.py"
+      ]
     },
     {
       "component": "OPA",
@@ -20,10 +37,18 @@
       "profile": "Restricted Boolean snapshot",
       "operation_domain": "Supported Boolean snapshot policy inputs",
       "status": "TESTED",
-      "native_dependencies": ["OPA executable 1.23.0"],
-      "configuration": ["Pinned executable and generated Rego"],
-      "limitations": ["Unsupported projection fragments fail compilation. No protected target or coordination."],
-      "evidence": ["tests/integration/test_preview_providers.py"]
+      "native_dependencies": [
+        "OPA executable 1.23.0"
+      ],
+      "configuration": [
+        "Pinned executable and generated Rego"
+      ],
+      "limitations": [
+        "Unsupported projection fragments fail compilation. No protected target or coordination."
+      ],
+      "evidence": [
+        "tests/integration/test_preview_providers.py"
+      ]
     },
     {
       "component": "LangGraph",
@@ -31,10 +56,19 @@
       "profile": "Native StateGraph orchestration",
       "operation_domain": "Bound restart_instance@1 candidates",
       "status": "TESTED",
-      "native_dependencies": ["langgraph 1.2.24"],
-      "configuration": ["Active disclosed harness", "Enrolled local provider"],
-      "limitations": ["Orchestration, advisory comparisons, and attributed feedback. Effects are delegated to the provider."],
-      "evidence": ["tests/integration/test_governed_frameworks.py"]
+      "native_dependencies": [
+        "langgraph 1.2.24"
+      ],
+      "configuration": [
+        "Active disclosed harness",
+        "Enrolled local provider"
+      ],
+      "limitations": [
+        "Orchestration, advisory comparisons, and attributed feedback. Effects are delegated to the provider."
+      ],
+      "evidence": [
+        "tests/integration/test_governed_frameworks.py"
+      ]
     },
     {
       "component": "OpenAI Agents SDK",
@@ -42,10 +76,22 @@
       "profile": "FunctionTool observation and native Runner invocation",
       "operation_domain": "Observation of explicitly scoped FunctionTools and bound restart_instance@1 invocation",
       "status": "TESTED",
-      "native_dependencies": ["openai-agents 0.26.2"],
-      "configuration": ["Pinned SDK", "Host-supplied tool mappings, credential, and evidence provider", "Active disclosed harness"],
-      "limitations": ["SDK approvals are orchestration controls. Exact-action normative approval lacks local execution coverage.", "Model inference was not executed."],
-      "evidence": ["tests/integration/test_governed_frameworks.py", "docs/qualification/m11-agents-observation.json"]
+      "native_dependencies": [
+        "openai-agents 0.26.2"
+      ],
+      "configuration": [
+        "Pinned SDK",
+        "Host-supplied tool mappings, credential, and evidence provider",
+        "Active disclosed harness"
+      ],
+      "limitations": [
+        "SDK approvals are orchestration controls. Exact-action normative approval lacks local execution coverage.",
+        "Model inference was not executed."
+      ],
+      "evidence": [
+        "tests/integration/test_governed_frameworks.py",
+        "docs/qualification/m11-agents-observation.json"
+      ]
     },
     {
       "component": "Local execution",
@@ -53,10 +99,24 @@
       "profile": "DURABLE_SINGLE_HOST",
       "operation_domain": "Scoped graceful restart_instance@1",
       "status": "OPERATIONALLY_QUALIFIED",
-      "native_dependencies": ["SQLite 3.50.4 in the M12 verification environment", "cedarpy 4.12.2"],
-      "configuration": ["Enrolled clock and health source", "Exclusive SQLite target mediation", "Verified active generation"],
-      "limitations": ["Disposable single-host scope", "No remote clock or independent failure-domain qualification"],
-      "evidence": ["tests/execution/test_protected_restart.py", "tests/integration/test_governed_frameworks.py"]
+      "native_dependencies": [
+        "SQLite 3.50.4 in the M12 verification environment",
+        "cedarpy 4.12.2"
+      ],
+      "configuration": [
+        "Enrolled clock and health source",
+        "Exclusive SQLite target mediation",
+        "Verified active generation"
+      ],
+      "limitations": [
+        "Disposable single-host scope",
+        "No remote clock or independent failure-domain qualification",
+        "Opt-in same-identity capacity draining; exact-operation approval is covered by the separate registered configuration provider."
+      ],
+      "evidence": [
+        "tests/execution/test_protected_restart.py",
+        "tests/integration/test_governed_frameworks.py"
+      ]
     },
     {
       "component": "KedgeFlow",
@@ -64,10 +124,50 @@
       "profile": "KF-POSTGRES-LEAF-0.1-draft",
       "operation_domain": "Registered conditional PostgreSQL reservation leaf",
       "status": "OPERATIONALLY_QUALIFIED",
-      "native_dependencies": ["PostgreSQL 18.3", "etcd 3.6.5", "Rust 1.98.0", "Node 25.2.1"],
-      "configuration": ["Pinned disposable CI services", "Exact registered tenant, principal, workload, resource and policy", "Native control, broker and gateway"],
-      "limitations": ["Applies to the reviewed baseline commit and disposable fixture", "Cross-host qualification is BLOCKED_REMOTE_ENVIRONMENT", "No aggregate or arbitrary actions"],
-      "evidence": ["https://github.com/openkedge/kedgespec/actions/runs/46805996770", "examples/external-protected-reservation/qualify.py"]
+      "native_dependencies": [
+        "PostgreSQL 18.3",
+        "etcd 3.6.5",
+        "Rust 1.98.0",
+        "Node 25.2.1"
+      ],
+      "configuration": [
+        "Pinned disposable CI services",
+        "Exact registered tenant, principal, workload, resource and policy",
+        "Native control, broker and gateway"
+      ],
+      "limitations": [
+        "Applies to the reviewed baseline commit and disposable fixture",
+        "Cross-host qualification is BLOCKED_REMOTE_ENVIRONMENT",
+        "No aggregate or arbitrary actions"
+      ],
+      "evidence": [
+        "https://github.com/openkedge/kedgespec/actions/runs/46842767991",
+        "examples/external-protected-reservation/qualify.py"
+      ]
+    },
+    {
+      "component": "Registered configuration",
+      "version": "test-configuration/1",
+      "profile": "configuration.set_value@1/local-sqlite",
+      "operation_domain": "Exact scoped configuration value in disposable SQLite",
+      "status": "OPERATIONALLY_QUALIFIED",
+      "native_dependencies": [
+        "cedarpy 4.12.2",
+        "SQLite"
+      ],
+      "configuration": [
+        "Operator-pinned artifact and qualification",
+        "Scoped workload and separate approving identity",
+        "One controlled target transaction"
+      ],
+      "limitations": [
+        "Local single host, no shared capacity with restart",
+        "No third-party acceptance or production writer claims"
+      ],
+      "evidence": [
+        "tests/integration/test_extensible_execution.py",
+        "tests/integration/test_operational_governance.py"
+      ]
     }
   ]
 }

@@ -11,3 +11,6 @@ and report results using the [scorecard](../scorecard.md).
 | OpenAI Agents SDK | [Tool observation and governed native invocation](openai-agents.md) |
 | Cedar or OPA | [Native snapshot policy and exposure assessment](cedar-opa.md) |
 | Protected execution | [Target, evidence, receipts and obligations](protected-execution.md) |
+| Custom action providers | [Register and qualify one local action](custom-provider.md) |
+
+The 0.9 prerelease supports the [local operational qualification path](../../milestones/15-operational-governance.md). Independent participants still need the agreed setup and authorization.

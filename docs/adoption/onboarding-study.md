@@ -52,3 +52,12 @@ timing estimates when the denominator is too small to report without
 revealing individual results under the agreed policy. Track actionable
 defects in [feedback triage](feedback.md). An independent result requires
 actual participant execution.
+
+## 0.9 integration follow-up
+
+Use the exact `0.9.0a1` candidate manifest for the selected environment.
+Add a [custom provider](design-partners/custom-provider.md) or
+[operator trial](design-partners/protected-execution.md) where applicable.
+Record integration effort, exact approval comprehension, ability to recover
+uncertain outcomes, diagnostic usefulness and uncovered capabilities.
+Retain unaided and assisted results separately.

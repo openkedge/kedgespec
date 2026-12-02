@@ -36,4 +36,9 @@ jobs:
         with:
           python-version: '3.13'
       - run: python -m pip install . z3-solver==4.15.4.0
-      - run: python formal/run_formal_checks.py
+      - run: python formal/run_formal_checks.py --bounded-composition --report formal-evidence.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: formal-verification-evidence
+          path: formal-evidence.json

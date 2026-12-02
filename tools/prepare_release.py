@@ -35,7 +35,9 @@ def inputs(paths):
 def archive(destination: Path, sources, epoch: int) -> None:
     with (
         destination.open("xb") as stream,
-        gzip.GzipFile(filename="", fileobj=stream, mtime=epoch) as compressed,
+        gzip.GzipFile(
+            filename="", mode="wb", fileobj=stream, mtime=epoch
+        ) as compressed,
         tarfile.open(fileobj=compressed, mode="w") as output,
     ):
         for path in sorted(set(sources)):
@@ -56,7 +58,9 @@ def normalize_sdist(path: Path, epoch: int) -> None:
     with (
         tarfile.open(path, "r:gz") as original,
         temporary.open("xb") as stream,
-        gzip.GzipFile(filename="", fileobj=stream, mtime=epoch) as compressed,
+        gzip.GzipFile(
+            filename="", mode="wb", fileobj=stream, mtime=epoch
+        ) as compressed,
         tarfile.open(fileobj=compressed, mode="w") as output,
     ):
         for member in sorted(original.getmembers(), key=lambda entry: entry.name):
@@ -112,6 +116,7 @@ def main() -> None:
         "spec",
         "schemas",
         "docs/interoperability/normative-decisions.md",
+        "docs/interoperability/registered-execution.md",
     ]
     portable = [
         "conformance",
@@ -126,6 +131,14 @@ def main() -> None:
             "examples/provider-scaffold",
             "examples/multi-agent-governance",
             "examples/interoperable-agent-governance",
+            "examples/extensible-governed-execution",
+            "examples/operational-governance",
+            "examples/cross-plane-sre/providers.yaml",
+            "docs/milestones/14-extensible-governed-execution.md",
+            "docs/milestones/15-operational-governance.md",
+            "docs/qualification/16-security-review.md",
+            "docs/guides/upgrade-0.9.md",
+            "tests/integration/test_extensible_execution.py",
             "docs/milestones/12a-portable-conformance.md",
             "docs/milestones/12c-agent-framework-integration.md",
             "docs/qualification/external-execution-plan.md",
@@ -138,7 +151,41 @@ def main() -> None:
     )
     bundles = {
         "acac-reference-0.8-draft": reference,
-        "acac-portable-0.1-and-0.2": ["LICENSE", *portable],
+        "acac-portable-0.1-and-0.2": [
+            "LICENSE",
+            "conformance/README.md",
+            "conformance/current",
+            "conformance/run.py",
+            "conformance/kedgespec_adapter.py",
+            "conformance/requirements.json",
+            "conformance/specification-version.json",
+            "conformance/traceability.md",
+            "conformance/vectors.json",
+            "examples/independent-core",
+            "schemas/conformance-report-v0.1.schema.json",
+        ],
+        "acac-registered-0.1": [
+            "LICENSE",
+            "conformance/registered",
+            "conformance/current/run.py",
+            "examples/independent-core/registered.mjs",
+            "examples/extensible-governed-execution",
+            "examples/operational-governance",
+            "examples/multi-agent-governance",
+            "examples/cross-plane-sre/providers.yaml",
+        ],
+        f"kedgespec-reference-deployment-{version}": [
+            "LICENSE",
+            "SECURITY.md",
+            "examples/operational-governance",
+            "examples/extensible-governed-execution",
+            "examples/multi-agent-governance",
+            "examples/cross-plane-sre/providers.yaml",
+            "examples/interoperable-agent-governance",
+            "docs/guides/upgrade-0.9.md",
+            "docs/qualification/15-upstream-contract-gaps.md",
+            "docs/qualification/16-security-review.md",
+        ],
         f"kedgespec-provider-kit-{version}": kit,
         f"kedgespec-examples-{version}": ["LICENSE", "examples", "docs/guides"],
     }
@@ -179,9 +226,15 @@ def main() -> None:
         "source_commit": commit,
         "working_tree_changes": False,
         "reference_specification": "acac-spec/0.8-draft",
-        "portable_profiles": ["acac-portable/0.1", "acac-portable/0.2"],
+        "portable_profiles": [
+            "acac-portable/0.1",
+            "acac-portable/0.2",
+            "acac-registered/0.1",
+        ],
         "interchange_protocols": ["acac-interchange/1", "acac-decisions/1"],
         "frozen_publication_commit": "0fed0b8731ba176b49dc7684e24e3f224c323ca7",
+        "revision_71_snapshot": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "qualification_scope": "Disposable single-host reference. External deployment acceptance remains separate.",
         "build_timestamp_epoch": epoch,
         "artifacts": artifacts,
     }

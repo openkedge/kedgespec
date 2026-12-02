@@ -5,6 +5,7 @@ on:
     paths:
       - eval/**
       - tools/verify_publication.py
+      - tools/verify_research_references.py
       - .github/workflows/research-artifacts.yml
 
 permissions:
@@ -61,3 +62,18 @@ jobs:
         with:
           name: native-pinned-tests
           path: build/native-tests.log
+  frozen-references:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python tools/verify_research_references.py --output immutable-research-references.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: immutable-research-references
+          path: immutable-research-references.json
