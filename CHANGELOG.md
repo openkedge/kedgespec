@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0a5
+
+- Add current-draft portable conformance alongside the legacy profile.
+- Specify and implement typed normative exchange across independent processes.
+- Demonstrate native OpenAI Agents SDK and LangGraph tool invocation with independent Cedar authorization and protected SQLite effects.
+- Add a provider kit and versioned developer distributions with dependency and source manifests.
+
 ## 0.8.0a4
 
 - Establish explicit three-layer runtime witness trust boundary (`UntrustedWitnessClaim` -> `TrustedWitnessVerifier` -> sealed `VerifiedWitness` -> fail-closed `admit_verified_witnesses` / `validate_runtime_witnesses`) with fail-closed defaults and separate non-qualified `analyze_witnesses_structural`.

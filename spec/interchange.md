@@ -30,3 +30,7 @@ Wrap a record using the [envelope schema](../schemas/interchange-v0.1.schema.jso
 ```
 
 Run `kedgespec interchange packet.json` for a structural check. Both the catalog and accepted-payload output record authority as `UNVERIFIED`. Field validation establishes version and shape compatibility. Trust requires separate issuer authentication, content validation, scope, applicability and freshness checks at the relevant boundary. Versions of the operational protocols, conformance vectors and schemas keep their own identities. Unknown features require explicit negotiation or an unsupported result. Any implementation can use the published JSON Schemas and the [portable conformance exchange](../conformance/README.md).
+
+## Normative decision exchange
+
+The additive [normative decision contract](../docs/interoperability/normative-decisions.md) introduces correlated request and reply messages over `acac-decisions/1`. Its portable identity, operation, capability, qualification, reservation and judgment records also fit the existing interchange envelope.

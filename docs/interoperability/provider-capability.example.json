@@ -1,0 +1,27 @@
+{
+  "protocol": "acac-interchange/1",
+  "kind": "provider_capabilities",
+  "schema_version": "0.1",
+  "producer": "example-planner",
+  "record": {
+    "provider": "example-planner/1",
+    "protocols": ["acac-decisions/1"],
+    "specification_profiles": ["acac-portable/0.2"],
+    "features": ["feasibility", "requirements"],
+    "action_descriptors": [{"name": "restart_instance", "version": "1"}],
+    "input_restrictions": ["Explicitly scoped action and caller-supplied snapshot"],
+    "assumptions": ["The consumer treats observations as attributed inputs"],
+    "protection_boundary": "Advisory planner",
+    "state_and_failure_model": "Pure snapshot evaluation. The caller retries a lost response.",
+    "qualification": [
+      {
+        "profile": "CORE",
+        "status": "NOT_EXECUTED",
+        "scope": "Pure portable profile",
+        "evidence": [],
+        "limitations": ["Template only. No operational claim."]
+      }
+    ],
+    "known_unsupported": ["authorize", "coordinate", "admit", "reconcile", "monitor obligations"]
+  }
+}

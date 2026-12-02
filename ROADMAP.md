@@ -43,3 +43,11 @@ The initial KedgeFlow PostgreSQL reservation profile has scoped native adoption 
 ## Milestone 11 — Brownfield adoption and interoperability
 
 Observe, Compile and Assure give adopters separate entry points. Bounded Cedar and Rego assessment, structured tool inventories, native SDK observation, independently implemented portable vectors and a reviewed local migration are exercised in disposable fixtures. Independent onboarding is pending. [M11 qualification](docs/milestones/11-brownfield-adoption.md), [Brownfield quickstart](docs/guides/brownfield-adoption.md)
+
+## Milestone 12 — Agent governance interoperability
+
+The developer candidate adds current-generation portable conformance, a
+typed normative decision contract, native governed tool calls across two
+agent frameworks, and a provider onboarding kit. A separately implemented
+provider and an independently run deployment remain open adoption goals.
+[Milestone report](docs/milestones/12d-developer-release.md)

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kedgespec"
-version = "0.8.0a4"
+version = "0.8.0a5"
 description = "Agent Controls as Code reference evaluator and cross-plane compiler"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -15,6 +15,7 @@ dependencies = ["PyYAML>=6.0.1,<7", "jsonschema>=4.22,<5", "cedarpy==4.12.2"]
 [project.optional-dependencies]
 langgraph = ["langgraph==1.2.24"]
 telemetry = ["opentelemetry-api>=1.30,<2"]
+agents = ["openai-agents==0.26.2"]
 agents-observe = ["openai-agents==0.26.2"]
 
 [project.scripts]
