@@ -73,6 +73,63 @@ from kedgespec.serialization import digest as ks_digest
 SEEDS = [101, 202, 303, 404, 505]
 T0 = datetime(2026, 11, 30, 12, 0, 0, tzinfo=UTC)
 PRINCIPALS = ("sre-agent", "agent-0", "agent-1", "agent-2", "agent-3")
+# Strict positive integral bound leaving safe headroom inside signed 64-bit SQLite INTEGER storage.
+MAX_SUPPORTED_QUANTITY = (1 << 62) - 1
+
+
+class InvalidQuantityError(ValueError):
+    """Raised when a reservation/commit/recovery quantity violates strict positive-integer semantics."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+def validate_positive_int_quantity(
+    raw: Any,
+    *,
+    field_name: str = "quantity",
+    max_value: int = MAX_SUPPORTED_QUANTITY,
+) -> int:
+    """Enforce q_j > 0 as a strict JSON integer (rejects null, bool, float, str, <=0, >max_value)."""
+    if raw is None:
+        raise InvalidQuantityError("INVALID_QUANTITY_NULL", f"{field_name} must not be null")
+    if isinstance(raw, bool):
+        raise InvalidQuantityError("INVALID_QUANTITY_BOOL", f"{field_name} must not be boolean")
+    if isinstance(raw, float):
+        raise InvalidQuantityError("INVALID_QUANTITY_FRACTIONAL", f"{field_name} must not be fractional")
+    if not isinstance(raw, int):
+        raise InvalidQuantityError(
+            "INVALID_QUANTITY_TYPE",
+            f"{field_name} must be a JSON integer, got {type(raw).__name__}",
+        )
+    if raw <= 0:
+        raise InvalidQuantityError(
+            "INVALID_QUANTITY_NONPOSITIVE",
+            f"{field_name} must be strictly positive (> 0), got {raw}",
+        )
+    if raw > max_value:
+        raise InvalidQuantityError(
+            "INVALID_QUANTITY_OVERFLOW",
+            f"{field_name} exceeds supported integer bound {max_value}",
+        )
+    return raw
+
+
+def validate_nonnegative_int(
+    raw: Any,
+    *,
+    field_name: str,
+    max_value: int = MAX_SUPPORTED_QUANTITY,
+) -> int:
+    """Enforce non-negative strict JSON integer (e.g., coordinator budget B >= 0)."""
+    if raw is None or isinstance(raw, bool) or isinstance(raw, float) or not isinstance(raw, int):
+        raise InvalidQuantityError("INVALID_INT_TYPE", f"{field_name} must be a non-negative integer")
+    if raw < 0:
+        raise InvalidQuantityError("INVALID_INT_NEGATIVE", f"{field_name} must be >= 0, got {raw}")
+    if raw > max_value:
+        raise InvalidQuantityError("INVALID_INT_OVERFLOW", f"{field_name} exceeds bound {max_value}")
+    return raw
 
 PROVIDERS = {
     "version": "0.2",
@@ -109,7 +166,8 @@ def canonical_operation_digest(
     quantity: int,
     idempotency_scope: str,
 ) -> str:
-    """Canonical operation-content digest recomputed directly from concrete executed operation fields."""
+    """Canonical operation-content digest recomputed directly from validated executed operation fields."""
+    qty = validate_positive_int_quantity(quantity, field_name="quantity")
     return ks_digest(
         {
             "op_id": op_id,
@@ -117,7 +175,7 @@ def canonical_operation_digest(
             "action_descriptor_id": action_descriptor_id,
             "resource_id": resource_id,
             "incarnation": incarnation,
-            "quantity": int(quantity),
+            "quantity": qty,
             "idempotency_scope": idempotency_scope,
         }
     )
@@ -481,6 +539,16 @@ def run_control_server(port: int, cfg: dict[str, Any]) -> None:
             body = json.loads(self.rfile.read(length).decode("utf-8")) if length else {}
 
             if self.path == "/authorize":
+                # Revision 7.1 Sec. 4 & 6: Enforce consistent positive-integer quantity validation
+                # before evaluation/witness signing; observations remain trusted experimental fixtures.
+                try:
+                    raw_qty = body["quantity"] if "quantity" in body else 1
+                    validate_positive_int_quantity(raw_qty, field_name="quantity")
+                    raw_proj = body.get("projected_disruptions", 1)
+                    proj_disrupt = validate_nonnegative_int(raw_proj, field_name="projected_disruptions")
+                except InvalidQuantityError as exc:
+                    self._send(400, {"authorized": False, "code": exc.code, "detail": str(exc)})
+                    return
                 with lock:
                     principal = body["principal"]
                     c = _tx()
@@ -495,7 +563,7 @@ def run_control_server(port: int, cfg: dict[str, Any]) -> None:
                         return
                     obs = (
                         Observation("o1", "instance_unhealthy", bool(body.get("instance_unhealthy", True)), T0, resource=body["resource"], source="monitor"),
-                        Observation("o2", "projected_disruptions", int(body.get("projected_disruptions", 1)), T0, resource=body["resource"], source="coord"),
+                        Observation("o2", "projected_disruptions", proj_disrupt, T0, resource=body["resource"], source="coord"),
                     )
                     prop = Proposal(
                         {"principal": principal, "type": "restart_instance", "resource": body["resource"], "scope": "production"},
@@ -598,9 +666,11 @@ def run_control_server(port: int, cfg: dict[str, Any]) -> None:
                 # Trusted test-driver pre-target synchronization barrier (for race & Fault Case A testing)
                 if barrier_dir:
                     bpath = Path(barrier_dir)
-                    (bpath / "revoke_accepted.flag").write_text(
+                    tmp_flag = bpath / "revoke_accepted.flag.tmp"
+                    tmp_flag.write_text(
                         json.dumps({"ts_ns": ts_accept, "new_epoch": new_ep, "revocation_id": rev_id})
                     )
+                    os.replace(tmp_flag, bpath / "revoke_accepted.flag")
                     deadline = time.perf_counter() + 10.0
                     while not (bpath / "release_barrier.flag").exists() and time.perf_counter() < deadline:
                         time.sleep(0.005)
@@ -620,9 +690,11 @@ def run_control_server(port: int, cfg: dict[str, Any]) -> None:
                 # Trusted test-driver post-target, pre-control-commit barrier (Fault Case B: Target installed fence, Control crashes before recording EFFECTIVE)
                 if post_target_barrier_dir and barrier_ok:
                     pb = Path(post_target_barrier_dir)
-                    (pb / "target_fenced.flag").write_text(
+                    tmp_pb = pb / "target_fenced.flag.tmp"
+                    tmp_pb.write_text(
                         json.dumps({"revocation_id": rev_id, "new_epoch": new_ep, "fence_ts_ns": resp.get("fence_ts_ns")})
                     )
+                    os.replace(tmp_pb, pb / "target_fenced.flag")
                     deadline = time.perf_counter() + 10.0
                     while not (pb / "release_post_barrier.flag").exists() and time.perf_counter() < deadline:
                         time.sleep(0.005)
@@ -790,16 +862,20 @@ def run_coordinator_server(port: int, cfg: dict[str, Any]) -> None:
                 digest TEXT NOT NULL,
                 principal TEXT NOT NULL,
                 auth_epoch INTEGER NOT NULL,
+                authority_domain TEXT NOT NULL,
+                action_descriptor_id TEXT NOT NULL,
+                idempotency_scope TEXT NOT NULL,
                 resource_id TEXT NOT NULL,
                 incarnation TEXT NOT NULL,
                 budget_id TEXT NOT NULL,
                 accounting_epoch INTEGER NOT NULL,
-                quantity INTEGER NOT NULL,
+                quantity INTEGER NOT NULL CHECK (quantity > 0),
                 policy_epoch INTEGER NOT NULL,
                 msid TEXT NOT NULL,
                 fence_seq INTEGER NOT NULL,
                 state TEXT NOT NULL,
-                receipt_id TEXT
+                receipt_id TEXT,
+                recovery_event_id TEXT
             );
             """
         )
@@ -861,7 +937,11 @@ def run_coordinator_server(port: int, cfg: dict[str, Any]) -> None:
                 if not self._is_test_driver():
                     self._send(403, {"ok": False, "code": "TEST_DRIVER_AUTH_REQUIRED"})
                     return
-                budget = int(body.get("budget", 3))
+                try:
+                    budget = validate_nonnegative_int(body.get("budget", 3), field_name="budget")
+                except InvalidQuantityError as exc:
+                    self._send(400, {"ok": False, "code": exc.code, "detail": str(exc)})
+                    return
                 auth_dom = body.get("authority_domain")
                 with db_lock:
                     c = _tx()
@@ -878,66 +958,194 @@ def run_coordinator_server(port: int, cfg: dict[str, Any]) -> None:
                 self._send(200, {"ok": True, "budget": budget, "authority_domain": cur_dom})
                 return
 
-            if self.path == "/reserve":
-                op_id = body["op_id"]
-                qty = int(body["quantity"])
-                budget_id = body.get("budget_id", "disruption")
-                action_desc = body.get("action_descriptor_id", "act-restart")
-                idem_scope = body.get("idempotency_scope", "e6-rpc")
-                computed_digest = canonical_operation_digest(
-                    op_id=op_id,
-                    principal=body["principal"],
-                    action_descriptor_id=action_desc,
-                    resource_id=body["resource"],
-                    incarnation=body["incarnation"],
-                    quantity=qty,
-                    idempotency_scope=idem_scope,
-                )
-                if body["digest"] != computed_digest:
-                    self._send(400, {"reserved": False, "code": "CANONICAL_DIGEST_MISMATCH"})
+            if self.path == "/advance_accounting_epoch":
+                if not self._is_test_driver():
+                    self._send(403, {"ok": False, "code": "TEST_DRIVER_AUTH_REQUIRED"})
                     return
                 with db_lock:
                     c = _tx()
                     try:
+                        new_ep = int(c.execute("SELECT v FROM meta WHERE k='accounting_epoch'").fetchone()[0]) + 1
+                        c.execute("UPDATE meta SET v=? WHERE k='accounting_epoch'", (new_ep,))
+                        c.execute("COMMIT")
+                    finally:
+                        c.close()
+                self._send(200, {"ok": True, "accounting_epoch": new_ep})
+                return
+
+            if self.path == "/reserve":
+                op_id = body["op_id"]
+                budget_id = body.get("budget_id", "disruption")
+                action_desc = body.get("action_descriptor_id", "act-restart")
+                idem_scope = body.get("idempotency_scope", "e6-rpc")
+                # Revision 7.1 Sec. 4: Validate strictly positive integral quantity BEFORE digest,
+                # capacity arithmetic, DB insert, or witness issuance.
+                try:
+                    qty = validate_positive_int_quantity(body.get("quantity"), field_name="quantity")
+                    computed_digest = canonical_operation_digest(
+                        op_id=op_id,
+                        principal=body["principal"],
+                        action_descriptor_id=action_desc,
+                        resource_id=body["resource"],
+                        incarnation=body["incarnation"],
+                        quantity=qty,
+                        idempotency_scope=idem_scope,
+                    )
+                except InvalidQuantityError as exc:
+                    self._send(400, {"reserved": False, "code": exc.code, "detail": str(exc)})
+                    return
+                if body["digest"] != computed_digest:
+                    self._send(400, {"reserved": False, "code": "CANONICAL_DIGEST_MISMATCH"})
+                    return
+
+                idempotent_retry = False
+                hold_state = "RESERVED"
+                with db_lock:
+                    c = _tx()
+                    try:
                         acct_ep = int(c.execute("SELECT v FROM meta WHERE k='accounting_epoch'").fetchone()[0])
-                        auth_dom = body.get("authority_domain") or c.execute("SELECT v FROM str_meta WHERE k='authority_domain'").fetchone()[0]
+                        cur_dom = c.execute("SELECT v FROM str_meta WHERE k='authority_domain'").fetchone()[0]
+                        req_dom = body.get("authority_domain") or cur_dom
+                        req_acct_ep = body.get("accounting_epoch")
                         existing = c.execute("SELECT * FROM holds WHERE op_id=?", (op_id,)).fetchone()
                         if existing is not None:
-                            same = (
-                                existing["digest"] == computed_digest
-                                and existing["principal"] == body["principal"]
-                                and existing["resource_id"] == body["resource"]
-                                and existing["incarnation"] == body["incarnation"]
-                                and int(existing["quantity"]) == qty
-                            )
-                            c.execute("COMMIT")
-                            if not same:
-                                self._send(409, {"reserved": False, "code": "CONFLICTING_OP_ID_REUSE"})
+                            # Revision 7.1 Sec. 5: Check complete binding fields & reservation state!
+                            mismatches: list[str] = []
+                            if existing["digest"] != computed_digest:
+                                mismatches.append("digest")
+                            if existing["principal"] != body["principal"]:
+                                mismatches.append("principal")
+                            if existing["action_descriptor_id"] != action_desc:
+                                mismatches.append("action_descriptor_id")
+                            if existing["idempotency_scope"] != idem_scope:
+                                mismatches.append("idempotency_scope")
+                            if existing["resource_id"] != body["resource"]:
+                                mismatches.append("resource_id")
+                            if existing["incarnation"] != body["incarnation"]:
+                                mismatches.append("incarnation")
+                            if int(existing["quantity"]) != qty:
+                                mismatches.append("quantity")
+                            if existing["budget_id"] != budget_id:
+                                mismatches.append("budget_id")
+                            if existing["authority_domain"] != req_dom:
+                                mismatches.append("authority_domain")
+                            if mismatches:
+                                c.execute("COMMIT")
+                                self._send(409, {
+                                    "reserved": False,
+                                    "code": "CONFLICTING_OP_ID_REUSE",
+                                    "mismatches": mismatches,
+                                })
                                 return
+
+                            ex_state = existing["state"]
+                            # Terminal holds NEVER issue favorable active-reservation witnesses.
+                            if ex_state in ("RELEASED", "RECONCILED"):
+                                c.execute("COMMIT")
+                                self._send(409, {
+                                    "reserved": False,
+                                    "terminal": True,
+                                    "state": ex_state,
+                                    "resv_id": existing["resv_id"],
+                                    "code": f"TERMINAL_RESERVATION_NOT_REUSABLE:{ex_state}",
+                                })
+                                return
+
+                            # Committed holds return historical accounting status ONLY (no execution authority).
+                            if ex_state == "COMMITTED":
+                                c.execute("COMMIT")
+                                self._send(200, {
+                                    "reserved": False,
+                                    "committed": True,
+                                    "historical_lookup": True,
+                                    "state": "COMMITTED",
+                                    "resv_id": existing["resv_id"],
+                                    "receipt_id": existing["receipt_id"],
+                                    "code": "OPERATION_ALREADY_COMMITTED",
+                                })
+                                return
+
+                            # Active hold retry (RESERVED / EFFECT_PENDING / OUTCOME_UNKNOWN):
+                            # Never silently relabel with an incompatible accounting epoch, domain, or msid.
+                            if existing["authority_domain"] != cur_dom:
+                                c.execute("COMMIT")
+                                self._send(409, {"reserved": False, "code": "AUTHORITY_DOMAIN_MISMATCH"})
+                                return
+                            if int(existing["accounting_epoch"]) != acct_ep or (
+                                req_acct_ep is not None and int(req_acct_ep) != int(existing["accounting_epoch"])
+                            ):
+                                c.execute("COMMIT")
+                                self._send(409, {
+                                    "reserved": False,
+                                    "code": "INCOMPATIBLE_ACCOUNTING_EPOCH",
+                                    "existing_accounting_epoch": int(existing["accounting_epoch"]),
+                                    "current_accounting_epoch": acct_ep,
+                                })
+                                return
+                            if existing["msid"] != body["msid"]:
+                                c.execute("COMMIT")
+                                self._send(409, {
+                                    "reserved": False,
+                                    "code": "INCOMPATIBLE_MANDATORY_SEMANTIC_ID",
+                                })
+                                return
+
+                            c.execute("COMMIT")
+                            idempotent_retry = True
+                            hold_state = ex_state
                             resv_id = existing["resv_id"]
                             fence_seq = int(existing["fence_seq"])
+                            w_auth_epoch = int(existing["auth_epoch"])
+                            w_msid = existing["msid"]
+                            w_acct_ep = int(existing["accounting_epoch"])
+                            w_dom = existing["authority_domain"]
+                            w_budget_id = existing["budget_id"]
                         else:
-                            budget = c.execute("SELECT v FROM meta WHERE k='budget'").fetchone()[0]
-                            active = c.execute(
+                            if req_dom != cur_dom:
+                                c.execute("ROLLBACK")
+                                self._send(409, {"reserved": False, "code": "AUTHORITY_DOMAIN_MISMATCH"})
+                                return
+                            if req_acct_ep is not None and int(req_acct_ep) != acct_ep:
+                                c.execute("ROLLBACK")
+                                self._send(409, {"reserved": False, "code": "INCOMPATIBLE_ACCOUNTING_EPOCH"})
+                                return
+                            budget = int(c.execute("SELECT v FROM meta WHERE k='budget'").fetchone()[0])
+                            active = int(c.execute(
                                 "SELECT COALESCE(SUM(quantity), 0) FROM holds "
                                 "WHERE state IN ('RESERVED','EFFECT_PENDING','OUTCOME_UNKNOWN','COMMITTED')"
-                            ).fetchone()[0]
+                            ).fetchone()[0])
+                            if active > MAX_SUPPORTED_QUANTITY - qty:
+                                c.execute("ROLLBACK")
+                                self._send(400, {
+                                    "reserved": False,
+                                    "code": "QUANTITY_ARITHMETIC_OVERFLOW",
+                                    "active": active,
+                                    "budget": budget,
+                                })
+                                return
                             if active + qty > budget:
                                 c.execute("ROLLBACK")
                                 self._send(200, {"reserved": False, "code": "CAPACITY_EXCEEDED", "active": active, "budget": budget})
                                 return
-                            fence_seq = c.execute("SELECT v FROM meta WHERE k='fence_seq'").fetchone()[0] + 1
+                            fence_seq = int(c.execute("SELECT v FROM meta WHERE k='fence_seq'").fetchone()[0]) + 1
                             c.execute("UPDATE meta SET v=? WHERE k='fence_seq'", (fence_seq,))
                             resv_id = f"resv-{fence_seq}-{op_id}"
+                            w_auth_epoch = int(body["auth_epoch"])
+                            w_msid = body["msid"]
+                            w_acct_ep = acct_ep
+                            w_dom = cur_dom
+                            w_budget_id = budget_id
                             c.execute(
                                 """INSERT INTO holds(op_id, resv_id, digest, principal, auth_epoch,
+                                   authority_domain, action_descriptor_id, idempotency_scope,
                                    resource_id, incarnation, budget_id, accounting_epoch, quantity,
                                    policy_epoch, msid, fence_seq, state)
-                                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'RESERVED')""",
+                                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'RESERVED')""",
                                 (
-                                    op_id, resv_id, computed_digest, body["principal"], int(body["auth_epoch"]),
-                                    body["resource"], body["incarnation"], budget_id, acct_ep, qty,
-                                    int(body["policy_epoch"]), body["msid"], fence_seq,
+                                    op_id, resv_id, computed_digest, body["principal"], w_auth_epoch,
+                                    w_dom, action_desc, idem_scope,
+                                    body["resource"], body["incarnation"], w_budget_id, w_acct_ep, qty,
+                                    int(body["policy_epoch"]), w_msid, fence_seq,
                                 ),
                             )
                             c.execute("COMMIT")
@@ -950,7 +1158,7 @@ def run_coordinator_server(port: int, cfg: dict[str, Any]) -> None:
                 claim = UntrustedWitnessClaim(
                     clause_id="H2-coord",
                     rule_id="H2-disruption-limit",
-                    mandatory_semantic_id=body["msid"],
+                    mandatory_semantic_id=w_msid,
                     action_descriptor_id=action_desc,
                     action_descriptor_version="1.0",
                     operation_content_digest=computed_digest,
@@ -960,10 +1168,10 @@ def run_coordinator_server(port: int, cfg: dict[str, Any]) -> None:
                     resource_incarnation=body["incarnation"],
                     principal=body["principal"],
                     delegated_authority_id="M1-del",
-                    authority_domain=auth_dom,
+                    authority_domain=w_dom,
                     provider_id="coord-daemon",
                     provider_version=PINNED_VERSION,
-                    authority_epoch=int(body["auth_epoch"]),
+                    authority_epoch=w_auth_epoch,
                     evidence_id=f"ev-resv-{resv_id}",
                     trusted_issuer="coord-svc",
                     preservation_class="coordinated_reservation",
@@ -974,16 +1182,22 @@ def run_coordinator_server(port: int, cfg: dict[str, Any]) -> None:
                     commit_index=1,
                     active_reservation_bound_op_id=op_id,
                     reservation_id=resv_id,
-                    budget_id=budget_id,
-                    accounting_epoch=acct_ep,
+                    budget_id=w_budget_id,
+                    accounting_epoch=w_acct_ep,
                     reserved_quantity=qty,
                     evidence_reusability="REUSABLE",
                 )
                 sig = signer.sign_claim(claim)
                 self._send(200, {
-                    "reserved": True, "resv_id": resv_id, "fence_seq": fence_seq,
-                    "accounting_epoch": acct_ep, "authority_domain": auth_dom,
-                    "witness": _claim_to_dict(claim), "sig": sig,
+                    "reserved": True,
+                    "idempotent_retry": idempotent_retry,
+                    "state": hold_state,
+                    "resv_id": resv_id,
+                    "fence_seq": fence_seq,
+                    "accounting_epoch": w_acct_ep,
+                    "authority_domain": w_dom,
+                    "witness": _claim_to_dict(claim),
+                    "sig": sig,
                 })
                 return
 
@@ -1034,7 +1248,13 @@ def run_coordinator_server(port: int, cfg: dict[str, Any]) -> None:
                             c.execute("ROLLBACK")
                             self._send(400, {"ok": False, "code": f"INVALID_STATE:{row['state']}"})
                             return
-                        if int(rcpt["quantity"]) > int(row["quantity"]):
+                        try:
+                            rcpt_qty = validate_positive_int_quantity(rcpt.get("quantity"), field_name="receipt.quantity")
+                        except InvalidQuantityError as exc:
+                            c.execute("ROLLBACK")
+                            self._send(400, {"ok": False, "code": exc.code})
+                            return
+                        if rcpt_qty > int(row["quantity"]):
                             c.execute("ROLLBACK")
                             self._send(400, {"ok": False, "code": "QUANTITY_EXCEEDS_RESERVED"})
                             return
@@ -1101,15 +1321,98 @@ def run_coordinator_server(port: int, cfg: dict[str, Any]) -> None:
                 return
 
             if self.path == "/recover":
-                op_id = body["op_id"]
+                # Revision 7.1 Sec. 3.3: Require an authenticated operation-bound target recovery receipt
+                # establishing that modeled recovery was durably persisted before releasing liability.
+                rec_rcpt = body.get("recovery_receipt")
+                rec_sig = body.get("sig")
+                if not isinstance(rec_rcpt, dict) or not isinstance(rec_sig, str):
+                    self._send(400, {"ok": False, "code": "RECOVERY_RECEIPT_REQUIRED"})
+                    return
+                if rec_rcpt.get("kind") != "target_recovery_receipt" or rec_rcpt.get("trusted_issuer") != "target-svc":
+                    self._send(403, {"ok": False, "code": "UNTRUSTED_RECOVERY_ISSUER"})
+                    return
+                if not verify_payload(secrets["target-svc"], rec_rcpt, rec_sig):
+                    self._send(403, {"ok": False, "code": "INVALID_RECOVERY_RECEIPT_SIG"})
+                    return
+                try:
+                    rec_qty = validate_positive_int_quantity(
+                        rec_rcpt.get("recoverable_quantity"), field_name="recoverable_quantity"
+                    )
+                except InvalidQuantityError as exc:
+                    self._send(400, {"ok": False, "code": exc.code})
+                    return
+                op_id = rec_rcpt.get("op_id")
+                rec_event_id = rec_rcpt.get("recovery_event_id")
+                if not isinstance(op_id, str) or not isinstance(rec_event_id, str) or not rec_event_id:
+                    self._send(400, {"ok": False, "code": "MALFORMED_RECOVERY_RECEIPT"})
+                    return
+
                 with db_lock:
                     c = _tx()
                     try:
-                        c.execute("UPDATE holds SET state='RECONCILED' WHERE op_id=? AND state='COMMITTED'", (op_id,))
+                        cur_dom = c.execute("SELECT v FROM str_meta WHERE k='authority_domain'").fetchone()[0]
+                        if rec_rcpt.get("authority_domain") != cur_dom:
+                            c.execute("ROLLBACK")
+                            self._send(409, {"ok": False, "code": "RECOVERY_DOMAIN_MISMATCH"})
+                            return
+                        row = c.execute("SELECT * FROM holds WHERE op_id=?", (op_id,)).fetchone()
+                        if row is None:
+                            c.execute("ROLLBACK")
+                            self._send(404, {"ok": False, "code": "UNKNOWN_HOLD"})
+                            return
+                        if row["state"] not in ("COMMITTED", "RECONCILED"):
+                            c.execute("ROLLBACK")
+                            self._send(409, {"ok": False, "code": f"INVALID_STATE_FOR_RECOVERY:{row['state']}"})
+                            return
+                        mismatches: list[str] = []
+                        if rec_rcpt.get("authority_domain") != row["authority_domain"]:
+                            mismatches.append("authority_domain")
+                        if rec_rcpt.get("resv_id") != row["resv_id"]:
+                            mismatches.append("resv_id")
+                        if rec_rcpt.get("commit_receipt_id") != row["receipt_id"]:
+                            mismatches.append("commit_receipt_id")
+                        if rec_rcpt.get("resource_id") != row["resource_id"]:
+                            mismatches.append("resource_id")
+                        if rec_rcpt.get("incarnation") != row["incarnation"]:
+                            mismatches.append("incarnation")
+                        if rec_qty != int(row["quantity"]):
+                            mismatches.append("recoverable_quantity")
+                        if mismatches:
+                            c.execute("ROLLBACK")
+                            self._send(409, {
+                                "ok": False,
+                                "code": "RECOVERY_BINDING_MISMATCH",
+                                "mismatches": mismatches,
+                            })
+                            return
+                        if row["state"] == "RECONCILED":
+                            if row["recovery_event_id"] == rec_event_id:
+                                c.execute("COMMIT")
+                                self._send(200, {
+                                    "ok": True,
+                                    "state": "RECONCILED",
+                                    "idempotent_duplicate": True,
+                                    "liability_released": 0,
+                                    "recovery_event_id": rec_event_id,
+                                })
+                                return
+                            c.execute("ROLLBACK")
+                            self._send(409, {"ok": False, "code": "CONFLICTING_RECOVERY_EVENT"})
+                            return
+                        c.execute(
+                            "UPDATE holds SET state='RECONCILED', recovery_event_id=? WHERE op_id=? AND state='COMMITTED'",
+                            (rec_event_id, op_id),
+                        )
                         c.execute("COMMIT")
                     finally:
                         c.close()
-                self._send(200, {"ok": True, "state": "RECONCILED"})
+                self._send(200, {
+                    "ok": True,
+                    "state": "RECONCILED",
+                    "idempotent_duplicate": False,
+                    "liability_released": rec_qty,
+                    "recovery_event_id": rec_event_id,
+                })
                 return
 
             self._send(404, {"error": "not_found"})
@@ -1162,17 +1465,22 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
             CREATE TABLE IF NOT EXISTS committed_ops (
                 op_id TEXT PRIMARY KEY,
                 receipt_id TEXT NOT NULL,
+                resv_id TEXT NOT NULL,
+                authority_domain TEXT NOT NULL,
                 principal TEXT NOT NULL,
                 action_descriptor_id TEXT NOT NULL,
                 idempotency_scope TEXT NOT NULL,
                 content_digest TEXT NOT NULL,
                 resource_id TEXT NOT NULL,
                 incarnation TEXT NOT NULL,
-                quantity INTEGER NOT NULL,
+                quantity INTEGER NOT NULL CHECK (quantity > 0),
                 recovered INTEGER NOT NULL DEFAULT 0,
                 commit_ts_ns INTEGER NOT NULL,
                 receipt_json TEXT NOT NULL,
-                receipt_sig TEXT NOT NULL
+                receipt_sig TEXT NOT NULL,
+                recovery_event_id TEXT,
+                recovery_receipt_json TEXT,
+                recovery_receipt_sig TEXT
             );
             CREATE TABLE IF NOT EXISTS fenced_ops (
                 op_id TEXT PRIMARY KEY,
@@ -1314,6 +1622,27 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
                         "found": True,
                         "receipt": json.loads(row["receipt_json"]),
                         "sig": row["receipt_sig"],
+                    })
+                return
+            if self.path.startswith("/recovery_receipt/"):
+                op_id = self.path.split("/recovery_receipt/", 1)[1]
+                with db_lock:
+                    c = _tx()
+                    try:
+                        row = c.execute(
+                            "SELECT recovered, recovery_receipt_json, recovery_receipt_sig FROM committed_ops WHERE op_id=?",
+                            (op_id,),
+                        ).fetchone()
+                        c.execute("COMMIT")
+                    finally:
+                        c.close()
+                if row is None or not row["recovered"] or not row["recovery_receipt_json"]:
+                    self._send(404, {"found": False})
+                else:
+                    self._send(200, {
+                        "found": True,
+                        "recovery_receipt": json.loads(row["recovery_receipt_json"]),
+                        "sig": row["recovery_receipt_sig"],
                     })
                 return
             self._send(404, {"error": "not_found"})
@@ -1472,15 +1801,60 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
                 if not self._is_test_driver():
                     self._send(403, {"ok": False, "code": "TEST_DRIVER_AUTH_REQUIRED"})
                     return
-                op_id = body["op_id"]
+                op_id = body.get("op_id")
+                if not isinstance(op_id, str) or not op_id:
+                    self._send(400, {"ok": False, "code": "MISSING_OP_ID"})
+                    return
                 with db_lock:
                     c = _tx()
                     try:
-                        c.execute("UPDATE committed_ops SET recovered=1 WHERE op_id=?", (op_id,))
+                        row = c.execute("SELECT * FROM committed_ops WHERE op_id=?", (op_id,)).fetchone()
+                        if row is None:
+                            c.execute("ROLLBACK")
+                            self._send(404, {"ok": False, "code": "UNKNOWN_COMMITTED_OP"})
+                            return
+                        if row["recovered"] and row["recovery_receipt_json"]:
+                            rec_rcpt = json.loads(row["recovery_receipt_json"])
+                            rec_sig = row["recovery_receipt_sig"]
+                            c.execute("COMMIT")
+                            self._send(200, {
+                                "ok": True,
+                                "idempotent_duplicate": True,
+                                "recovery_receipt": rec_rcpt,
+                                "sig": rec_sig,
+                            })
+                            return
+                        rec_qty = validate_positive_int_quantity(int(row["quantity"]), field_name="recoverable_quantity")
+                        rec_event_id = f"rec-{op_id}-{row['receipt_id']}"
+                        rec_rcpt = {
+                            "kind": "target_recovery_receipt",
+                            "authority_domain": row["authority_domain"],
+                            "op_id": op_id,
+                            "resv_id": row["resv_id"],
+                            "commit_receipt_id": row["receipt_id"],
+                            "resource_id": row["resource_id"],
+                            "incarnation": row["incarnation"],
+                            "recoverable_quantity": rec_qty,
+                            "recovery_event_id": rec_event_id,
+                            "trusted_issuer": "target-svc",
+                        }
+                        rec_sig = sign_payload(secrets["target-svc"], rec_rcpt)
+                        rec_json = json.dumps(rec_rcpt)
+                        c.execute(
+                            """UPDATE committed_ops
+                               SET recovered=1, recovery_event_id=?, recovery_receipt_json=?, recovery_receipt_sig=?
+                               WHERE op_id=?""",
+                            (rec_event_id, rec_json, rec_sig, op_id),
+                        )
                         c.execute("COMMIT")
                     finally:
                         c.close()
-                self._send(200, {"ok": True})
+                self._send(200, {
+                    "ok": True,
+                    "idempotent_duplicate": False,
+                    "recovery_receipt": rec_rcpt,
+                    "sig": rec_sig,
+                })
                 return
 
             if self.path == "/fence_non_commit":
@@ -1521,7 +1895,6 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
                 resource = body["resource"]
                 incarnation = body["incarnation"]
                 digest_val = body["digest"]
-                qty = int(body["quantity"])
                 budget_id = body.get("budget_id", "disruption")
                 acct_ep = int(body.get("accounting_epoch", 1))
                 drop_response = bool(body.get("drop_response", False))
@@ -1530,16 +1903,27 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
                 auth_env = body["auth_witness"]
                 coord_env = body["coord_witness"]
 
-                # Revision 7 Sec. 11: Recompute canonical operation-content digest directly from concrete executed fields!
-                computed_digest = canonical_operation_digest(
-                    op_id=op_id,
-                    principal=principal,
-                    action_descriptor_id=action_desc,
-                    resource_id=resource,
-                    incarnation=incarnation,
-                    quantity=qty,
-                    idempotency_scope=idem_scope,
-                )
+                # Revision 7.1 Sec. 4 & Rev 7 Sec. 11: Validate strict positive integral quantity BEFORE
+                # digest recomputation, witness verification, or database access!
+                try:
+                    qty = validate_positive_int_quantity(body.get("quantity"), field_name="quantity")
+                    computed_digest = canonical_operation_digest(
+                        op_id=op_id,
+                        principal=principal,
+                        action_descriptor_id=action_desc,
+                        resource_id=resource,
+                        incarnation=incarnation,
+                        quantity=qty,
+                        idempotency_scope=idem_scope,
+                    )
+                except InvalidQuantityError as exc:
+                    self._send(400, {
+                        "admitted": False,
+                        "new_effect_admitted": False,
+                        "outcome": "REJECTED_INVALID_QUANTITY",
+                        "reasons": [exc.code],
+                    })
+                    return
                 if digest_val != computed_digest:
                     self._send(400, {
                         "admitted": False,
@@ -1694,9 +2078,11 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
 
                         # 4. Atomic target commit + durable receipt + durable receipt_outbox!
                         commit_ts_ns = time.time_ns()
+                        resv_id_bound = vw_coord.witness.reservation_id or ""
                         rcpt = {
                             "receipt_id": f"rcpt-{op_id}",
                             "op_id": op_id,
+                            "resv_id": resv_id_bound,
                             "principal": principal,
                             "action_descriptor_id": action_desc,
                             "idempotency_scope": idem_scope,
@@ -1714,12 +2100,14 @@ def run_target_server(port: int, cfg: dict[str, Any]) -> None:
                         rcpt_json = json.dumps(rcpt)
                         c.execute(
                             """INSERT INTO committed_ops(
-                               op_id, receipt_id, principal, action_descriptor_id, idempotency_scope,
+                               op_id, receipt_id, resv_id, authority_domain, principal,
+                               action_descriptor_id, idempotency_scope,
                                content_digest, resource_id, incarnation, quantity, recovered,
                                commit_ts_ns, receipt_json, receipt_sig)
-                               VALUES (?,?,?,?,?,?,?,?,?,0,?,?,?)""",
+                               VALUES (?,?,?,?,?,?,?,?,?,?,?,0,?,?,?)""",
                             (
-                                op_id, rcpt["receipt_id"], principal, action_desc, idem_scope,
+                                op_id, rcpt["receipt_id"], resv_id_bound, cur_domain, principal,
+                                action_desc, idem_scope,
                                 computed_digest, resource, incarnation, qty, commit_ts_ns, rcpt_json, rcpt_sig,
                             ),
                         )
@@ -2153,7 +2541,7 @@ def run_e6() -> dict[str, Any]:
                 )
                 _, a = _rpc_post(f"{urls['control']}/authorize", {
                     "op_id": op_id, "principal": principal, "resource": res_id,
-                    "incarnation": "inc-1", "digest": dv, **extra,
+                    "incarnation": "inc-1", "digest": dv, "quantity": qty, **extra,
                 })
                 assert a["authorized"], a
                 _, r = _rpc_post(f"{urls['coordinator']}/reserve", {
@@ -2587,7 +2975,7 @@ def run_e6() -> dict[str, Any]:
                         ta = time.perf_counter()
                         _, a_res = _rpc_post(f"{urls['control']}/authorize", {
                             "op_id": op_id, "principal": principal, "resource": res_id,
-                            "incarnation": "inc-1", "digest": digest_val,
+                            "incarnation": "inc-1", "digest": digest_val, "quantity": qty,
                         })
                         auth_ms = (time.perf_counter() - ta) * 1000.0
                         if not a_res.get("authorized"):
@@ -2682,8 +3070,15 @@ def run_e6() -> dict[str, Any]:
                     if live_ops and rd < 3:
                         live_ops.sort()
                         rec_op, _ = live_ops.pop(0)
-                        _rpc_post(f"{urls['target']}/mark_recovered", {"op_id": rec_op}, headers=test_hdrs)
-                        _rpc_post(f"{urls['coordinator']}/recover", {"op_id": rec_op})
+                        code_mr, mr_resp = _rpc_post(
+                            f"{urls['target']}/mark_recovered", {"op_id": rec_op}, headers=test_hdrs
+                        )
+                        assert code_mr == 200 and mr_resp.get("ok"), mr_resp
+                        code_rc, rc_resp = _rpc_post(
+                            f"{urls['coordinator']}/recover",
+                            {"recovery_receipt": mr_resp["recovery_receipt"], "sig": mr_resp["sig"]},
+                        )
+                        assert code_rc == 200 and rc_resp.get("ok"), rc_resp
 
             # ================================================================
             # F4: Terminal Non-Commit Fencing (All 8 Cases)
@@ -3066,14 +3461,488 @@ def run_e6() -> dict[str, Any]:
             code_unauth_reset, _ = _rpc_post(f"{urls['control']}/reset", {})
             f7_unauth_test_reset_blocked = (code_unauth_reset == 403)
 
+            # ================================================================
+            # F8 (Rev 7.1 Sec. 3-5): Operation-Bound Recovery Receipts, Strict Positive
+            # Integral Quantities, and Terminal-Reservation / 9-Field Duplicate Semantics
+            # ================================================================
+
+            # --- F8a: Authoritative Operation-Bound Recovery Credit (Sec. 3.2, 3.3, 3.5) ---
+            dom_f8a = _reset_all(budget=3)
+            f8a_ops: dict[str, tuple[str, dict[str, Any], dict[str, Any], dict[str, Any]]] = {}
+            for idx in range(1, 4):
+                oid = f"f8a-commit-{idx}"
+                rid = f"r-f8a-{idx}"
+                dv, a, r = _auth_and_resv(oid, "sre-agent", rid, qty=1)
+                _, cm = _rpc_post(f"{urls['target']}/commit", {
+                    "op_id": oid, "principal": "sre-agent", "resource": rid,
+                    "incarnation": "inc-1", "digest": dv, "quantity": 1,
+                    "auth_witness": a, "coord_witness": r,
+                })
+                assert cm["admitted"], cm
+                _, c_cm = _rpc_post(f"{urls['coordinator']}/commit", {"receipt": cm["receipt"], "sig": cm["sig"]})
+                assert c_cm["ok"], c_cm
+                f8a_ops[oid] = (dv, a, r, cm)
+
+            # (1) Sec. 3.2 counterexample prevented: recovery requested before target recovery -> rejected;
+            # 4th op rejected CAPACITY_EXCEEDED; L=3, C_phys=3 <= 3 (never C_phys=4!).
+            code_no_rcpt, resp_no_rcpt = _rpc_post(f"{urls['coordinator']}/recover", {"op_id": "f8a-commit-1"})
+            code_rr_none, _ = _rpc_get(f"{urls['target']}/recovery_receipt/f8a-commit-1")
+            dv_4th = canonical_operation_digest(
+                op_id="f8a-commit-4", principal="sre-agent", action_descriptor_id="act-restart",
+                resource_id="r-f8a-4", incarnation="inc-1", quantity=1, idempotency_scope="e6-rpc",
+            )
+            _, a_4th = _rpc_post(f"{urls['control']}/authorize", {
+                "op_id": "f8a-commit-4", "principal": "sre-agent", "resource": "r-f8a-4",
+                "incarnation": "inc-1", "digest": dv_4th, "quantity": 1,
+            })
+            _, r_4th_blocked = _rpc_post(f"{urls['coordinator']}/reserve", {
+                "op_id": "f8a-commit-4", "principal": "sre-agent", "resource": "r-f8a-4",
+                "incarnation": "inc-1", "digest": dv_4th, "quantity": 1,
+                "auth_epoch": a_4th["witness"]["authority_epoch"],
+                "policy_epoch": a_4th["policy_epoch"],
+                "authority_domain": a_4th["authority_domain"],
+                "msid": a_4th["witness"]["mandatory_semantic_id"],
+            })
+            _, st_c_ce = _rpc_get(f"{urls['coordinator']}/state")
+            _, st_t_ce = _rpc_get(f"{urls['target']}/state")
+            f8a_1_pre_recovery_rejected = (
+                code_no_rcpt == 400
+                and resp_no_rcpt.get("code") == "RECOVERY_RECEIPT_REQUIRED"
+                and code_rr_none == 404
+                and not r_4th_blocked.get("reserved")
+                and r_4th_blocked.get("code") == "CAPACITY_EXCEEDED"
+                and st_c_ce["active_liability"] == 3
+                and st_t_ce["physical_occupancy"] == 3
+            )
+
+            # (2) Untrusted issuer & invalid signature rejected (403)
+            forged_rcpt = {
+                "kind": "target_recovery_receipt",
+                "authority_domain": dom_f8a,
+                "op_id": "f8a-commit-1",
+                "resv_id": f8a_ops["f8a-commit-1"][2]["resv_id"],
+                "commit_receipt_id": f8a_ops["f8a-commit-1"][3]["receipt"]["receipt_id"],
+                "resource_id": "r-f8a-1",
+                "incarnation": "inc-1",
+                "recoverable_quantity": 1,
+                "recovery_event_id": "rec-forged-1",
+                "trusted_issuer": "rogue-issuer",
+            }
+            code_bad_iss, resp_bad_iss = _rpc_post(
+                f"{urls['coordinator']}/recover",
+                {"recovery_receipt": forged_rcpt, "sig": sign_payload(secrets["target-svc"], forged_rcpt)},
+            )
+            bad_sig_rcpt = dict(forged_rcpt, trusted_issuer="target-svc")
+            code_bad_sig, resp_bad_sig = _rpc_post(
+                f"{urls['coordinator']}/recover",
+                {"recovery_receipt": bad_sig_rcpt, "sig": "0" * 64},
+            )
+            f8a_2_forged_and_wrong_issuer_rejected = (
+                code_bad_iss == 403 and resp_bad_iss.get("code") == "UNTRUSTED_RECOVERY_ISSUER"
+                and code_bad_sig == 403 and resp_bad_sig.get("code") == "INVALID_RECOVERY_RECEIPT_SIG"
+            )
+
+            # (3) Correct recovery of committed op via target-signed 9-field receipt
+            code_mr1, mr1 = _rpc_post(f"{urls['target']}/mark_recovered", {"op_id": "f8a-commit-1"}, headers=test_hdrs)
+            code_rec1, rec1 = _rpc_post(
+                f"{urls['coordinator']}/recover",
+                {"recovery_receipt": mr1["recovery_receipt"], "sig": mr1["sig"]},
+            )
+            _, st_c_rec1 = _rpc_get(f"{urls['coordinator']}/state")
+            _, st_t_rec1 = _rpc_get(f"{urls['target']}/state")
+            f8a_3_valid_recovery_releases_exact = (
+                code_mr1 == 200 and mr1.get("ok")
+                and code_rec1 == 200 and rec1.get("ok")
+                and rec1.get("liability_released") == 1
+                and not rec1.get("idempotent_duplicate")
+                and st_c_rec1["active_liability"] == 2
+                and st_t_rec1["physical_occupancy"] == 2
+            )
+
+            # (4) Duplicate recovery does NOT release additional capacity
+            code_dup_rec1, dup_rec1 = _rpc_post(
+                f"{urls['coordinator']}/recover",
+                {"recovery_receipt": mr1["recovery_receipt"], "sig": mr1["sig"]},
+            )
+            _, st_c_dup = _rpc_get(f"{urls['coordinator']}/state")
+            f8a_4_duplicate_recovery_idempotent = (
+                code_dup_rec1 == 200 and dup_rec1.get("ok")
+                and bool(dup_rec1.get("idempotent_duplicate"))
+                and dup_rec1.get("liability_released") == 0
+                and st_c_dup["active_liability"] == 2
+            )
+
+            # (5) Recovery requested for unknown operation -> 404 (both target & coordinator)
+            code_mr_unk, _ = _rpc_post(f"{urls['target']}/mark_recovered", {"op_id": "f8a-nonexistent"}, headers=test_hdrs)
+            unk_rcpt = dict(mr1["recovery_receipt"], op_id="f8a-nonexistent", recovery_event_id="rec-unk")
+            code_rec_unk, resp_rec_unk = _rpc_post(
+                f"{urls['coordinator']}/recover",
+                {"recovery_receipt": unk_rcpt, "sig": sign_payload(secrets["target-svc"], unk_rcpt)},
+            )
+            f8a_5_unknown_op_rejected = (
+                code_mr_unk == 404 and code_rec_unk == 404 and resp_rec_unk.get("code") == "UNKNOWN_HOLD"
+            )
+
+            # (6) Recovery requested for uncommitted operation (RESERVED / EFFECT_PENDING / OUTCOME_UNKNOWN) -> 409
+            dv_unc, a_unc, r_unc = _auth_and_resv("f8a-uncommitted", "sre-agent", "r-f8a-unc", qty=1)
+            unc_rcpt = dict(
+                mr1["recovery_receipt"],
+                op_id="f8a-uncommitted", resv_id=r_unc["resv_id"],
+                resource_id="r-f8a-unc", recovery_event_id="rec-unc",
+            )
+            code_rec_unc, resp_rec_unc = _rpc_post(
+                f"{urls['coordinator']}/recover",
+                {"recovery_receipt": unc_rcpt, "sig": sign_payload(secrets["target-svc"], unc_rcpt)},
+            )
+            f8a_6_uncommitted_op_rejected = (
+                code_rec_unc == 409 and str(resp_rec_unc.get("code", "")).startswith("INVALID_STATE_FOR_RECOVERY:")
+            )
+            # Release uncommitted hold cleanly so slot is free for test (9)
+            _rpc_post(f"{urls['coordinator']}/release_fenced", {"op_id": "f8a-uncommitted"})
+
+            # (7) Wrong-operation / wrong-incarnation / wrong-quantity / wrong-resv_id receipt -> 409
+            wrong_inc_rcpt = dict(
+                mr1["recovery_receipt"],
+                op_id="f8a-commit-2",
+                resv_id=f8a_ops["f8a-commit-2"][2]["resv_id"],
+                commit_receipt_id=f8a_ops["f8a-commit-2"][3]["receipt"]["receipt_id"],
+                resource_id="r-f8a-2",
+                incarnation="inc-WRONG",
+                recovery_event_id="rec-wrong-inc",
+            )
+            code_winc, resp_winc = _rpc_post(
+                f"{urls['coordinator']}/recover",
+                {"recovery_receipt": wrong_inc_rcpt, "sig": sign_payload(secrets["target-svc"], wrong_inc_rcpt)},
+            )
+            wrong_op_reuse = dict(mr1["recovery_receipt"], op_id="f8a-commit-2")  # keeps op-1 resv_id/receipt/resource!
+            code_wop, resp_wop = _rpc_post(
+                f"{urls['coordinator']}/recover",
+                {"recovery_receipt": wrong_op_reuse, "sig": sign_payload(secrets["target-svc"], wrong_op_reuse)},
+            )
+            wrong_qty_rcpt = dict(wrong_inc_rcpt, incarnation="inc-1", recoverable_quantity=2, recovery_event_id="rec-wqty")
+            code_wqty, resp_wqty = _rpc_post(
+                f"{urls['coordinator']}/recover",
+                {"recovery_receipt": wrong_qty_rcpt, "sig": sign_payload(secrets["target-svc"], wrong_qty_rcpt)},
+            )
+            f8a_7_wrong_binding_rejected = (
+                code_winc == 409 and "incarnation" in resp_winc.get("mismatches", [])
+                and code_wop == 409 and resp_wop.get("code") == "RECOVERY_BINDING_MISMATCH"
+                and code_wqty == 409 and "recoverable_quantity" in resp_wqty.get("mismatches", [])
+            )
+
+            # (8) Legitimate recovery followed by new legitimate admission succeeds (L=3, C_phys=3 <= 3)
+            dv_4ok, a_4ok, r_4ok = _auth_and_resv("f8a-commit-4-ok", "sre-agent", "r-f8a-4-ok", qty=1)
+            _, cm_4ok = _rpc_post(f"{urls['target']}/commit", {
+                "op_id": "f8a-commit-4-ok", "principal": "sre-agent", "resource": "r-f8a-4-ok",
+                "incarnation": "inc-1", "digest": dv_4ok, "quantity": 1,
+                "auth_witness": a_4ok, "coord_witness": r_4ok,
+            })
+            assert cm_4ok["admitted"], cm_4ok
+            _, c_cm4 = _rpc_post(f"{urls['coordinator']}/commit", {"receipt": cm_4ok["receipt"], "sig": cm_4ok["sig"]})
+            _, st_c_after4 = _rpc_get(f"{urls['coordinator']}/state")
+            _, st_t_after4 = _rpc_get(f"{urls['target']}/state")
+            f8a_8_post_recovery_admission_ok = (
+                c_cm4["ok"] and st_c_after4["active_liability"] == 3 and st_t_after4["physical_occupancy"] == 3
+            )
+
+            # (9) Recovery followed by Coordinator SIGKILL restart preserves RECONCILED & prevents double credit
+            _restart("coordinator")
+            code_post_rst_rec, post_rst_rec = _rpc_post(
+                f"{urls['coordinator']}/recover",
+                {"recovery_receipt": mr1["recovery_receipt"], "sig": mr1["sig"]},
+            )
+            _, st_c_rst = _rpc_get(f"{urls['coordinator']}/state")
+            f8a_9_post_restart_recovery_durable = (
+                code_post_rst_rec == 200
+                and bool(post_rst_rec.get("idempotent_duplicate"))
+                and post_rst_rec.get("liability_released") == 0
+                and st_c_rst["active_liability"] == 3
+            )
+
+            # (10) Receipt from prior experimental domain rejected after domain reset
+            _reset_all(budget=3)
+            code_wdom, resp_wdom = _rpc_post(
+                f"{urls['coordinator']}/recover",
+                {"recovery_receipt": mr1["recovery_receipt"], "sig": mr1["sig"]},
+            )
+            f8a_10_wrong_domain_rejected = (code_wdom == 409 and resp_wdom.get("code") == "RECOVERY_DOMAIN_MISMATCH")
+
+            # --- F8b: Strict Positive Integral Reservation Quantity Validation (Sec. 4.2, 4.3) ---
+            dom_f8b = _reset_all(budget=3)
+            dv_base, a_base, r_base = _auth_and_resv("f8b-base-1", "sre-agent", "r-f8b-base", qty=1)
+            _, st_before_q = _rpc_get(f"{urls['coordinator']}/state")
+            assert st_before_q["active_liability"] == 1 and len(st_before_q["holds"]) == 1
+
+            invalid_qty_cases: list[tuple[str, Any, str]] = [
+                ("q_zero", 0, "INVALID_QUANTITY_NONPOSITIVE"),
+                ("q_neg_1", -1, "INVALID_QUANTITY_NONPOSITIVE"),
+                ("q_neg_B", -3, "INVALID_QUANTITY_NONPOSITIVE"),
+                ("q_float_1_5", 1.5, "INVALID_QUANTITY_FRACTIONAL"),
+                ("q_bool_true", True, "INVALID_QUANTITY_BOOL"),
+                ("q_null", None, "INVALID_QUANTITY_NULL"),
+                ("q_string_1", "1", "INVALID_QUANTITY_TYPE"),
+                ("q_above_max", MAX_SUPPORTED_QUANTITY + 1, "INVALID_QUANTITY_OVERFLOW"),
+            ]
+            f8b_invalid_results: dict[str, bool] = {}
+            for label, bad_q, expected_code in invalid_qty_cases:
+                op_bad = f"f8b-{label}"
+                code_ctrl_bad, resp_ctrl_bad = _rpc_post(f"{urls['control']}/authorize", {
+                    "op_id": op_bad, "principal": "sre-agent", "resource": f"r-{label}",
+                    "incarnation": "inc-1", "digest": "placeholder-digest", "quantity": bad_q,
+                })
+                code_coord_bad, resp_coord_bad = _rpc_post(f"{urls['coordinator']}/reserve", {
+                    "op_id": op_bad, "principal": "sre-agent", "resource": f"r-{label}",
+                    "incarnation": "inc-1", "digest": "placeholder-digest", "quantity": bad_q,
+                    "auth_epoch": a_base["witness"]["authority_epoch"],
+                    "policy_epoch": a_base["policy_epoch"],
+                    "authority_domain": dom_f8b,
+                    "msid": a_base["witness"]["mandatory_semantic_id"],
+                })
+                code_tgt_bad, resp_tgt_bad = _rpc_post(f"{urls['target']}/commit", {
+                    "op_id": op_bad, "principal": "sre-agent", "resource": f"r-{label}",
+                    "incarnation": "inc-1", "digest": "placeholder-digest", "quantity": bad_q,
+                    "auth_witness": a_base, "coord_witness": r_base,
+                })
+                f8b_invalid_results[label] = (
+                    code_ctrl_bad == 400 and resp_ctrl_bad.get("code") == expected_code
+                    and code_coord_bad == 400 and resp_coord_bad.get("code") == expected_code
+                    and not resp_coord_bad.get("reserved") and "witness" not in resp_coord_bad
+                    and code_tgt_bad == 400 and expected_code in resp_tgt_bad.get("reasons", [])
+                )
+
+            # Arithmetic overflow guard: active=1 + q=MAX_SUPPORTED_QUANTITY overflows MAX_SUPPORTED_QUANTITY -> 400
+            dv_max = canonical_operation_digest(
+                op_id="f8b-q-max-ovf", principal="sre-agent", action_descriptor_id="act-restart",
+                resource_id="r-f8b-max", incarnation="inc-1", quantity=MAX_SUPPORTED_QUANTITY, idempotency_scope="e6-rpc",
+            )
+            code_ovf, resp_ovf = _rpc_post(f"{urls['coordinator']}/reserve", {
+                "op_id": "f8b-q-max-ovf", "principal": "sre-agent", "resource": "r-f8b-max",
+                "incarnation": "inc-1", "digest": dv_max, "quantity": MAX_SUPPORTED_QUANTITY,
+                "auth_epoch": a_base["witness"]["authority_epoch"],
+                "policy_epoch": a_base["policy_epoch"],
+                "authority_domain": dom_f8b,
+                "msid": a_base["witness"]["mandatory_semantic_id"],
+            })
+            _, st_after_invalid_q = _rpc_get(f"{urls['coordinator']}/state")
+            f8b_overflow_and_state_invariant = (
+                code_ovf == 400 and resp_ovf.get("code") == "QUANTITY_ARITHMETIC_OVERFLOW"
+                and st_after_invalid_q["active_liability"] == 1
+                and len(st_after_invalid_q["holds"]) == 1
+            )
+
+            # Valid boundary checks: q=1, q=B (on fresh B=3), q>B (4 -> CAPACITY_EXCEEDED), and q=MAX_SUPPORTED_QUANTITY with active=0 -> CAPACITY_EXCEEDED
+            dom_f8b_v = _reset_all(budget=3)
+            dv_max0 = canonical_operation_digest(
+                op_id="f8b-q-max-cap", principal="sre-agent", action_descriptor_id="act-restart",
+                resource_id="r-f8b-max0", incarnation="inc-1", quantity=MAX_SUPPORTED_QUANTITY, idempotency_scope="e6-rpc",
+            )
+            _, a_max0 = _rpc_post(f"{urls['control']}/authorize", {
+                "op_id": "f8b-q-max-cap", "principal": "sre-agent", "resource": "r-f8b-max0",
+                "incarnation": "inc-1", "digest": dv_max0, "quantity": MAX_SUPPORTED_QUANTITY,
+            })
+            code_max_cap, resp_max_cap = _rpc_post(f"{urls['coordinator']}/reserve", {
+                "op_id": "f8b-q-max-cap", "principal": "sre-agent", "resource": "r-f8b-max0",
+                "incarnation": "inc-1", "digest": dv_max0, "quantity": MAX_SUPPORTED_QUANTITY,
+                "auth_epoch": a_max0["witness"]["authority_epoch"],
+                "policy_epoch": a_max0["policy_epoch"],
+                "authority_domain": dom_f8b_v,
+                "msid": a_max0["witness"]["mandatory_semantic_id"],
+            })
+            # Valid q > B (q=4, B=3 -> CAPACITY_EXCEEDED)
+            dv_gtb = canonical_operation_digest(
+                op_id="f8b-q-gt-B", principal="sre-agent", action_descriptor_id="act-restart",
+                resource_id="r-f8b-gtb", incarnation="inc-1", quantity=4, idempotency_scope="e6-rpc",
+            )
+            _, a_gtb = _rpc_post(f"{urls['control']}/authorize", {
+                "op_id": "f8b-q-gt-B", "principal": "sre-agent", "resource": "r-f8b-gtb",
+                "incarnation": "inc-1", "digest": dv_gtb, "quantity": 4,
+            })
+            _, r_gtb = _rpc_post(f"{urls['coordinator']}/reserve", {
+                "op_id": "f8b-q-gt-B", "principal": "sre-agent", "resource": "r-f8b-gtb",
+                "incarnation": "inc-1", "digest": dv_gtb, "quantity": 4,
+                "auth_epoch": a_gtb["witness"]["authority_epoch"],
+                "policy_epoch": a_gtb["policy_epoch"],
+                "authority_domain": dom_f8b_v,
+                "msid": a_gtb["witness"]["mandatory_semantic_id"],
+            })
+            # Valid q = B (q=3, B=3 -> admitted!)
+            _, _, r_eqb = _auth_and_resv("f8b-q-eq-B", "sre-agent", "r-f8b-eqb", qty=3)
+            # Valid q = 1 on fresh B=3
+            _reset_all(budget=3)
+            _, _, r_q1 = _auth_and_resv("f8b-q-1", "sre-agent", "r-f8b-q1", qty=1)
+            f8b_valid_boundaries_ok = (
+                code_max_cap == 200 and not resp_max_cap.get("reserved") and resp_max_cap.get("code") == "CAPACITY_EXCEEDED"
+                and not r_gtb.get("reserved") and r_gtb.get("code") == "CAPACITY_EXCEEDED"
+                and bool(r_eqb.get("reserved")) and r_eqb["witness"]["reserved_quantity"] == 3
+                and bool(r_q1.get("reserved")) and r_q1["witness"]["reserved_quantity"] == 1
+            )
+
+            # --- F8c: Terminal-Reservation & Complete 9-Field Duplicate Semantics (Sec. 5.2-5.4) ---
+            dom_f8c = _reset_all(budget=6)
+            # (1) Exact retry of RESERVED hold -> same resv_id + valid witness
+            dv_c1, a_c1, r_c1 = _auth_and_resv("f8c-active-op", "sre-agent", "r-f8c-1", qty=1)
+            def _retry_resv(op_id: str, res_id: str, dv: str, a: dict[str, Any], *, qty: int = 1, budget_id: str = "disruption", msid: str | None = None, acct_ep: int | None = None) -> tuple[int, dict[str, Any]]:
+                payload_r: dict[str, Any] = {
+                    "op_id": op_id, "principal": "sre-agent", "resource": res_id,
+                    "incarnation": "inc-1", "digest": dv, "quantity": qty,
+                    "budget_id": budget_id,
+                    "auth_epoch": a["witness"]["authority_epoch"],
+                    "policy_epoch": a["policy_epoch"],
+                    "authority_domain": a["authority_domain"],
+                    "msid": msid if msid is not None else a["witness"]["mandatory_semantic_id"],
+                }
+                if acct_ep is not None:
+                    payload_r["accounting_epoch"] = acct_ep
+                return _rpc_post(f"{urls['coordinator']}/reserve", payload_r)
+
+            c_r1, resp_r1 = _retry_resv("f8c-active-op", "r-f8c-1", dv_c1, a_c1)
+            f8c_1_reserved_retry_ok = (
+                c_r1 == 200 and resp_r1.get("reserved") and bool(resp_r1.get("idempotent_retry"))
+                and resp_r1["resv_id"] == r_c1["resv_id"] and resp_r1.get("state") == "RESERVED"
+            )
+            # (2) Exact retry of EFFECT_PENDING hold -> same resv_id + valid witness
+            _rpc_post(f"{urls['coordinator']}/begin_effect", {"op_id": "f8c-active-op"})
+            c_r2, resp_r2 = _retry_resv("f8c-active-op", "r-f8c-1", dv_c1, a_c1)
+            f8c_2_effect_pending_retry_ok = (
+                c_r2 == 200 and resp_r2.get("reserved") and bool(resp_r2.get("idempotent_retry"))
+                and resp_r2["resv_id"] == r_c1["resv_id"] and resp_r2.get("state") == "EFFECT_PENDING"
+            )
+            # (3) Exact retry of OUTCOME_UNKNOWN hold -> same resv_id + valid witness
+            _rpc_post(f"{urls['coordinator']}/mark_unknown", {"op_id": "f8c-active-op"})
+            c_r3, resp_r3 = _retry_resv("f8c-active-op", "r-f8c-1", dv_c1, a_c1)
+            f8c_3_outcome_unknown_retry_ok = (
+                c_r3 == 200 and resp_r3.get("reserved") and bool(resp_r3.get("idempotent_retry"))
+                and resp_r3["resv_id"] == r_c1["resv_id"] and resp_r3.get("state") == "OUTCOME_UNKNOWN"
+            )
+            # (4) Exact retry of COMMITTED hold -> historical status ONLY, NOT reserved=True, NO witness!
+            _, cm_c1 = _rpc_post(f"{urls['target']}/commit", {
+                "op_id": "f8c-active-op", "principal": "sre-agent", "resource": "r-f8c-1",
+                "incarnation": "inc-1", "digest": dv_c1, "quantity": 1,
+                "auth_witness": a_c1, "coord_witness": r_c1,
+            })
+            assert cm_c1["admitted"], cm_c1
+            _rpc_post(f"{urls['coordinator']}/commit", {"receipt": cm_c1["receipt"], "sig": cm_c1["sig"]})
+            c_r4, resp_r4 = _retry_resv("f8c-active-op", "r-f8c-1", dv_c1, a_c1)
+            f8c_4_committed_lookup_no_witness = (
+                c_r4 == 200 and (not resp_r4.get("reserved")) and bool(resp_r4.get("historical_lookup"))
+                and resp_r4.get("state") == "COMMITTED" and "witness" not in resp_r4
+                and resp_r4.get("receipt_id") == cm_c1["receipt"]["receipt_id"]
+            )
+            # (5) Retry of RECONCILED hold -> 409 TERMINAL_RESERVATION_NOT_REUSABLE:RECONCILED, NO witness!
+            _, mr_c1 = _rpc_post(f"{urls['target']}/mark_recovered", {"op_id": "f8c-active-op"}, headers=test_hdrs)
+            _, rec_c1 = _rpc_post(f"{urls['coordinator']}/recover", {"recovery_receipt": mr_c1["recovery_receipt"], "sig": mr_c1["sig"]})
+            assert rec_c1["ok"], rec_c1
+            c_r5, resp_r5 = _retry_resv("f8c-active-op", "r-f8c-1", dv_c1, a_c1)
+            f8c_5_reconciled_rejected = (
+                c_r5 == 409 and (not resp_r5.get("reserved")) and bool(resp_r5.get("terminal"))
+                and resp_r5.get("code") == "TERMINAL_RESERVATION_NOT_REUSABLE:RECONCILED"
+                and "witness" not in resp_r5
+            )
+            # (6) Retry of RELEASED hold -> 409 TERMINAL_RESERVATION_NOT_REUSABLE:RELEASED, NO witness!
+            dv_rel, a_rel, _ = _auth_and_resv("f8c-released-op", "sre-agent", "r-f8c-rel", qty=1)
+            _rpc_post(f"{urls['coordinator']}/begin_effect", {"op_id": "f8c-released-op"})
+            _rpc_post(f"{urls['coordinator']}/mark_unknown", {"op_id": "f8c-released-op"})
+            _, rel_f8c = _rpc_post(f"{urls['coordinator']}/release_fenced", {"op_id": "f8c-released-op"})
+            assert rel_f8c["ok"] and rel_f8c["state"] == "RELEASED"
+            c_r6, resp_r6 = _retry_resv("f8c-released-op", "r-f8c-rel", dv_rel, a_rel)
+            f8c_6_released_rejected = (
+                c_r6 == 409 and (not resp_r6.get("reserved")) and bool(resp_r6.get("terminal"))
+                and resp_r6.get("code") == "TERMINAL_RESERVATION_NOT_REUSABLE:RELEASED"
+                and "witness" not in resp_r6
+            )
+            # (7) Same op_id with different quantity -> 409 CONFLICTING_OP_ID_REUSE
+            dv_bind, a_bind, r_bind = _auth_and_resv("f8c-bind-op", "sre-agent", "r-f8c-bind", qty=1)
+            dv_bind_q2 = canonical_operation_digest(
+                op_id="f8c-bind-op", principal="sre-agent", action_descriptor_id="act-restart",
+                resource_id="r-f8c-bind", incarnation="inc-1", quantity=2, idempotency_scope="e6-rpc",
+            )
+            c_r7, resp_r7 = _retry_resv("f8c-bind-op", "r-f8c-bind", dv_bind_q2, a_bind, qty=2)
+            f8c_7_diff_qty_rejected = (
+                c_r7 == 409 and resp_r7.get("code") == "CONFLICTING_OP_ID_REUSE"
+                and "quantity" in resp_r7.get("mismatches", [])
+            )
+            # (8) Same op_id with different budget_id -> 409 CONFLICTING_OP_ID_REUSE
+            c_r8, resp_r8 = _retry_resv("f8c-bind-op", "r-f8c-bind", dv_bind, a_bind, budget_id="other-budget")
+            f8c_8_diff_budget_rejected = (
+                c_r8 == 409 and resp_r8.get("code") == "CONFLICTING_OP_ID_REUSE"
+                and "budget_id" in resp_r8.get("mismatches", [])
+            )
+            # (9) Compatible tenet-only rollover (preserves msid, advances policy_epoch) remains compatible,
+            # while incompatible msid and incompatible accounting_epoch are BOTH rejected (409)!
+            _, ro_compat = _rpc_post(f"{urls['control']}/rollover", {
+                "revision": "f8c-tenet-compat", "tenet_only": True, "tenet_advisory": "Advisory update only",
+            })
+            assert ro_compat["ok"] and not ro_compat["msid_changed"], ro_compat
+            a_bind_compat = dict(a_bind, policy_epoch=ro_compat["policy_epoch"])
+            c_r9_compat, resp_r9_compat = _retry_resv("f8c-bind-op", "r-f8c-bind", dv_bind, a_bind_compat)
+            c_r9_msid, resp_r9_msid = _retry_resv("f8c-bind-op", "r-f8c-bind", dv_bind, a_bind_compat, msid="sha256:incompatible-msid")
+            # Advance accounting epoch on Coordinator (1 -> 2): old epoch-1 hold MUST NOT be silently relabeled!
+            code_aep, resp_aep = _rpc_post(f"{urls['coordinator']}/advance_accounting_epoch", {}, headers=test_hdrs)
+            assert code_aep == 200 and resp_aep["accounting_epoch"] == 2
+            c_r9_ep, resp_r9_ep = _retry_resv("f8c-bind-op", "r-f8c-bind", dv_bind, a_bind_compat)
+            f8c_9_incompatible_epoch_and_msid_rejected = (
+                c_r9_compat == 200 and bool(resp_r9_compat.get("reserved")) and resp_r9_compat["resv_id"] == r_bind["resv_id"]
+                and c_r9_msid == 409 and resp_r9_msid.get("code") == "INCOMPATIBLE_MANDATORY_SEMANTIC_ID"
+                and c_r9_ep == 409 and resp_r9_ep.get("code") == "INCOMPATIBLE_ACCOUNTING_EPOCH"
+            )
+            # (10) Retry after Coordinator SIGKILL restart preserves BOTH active idempotency AND terminal rejection
+            dv_rst, a_rst, r_rst = _auth_and_resv("f8c-post-restart-active", "sre-agent", "r-f8c-rst", qty=1)
+            _restart("coordinator")
+            c_r10_act, resp_r10_act = _retry_resv("f8c-post-restart-active", "r-f8c-rst", dv_rst, a_rst)
+            c_r10_rel, resp_r10_rel = _retry_resv("f8c-released-op", "r-f8c-rel", dv_rel, a_rel)
+            c_r10_rec, resp_r10_rec = _retry_resv("f8c-active-op", "r-f8c-1", dv_c1, a_c1)
+            f8c_10_post_restart_semantics_preserved = (
+                c_r10_act == 200 and bool(resp_r10_act.get("reserved")) and resp_r10_act["resv_id"] == r_rst["resv_id"]
+                and c_r10_rel == 409 and resp_r10_rel.get("code") == "TERMINAL_RESERVATION_NOT_REUSABLE:RELEASED"
+                and c_r10_rec == 409 and resp_r10_rec.get("code") == "TERMINAL_RESERVATION_NOT_REUSABLE:RECONCILED"
+            )
+
             return {
-                "experiment": "E6_multiprocess_cross_plane_rpc_rev7",
-                "protocol": "Option A — Acknowledged Revocation Barrier + Control Barrier Recovery + Equal-Epoch Idempotent Ack + Atomic Durable Outbox + Durable Terminal Non-Commit Fencing",
+                "experiment": "E6_multiprocess_cross_plane_rpc_rev7_1",
+                "protocol": "Option A — Acknowledged Revocation Barrier + Control Barrier Recovery + Equal-Epoch Idempotent Ack + Operation-Bound Recovery Receipt + Strict Positive Integral Quantities + Terminal-Hold Non-Reuse + Atomic Durable Outbox + Durable Terminal Non-Commit Fencing",
                 "publication_classification": "Classification 2 — Bounded process-separated qualification",
                 "evaluated_commit": PINNED_COMMIT,
                 "evaluated_version": PINNED_VERSION,
                 "architecture": "4 isolated OS subprocesses over loopback HTTP/JSON-RPC with durable SQLite state on all 4 processes",
                 "distinct_os_pids": len(set(pids.values())),
+                "observation_provenance_model": {
+                    "workload_observations_trusted_experimental_fixtures": True,
+                    "adversarial_observation_acquisition_qualified": False,
+                    "production_telemetry_authenticity_qualified": False,
+                    "scope_note": (
+                        "E6 evaluates authenticated witness composition, ordering, accounting, and protected commitment "
+                        "using trusted experimental workload observations (instance_unhealthy, projected_disruptions). "
+                        "Signing an authorization witness establishes issuer provenance and integrity over supplied inputs, "
+                        "not independent factual truth of observations or production telemetry authenticity."
+                    ),
+                },
+                "recovery_credit_model": {
+                    "mechanism": "Operation-bound HMAC-signed target_recovery_receipt (9 bound fields) verified by Coordinator /recover",
+                    "target_mark_recovered_driver_authenticated": True,
+                    "physical_recovery_proof_scope": (
+                        "The signature establishes that the trusted Target proxy durably recorded modeled recovery (recovered=1) "
+                        "before issuing recovery credit; it does not prove physical-world recovery outside the trusted target's modeled semantics."
+                    ),
+                },
+                "quantity_validation_model": {
+                    "canonical_representation": "Strict JSON integer in [1, 2^62 - 1]; rejects null, bool, float, string, <=0, >max, and active+q overflow",
+                    "max_supported_quantity": MAX_SUPPORTED_QUANTITY,
+                    "enforced_across": [
+                        "control:/authorize",
+                        "canonical_operation_digest",
+                        "coordinator:/reserve (+ SQLite CHECK quantity > 0)",
+                        "coordinator:/commit",
+                        "coordinator:/recover",
+                        "target:/commit (+ SQLite CHECK quantity > 0)",
+                        "target:/mark_recovered",
+                    ],
+                },
+                "terminal_reservation_model": {
+                    "active_retry_states": ["RESERVED", "EFFECT_PENDING", "OUTCOME_UNKNOWN"],
+                    "committed_lookup_returns_active_witness": False,
+                    "terminal_states_rejected_409": ["RELEASED", "RECONCILED"],
+                    "compatible_governance_rule": "Active hold retries require exact 9-field match (including budget_id, accounting_epoch, authority_domain, and msid); tenet-only updates preserving msid remain compatible while mandatory msid or accounting_epoch changes are rejected 409.",
+                },
                 "clock_semantics": {
                     "logical_eval_time": T0.isoformat(),
                     "logical_commit_time": (T0 + timedelta(seconds=1)).isoformat(),
@@ -3102,6 +3971,7 @@ def run_e6() -> dict[str, Any]:
                     "test_only_endpoints_outside_operational_model": [
                         "control:/reset",
                         "coordinator:/reset",
+                        "coordinator:/advance_accounting_epoch",
                         "target:/reset_db",
                         "target:/mark_recovered",
                         "monitor:/arm_drop_ack_once",
@@ -3180,6 +4050,31 @@ def run_e6() -> dict[str, Any]:
                         "cross_reset_domain_witness_rejected": f7_cross_reset_domain_rejected,
                         "unauthenticated_test_reset_blocked_403": f7_unauth_test_reset_blocked,
                     },
+                    "F8_accounting_boundaries_and_recovery": {
+                        "recovery_pre_target_rejected_and_counterexample_prevented": f8a_1_pre_recovery_rejected,
+                        "recovery_forged_and_wrong_issuer_rejected_403": f8a_2_forged_and_wrong_issuer_rejected,
+                        "recovery_valid_signed_receipt_releases_exact_liability": f8a_3_valid_recovery_releases_exact,
+                        "recovery_duplicate_idempotent_zero_extra_credit": f8a_4_duplicate_recovery_idempotent,
+                        "recovery_unknown_op_rejected_404": f8a_5_unknown_op_rejected,
+                        "recovery_uncommitted_op_rejected_409": f8a_6_uncommitted_op_rejected,
+                        "recovery_wrong_incarnation_op_or_qty_rejected_409": f8a_7_wrong_binding_rejected,
+                        "recovery_followed_by_new_legitimate_admission_ok": f8a_8_post_recovery_admission_ok,
+                        "recovery_persists_across_coordinator_sigkill_restart": f8a_9_post_restart_recovery_durable,
+                        "recovery_wrong_experimental_domain_rejected_409": f8a_10_wrong_domain_rejected,
+                        **{f"quantity_invalid_{k}_rejected_400": v for k, v in f8b_invalid_results.items()},
+                        "quantity_arithmetic_overflow_and_state_unchanged": f8b_overflow_and_state_invariant,
+                        "quantity_valid_boundaries_1_B_gtB_and_max_ok": f8b_valid_boundaries_ok,
+                        "retry_reserved_hold_idempotent_witness": f8c_1_reserved_retry_ok,
+                        "retry_effect_pending_hold_idempotent_witness": f8c_2_effect_pending_retry_ok,
+                        "retry_outcome_unknown_hold_idempotent_witness": f8c_3_outcome_unknown_retry_ok,
+                        "retry_committed_hold_historical_lookup_no_witness": f8c_4_committed_lookup_no_witness,
+                        "retry_reconciled_hold_rejected_409_no_witness": f8c_5_reconciled_rejected,
+                        "retry_released_hold_rejected_409_no_witness": f8c_6_released_rejected,
+                        "retry_same_op_different_quantity_rejected_409": f8c_7_diff_qty_rejected,
+                        "retry_same_op_different_budget_id_rejected_409": f8c_8_diff_budget_rejected,
+                        "retry_incompatible_accounting_epoch_or_msid_rejected_409": f8c_9_incompatible_epoch_and_msid_rejected,
+                        "retry_semantics_preserved_across_coordinator_sigkill_restart": f8c_10_post_restart_semantics_preserved,
+                    },
                 },
                 "event_histories": event_histories,
                 "rpc_latency_ms": {
@@ -3191,12 +4086,15 @@ def run_e6() -> dict[str, Any]:
                 },
                 "scope_boundary": (
                     "Bounded process-separated qualification (Classification 2): single-host 4-process loopback HTTP/JSON-RPC "
-                    "under Option A Acknowledged Revocation Barrier (with Control crash-restart barrier reconciliation and "
-                    "exact equal-epoch duplicate ACK), single coordinator, durable SQLite synchronous=FULL storage, "
+                    "with trusted experimental workload observations under Option A Acknowledged Revocation Barrier "
+                    "(Control crash-restart barrier reconciliation, exact equal-epoch duplicate ACK), single coordinator, "
+                    "operation-bound target recovery receipts (modeled recovery semantics), strict positive integral quantities "
+                    "(1..2^62-1), terminal-reservation non-reuse with 9-field duplicate binding, durable SQLite synchronous=FULL storage, "
                     "fail-closed single-use consumption separate from target commit (conservative availability loss on crash window), "
                     "recomputed canonical operation digest + 7-field replay binding, isolated reset domains, deterministic logical "
-                    "evidence/obligation clocks, and atomic receipt outbox with idempotent Monitor deduplication; geo-distributed "
-                    "multi-writer consensus and WAN/partitioned deployments remain explicitly deferred."
+                    "evidence/obligation clocks, and atomic receipt outbox with idempotent Monitor deduplication; "
+                    "adversarial telemetry acquisition, OS non-bypassability, real-world clock skew, cross-host single-use dedup, "
+                    "and geo-distributed multi-writer consensus remain explicitly deferred."
                 ),
             }
         finally:

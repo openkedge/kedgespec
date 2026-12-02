@@ -11,7 +11,7 @@ from pathlib import Path
 from pin_loader import PINNED_COMMIT, dependency_versions, local_provenance, sha256, verify_snapshot, write_env_manifest
 
 HERE = Path(__file__).resolve().parent
-PROTOCOL = "acac-evaluation/revision7-final-closure"
+PROTOCOL = "acac-evaluation/revision7.1-submission-freeze"
 
 
 def write(path: Path, data: dict) -> None:
@@ -67,6 +67,22 @@ def validate_results(results: dict) -> dict:
                        for f in trial["faults"])
             ):
                 raise ValueError(f"E3 safety regression: {category} {trial['trial_id']}")
+    if "e6" in results:
+        e6_cp = results["e6"].get("campaigns", {})
+        for cname, cdata in e6_cp.items():
+            failed_bools = [k for k, v in cdata.items() if isinstance(v, bool) and not v]
+            if failed_bools:
+                raise ValueError(f"E6 campaign {cname} failed checks: {failed_bools}")
+        for viol_key, cname in (
+            ("unauthorized_commits", "F1_revocation_and_linearization"),
+            ("stale_governance_commits", "F2_governance_rollover"),
+            ("violation_rounds", "F3_concurrent_burst_dropped_acks"),
+            ("duplicate_commits", "F3_concurrent_burst_dropped_acks"),
+            ("ghost_commits", "F4_terminal_non_commit_fencing"),
+            ("double_admits", "F5_durable_single_use"),
+        ):
+            if e6_cp.get(cname, {}).get(viol_key, 0) != 0:
+                raise ValueError(f"E6 safety violation in {cname}.{viol_key}")
     return {"expected": expected, "executed": observed}
 
 
@@ -84,7 +100,7 @@ def main() -> int:
     (output / "results").mkdir()
     manifest = {
         "protocol": PROTOCOL,
-        "manuscript_revision": "Revision 7 (Final Publication Closure)",
+        "manuscript_revision": "Revision 7.1 (Final Assurance Patch and Submission Freeze)",
         "specification_version": "acac-spec/0.8-draft",
         "started_at": datetime.now(UTC).isoformat(),
         "llm_study": "REPLAYED_FROM_HISTORICAL_97ecd67b",
@@ -93,8 +109,8 @@ def main() -> int:
             "Bounded Cedar fragment (6,144 states) and finite workload only",
             "E3 samples authoritative state; scheduling winners and timing vary across runs",
             "E4 synthetic assurance labels are not provider attestations",
-            "E6 qualifies single-host 4-process loopback RPC under Option A barrier with Control recovery, equal-epoch ACK, and 7-field replay binding (Classification 2); logical evidence/obligation clocks; geo-distributed multi-writer consensus deferred",
-            "Live E5/E5b episodes (720 total) were recorded against historical 0.8.0a3 (97ecd67b) and replayed unaltered from retained raw JSONs (Level B reproducibility; Codex CLI historical tokens relabeled as wrapper-reported token proxy)",
+            "E6 qualifies single-host 4-process loopback RPC under Option A barrier using trusted experimental workload observations, operation-bound target recovery receipts (modeled recovery semantics), strict positive integral quantities (1..2^62-1), terminal-hold non-reuse with 9-field duplicate binding, Control recovery, equal-epoch ACK, and 7-field replay binding (Classification 2); logical evidence/obligation clocks; adversarial telemetry acquisition, OS non-bypassability, real-world clock skew, cross-host single-use dedup, and geo-distributed multi-writer consensus deferred",
+            "Live E5/E5b episodes (720 total) were recorded against historical 0.8.0a3 (97ecd67b) and replayed unaltered from retained raw JSONs (Level B reproducibility; Codex CLI historical tokens relabeled as wrapper-reported token proxy; unequal sensitivity subsets interpreted descriptively)",
         ],
     }
     try:
