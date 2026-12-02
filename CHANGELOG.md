@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0a2
+
+- Qualify exact-operation approval, authenticated evidence, shared capacity and commit-triggered duties together for the opt-in local SQLite restart profile.
+- Report individual compatibility, joint compatibility and atomic qualification in compiler and lifecycle output. Decline deployment for uncovered combinations.
+- Add the compositional governance walkthrough, native recovery tests and bounded formal controls for release and independent evaluation.
+
 ## 0.9.0a1
 
 - Add operator-pinned registration, a public extension interface, and scoped single-use configuration approval.

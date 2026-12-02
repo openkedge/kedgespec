@@ -22,8 +22,10 @@ Use the [provider quickstart](examples/extensible-governed-execution/README.md)
 to register and invoke a custom action. Use the
 [operational quickstart](examples/operational-governance/README.md) to
 inspect adoption, review an exact approval and reconcile an uncertain
-effect. The [migration notes](docs/guides/upgrade-0.9.md) cover the
-`0.9.0a1` candidate and its reference profiles.
+effect. The [compositional governance walkthrough](examples/compositional-governance/README.md)
+exercises operator approval and shared capacity in one local restart.
+See the [0.9.0a2 migration notes](docs/guides/upgrade-0.9.md) and
+[provider compatibility matrix](docs/interoperability/compatibility.md).
 
 ## Try it
 

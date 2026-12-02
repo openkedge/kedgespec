@@ -15,7 +15,7 @@ providers=examples/cross-plane-sre/providers.yaml
 execution=examples/governed-execution/provider.yaml
 kedgespec validate "$source"
 kedgespec normalize "$source" > "$review/normalized.json"
-kedgespec compile "$source" --providers "$providers" --execution "$execution" --out "$review/compiled" > "$review/compile.json"
+kedgespec compile "$source" --providers "$providers" --execution "$execution" --unit sre --out "$review/compiled" > "$review/compile.json"
 python - "$review/compile.json" <<'PY'
 import json, sys
 with open(sys.argv[1]) as f:
@@ -43,7 +43,7 @@ updated = source.replace("revision: restart-1", "revision: restart-2")
 updated = updated.replace("resources: instance-console", "resources: [instance-console, instance-b]")
 Path(sys.argv[2]).write_text(updated)
 PY
-kedgespec plan "$source" "$review/next.yaml" --providers "$providers" --execution "$execution" --finite --review --out "$review/plan.json" > "$review/plan-output.json"
+kedgespec plan "$source" "$review/next.yaml" --providers "$providers" --execution "$execution" --unit sre --finite --review --out "$review/plan.json" > "$review/plan-output.json"
 python - "$review/plan.json" <<'PY'
 import json, sys
 with open(sys.argv[1]) as f:
@@ -75,3 +75,9 @@ its last verified declaration, and `kedgespec drift --workspace WORKSPACE`
 to inspect what it observes. Use the [CI example](../../../examples/developer-adoption/README.md)
 to gate changes in a repository. Approval and apply belong to the
 reviewed deployment process.
+
+To review exact approval and shared capacity together, follow the
+[composed compiler example](../../../examples/compositional-governance/README.md).
+Read `execution.composition` alongside `deployment_status` and
+`unsupported` in the output. The report distinguishes individual
+requirements, a common boundary and static qualification.

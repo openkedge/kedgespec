@@ -6,6 +6,14 @@ The pinned PostgreSQL reservation leaf has the
 [reviewed baseline's disposable qualification](https://github.com/openkedge/kedgespec/actions/runs/46842767991).
 These proposals describe additional capabilities for that external boundary.
 
+M17 rechecked upstream main and the pinned checkout at the same commit.
+The SQL migration still binds reservation mutation and the original attempt
+outcome in one PostgreSQL transaction. The bounded upstream receipt
+snapshot retry queries the original reservation. The release baseline's
+[disposable qualification](https://github.com/openkedge/kedgespec/actions/runs/46941065071)
+covers that leaf. The matrix below also applies to the gap between the
+M17 local composition and the external profile.
+
 | Required contract | Current gap | KedgeSpec and provider responsibilities | Failure scenario and artifact |
 | --- | --- | --- | --- |
 | Acknowledged target-side revocation | Current pre-dispatch authority lacks a durable target acknowledgment ordered against every admitted effect | KedgeSpec binds authority epoch, publication and target identity. Provider supplies an authenticated, idempotent epoch install and acknowledgment that the target orders against protected commit. | Restart the control and target before and after acknowledgment, redeliver an older epoch and race the original dispatch. Preserve target state, signed acknowledgment and native attempt results. |
@@ -21,3 +29,4 @@ deployment shares a host and provides no evidence for those upstream
 premises. External deployment still needs authorized hosts, provider
 instances, test roles, trust roots, recovery owners and failure-campaign
 approval. See the [remote plan](../milestones/10-distributed-operational-qualification.md).
+The external status remains `BLOCKED_REMOTE_ENVIRONMENT`.

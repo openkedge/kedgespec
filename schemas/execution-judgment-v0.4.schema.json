@@ -155,6 +155,8 @@
               "mandate",
               "tenet",
               "evidence",
+              "approval",
+              "reservation",
               "authority_epoch",
               "operation_binding",
               "target_state_version",

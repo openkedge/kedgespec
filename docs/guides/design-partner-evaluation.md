@@ -11,6 +11,8 @@ Independent participants are pending. Use a disposable local workspace and the r
 | Introduce and reconcile drift | Edit a disposable generated artifact. Capture observed drift and verified synchronization after approved reconciliation. |
 | Explain an independent denial | Locate the authoritative budget refusal associated with a proposal and identify one admissible alternative. |
 | Inspect capacity and a follow-up duty | Locate occupancy and a pending duty tied to a specific commit. |
+| Evaluate composed execution | Identify the outstanding approval, the admissible alternative, the terminal recovery result and the independent target observation in the [composed fixture](../../examples/compositional-governance/README.md). |
+| Register an independent local action | Use the [public registration exercise](../adoption/design-partners/custom-provider.md) to capture scope, qualification pins and a native receipt for a new isolated provider. |
 | Reuse a valid observation | Run the shared reasoning example and compare a permitted scoped reuse with refusal after expiry, revocation or scope change. |
 
 Use the [developer quickstart](developer-preview.md), [language reference](../../spec/language-reference.md) and [reasoning example](../../examples/shared-normative-reasoning/demo.py) as the participant's reference material.

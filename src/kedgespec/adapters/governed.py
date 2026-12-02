@@ -1,9 +1,10 @@
 """Shared preflight and invocation for host-enrolled local framework adapters."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from ..case import Proposal
 from ..execution.admission import AdmissionError, LocalRestart
+from ..execution.approvals import ApprovalError
 from ..execution.invocation import Phase, outcome
 from ..execution.operations import Operation
 from ..lifecycle.runtime import active_harness
@@ -16,6 +17,10 @@ FEEDBACK = {
     "EVIDENCE_MISSING": (
         "EXECUTION_REQUIREMENT_OUTSTANDING",
         "Request fresh evidence from the enrolled issuer.",
+    ),
+    "APPROVAL_OUTSTANDING": (
+        "EXECUTION_REQUIREMENT_OUTSTANDING",
+        "Obtain approval for the original operation before reserving capacity.",
     ),
     "CURRENT_MANDATORY_DENIED": ("PROHIBITED", "Evaluate a different candidate."),
     "RESERVATION_INELIGIBLE": ("PROHIBITED", "Evaluate a different candidate."),
@@ -57,6 +62,8 @@ def invoke_candidate(
     *,
     credential: bytes,
     evidence_for: Callable[[Operation], tuple[dict, ...]],
+    approvals_for: Callable[[Operation, tuple[str, ...]], Mapping[str, str]]
+    | None = None,
     publish: Callable[[dict], None] | None = None,
 ) -> dict:
     preflight = inspection["discovery"]["preflight"]
@@ -172,10 +179,31 @@ def invoke_candidate(
         except Exception:  # noqa: BLE001 - preserve provider state across callback failures
             return uncertain("RECEIPT_UNAVAILABLE")
         return report(result, Phase.HISTORICAL_RESULT, "INSPECT_ORIGINAL_RECEIPT")
+    grants = None
+    if approvals_for is not None:
+        try:
+            requests = provider.request_operation_approvals(
+                operation, binding, credential
+            )
+            grants = approvals_for(operation, requests) if requests else {}
+        except (AdmissionError, ApprovalError) as exc:
+            return report(
+                {"status": "REFUSED", "code": exc.code},
+                Phase.REQUIREMENT_OUTSTANDING,
+                "REVIEW_CURRENT_REQUIREMENTS",
+            )
+        except Exception:  # noqa: BLE001 - a failed operator callback cannot authorize dispatch
+            return report(
+                {"status": "REFUSED", "code": "APPROVAL_OUTSTANDING"},
+                Phase.REQUIREMENT_OUTSTANDING,
+                "REVIEW_CURRENT_REQUIREMENTS",
+            )
     reserved = False
     if inspection["budget"]["budgets"]:
         try:
-            reservation = provider.reserve(operation, binding, credential)
+            reservation = provider.reserve(
+                operation, binding, credential, grants=grants
+            )
         except AdmissionError as exc:
             return report(
                 {"status": "REFUSED", "code": exc.code},
@@ -221,7 +249,9 @@ def invoke_candidate(
             )
         if claimed not in {"DISPATCH_CLAIMED", "COMMITTED"}:
             return uncertain("RECONCILIATION_REQUIRED")
-        result = provider.execute(operation, binding, credential, evidence)
+        result = provider.execute(
+            operation, binding, credential, evidence, grants=grants
+        )
     except Exception:  # noqa: BLE001 - preserve provider state across callback failures
         return uncertain("DISPATCH_OUTCOME_UNKNOWN")
 

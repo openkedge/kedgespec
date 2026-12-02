@@ -4,6 +4,7 @@ import hashlib
 import json
 import sqlite3
 import threading
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -19,11 +20,17 @@ from ..lifecycle.providers import verify_execution
 from ..lifecycle.state import StateStore
 from ..lifecycle.workspace import VERSION as LIFECYCLE_VERSION
 from ..lifecycle.workspace import Workspace
-from ..nir import AGGREGATE_VERSION, FreshEvidence, Reservation, TargetPrecondition
+from ..nir import (
+    AGGREGATE_VERSION,
+    Approval,
+    FreshEvidence,
+    Reservation,
+    TargetPrecondition,
+)
 from ..reasoning.execution import dependency, execution_record
 from ..serialization import ValidationError, canonical_json, digest, validate_structure
-from . import aggregate, duties
-from .contracts import FACT, VERSION, identity
+from . import aggregate, approvals, duties
+from .contracts import ATOMIC_APPROVAL, FACT, VERSION, identity
 from .evidence import (
     Clock,
     EvidenceError,
@@ -35,6 +42,7 @@ from .evidence import (
     timestamp,
 )
 from .operations import Operation, load_operation
+from .profiles import RESTART_PROFILE
 from .target import TargetStore
 
 
@@ -70,6 +78,15 @@ class ActivePolicy:
     contract: dict
     epoch: int
 
+    @property
+    def atomic_approval(self) -> bool:
+        return (
+            self.compiled.manifest["execution"]["configuration"].get(
+                "requirement_composition"
+            )
+            == ATOMIC_APPROVAL
+        )
+
 
 def _result(status: str, records: list[dict], **fields) -> dict:
     return {"version": VERSION, "status": status, "records": records, **fields}
@@ -85,6 +102,34 @@ def _append(db: sqlite3.Connection, operation: Operation, *records: dict) -> Non
 
 def _health(row: sqlite3.Row) -> bool:
     return bool(row["unhealthy"])
+
+
+def _eligible_for_preparation(
+    active: ActivePolicy, operation: Operation, target: sqlite3.Row, now: datetime
+) -> bool:
+    snapshot = Snapshot(
+        "reservation-preflight",
+        now,
+        (
+            Observation(
+                "current-target",
+                FACT,
+                _health(target),
+                now,
+                resource=operation.action["resource"],
+                source="local_sqlite_target",
+            ),
+        ),
+    )
+    authorization = next(
+        row
+        for row in evaluate(
+            active.compiled.spec,
+            Case(Proposal(operation.action, snapshot), version="0.2"),
+        )
+        if row.type is JudgmentType.AUTHORIZATION
+    )
+    return authorization.verdict is Verdict.AUTHORIZED
 
 
 class LocalRestart:
@@ -352,7 +397,14 @@ class LocalRestart:
             )
             return "DISPATCH_CLAIMED"
 
-    def reserve(self, operation: Operation, binding: str, credential: bytes) -> dict:
+    def reserve(
+        self,
+        operation: Operation,
+        binding: str,
+        credential: bytes,
+        *,
+        grants: Mapping[str, str] | None = None,
+    ) -> dict:
         """Coordinate capacity for an operation already bound to active authority."""
         operation = load_operation(operation.document)
         with self.state.locked(), self.target.transaction() as db:
@@ -399,33 +451,14 @@ class LocalRestart:
                     raise aggregate.CapacityError(
                         "TARGET_VERSION_CHANGED", "the requested target state is stale"
                     )
-                snapshot = Snapshot(
-                    "reservation-preflight",
-                    now,
-                    (
-                        Observation(
-                            "current-target",
-                            FACT,
-                            _health(target),
-                            now,
-                            resource=resource["id"],
-                            source="local_sqlite_target",
-                        ),
-                    ),
-                )
-                authorization = next(
-                    row
-                    for row in evaluate(
-                        active.compiled.spec,
-                        Case(Proposal(operation.action, snapshot), version="0.2"),
-                    )
-                    if row.type is JudgmentType.AUTHORIZATION
-                )
-                if authorization.verdict is not Verdict.AUTHORIZED:
+                if not _eligible_for_preparation(active, operation, target, now):
                     raise aggregate.CapacityError(
                         "RESERVATION_INELIGIBLE",
                         "the current mandate and hard constraints do not admit a hold",
                     )
+                self._verified_approvals(
+                    db, active, operation, target, original, grants, now
+                )
                 amounts = aggregate.requests(
                     active.compiled.spec, operation, _health(target)
                 )
@@ -439,7 +472,7 @@ class LocalRestart:
                     amounts=amounts,
                     now=now,
                 )
-            except aggregate.CapacityError as exc:
+            except (aggregate.CapacityError, approvals.ApprovalError) as exc:
                 event = aggregate.judgment(
                     db,
                     "RESERVATION_REFUSED",
@@ -450,6 +483,157 @@ class LocalRestart:
                     governance=active.compiled.manifest["governance"],
                 )
                 return {"status": "REFUSED", "code": exc.code, "judgment": event}
+
+    @staticmethod
+    def _approval_terms(
+        active: ActivePolicy, operation: Operation, target: sqlite3.Row
+    ):
+        if not active.atomic_approval:
+            return []
+        return [
+            (rule.id, requirement.id, requirement.payload.authority)
+            for rule in active.compiled.spec.mandates
+            if rule.selector.matches(operation.action)
+            and rule.when.evaluate(lambda _: _health(target), operation.action) is True
+            for requirement in rule.requirements
+            if isinstance(requirement.payload, Approval)
+        ]
+
+    @staticmethod
+    def _approval_context(original: dict) -> dict:
+        return {
+            key: original[key]
+            for key in ("authority_epoch", "policy_epoch", "enforcement_digest")
+        }
+
+    def _verified_approvals(self, db, active, operation, target, original, grants, now):
+        references = grants if grants is not None else {}
+        expected = {
+            approvals.request_id(operation, *terms): terms
+            for terms in self._approval_terms(active, operation, target)
+        }
+        if references.keys() - expected.keys():
+            raise approvals.ApprovalError("APPROVAL_BINDING_MISMATCH")
+        return [
+            (
+                terms,
+                approvals.verify(
+                    db,
+                    request,
+                    references.get(request),
+                    operation,
+                    now,
+                    authority_context=self._approval_context(original),
+                ),
+            )
+            for request, terms in expected.items()
+        ]
+
+    def enroll_approver(self, authority: str, scope: str, credential: bytes) -> None:
+        """Enroll or rotate an operator credential at the trusted target boundary."""
+        with self.target.transaction() as db:
+            approvals.enroll(db, authority, scope, credential)
+
+    def _approval_target(self, db, active, operation, row, original):
+        if not active.atomic_approval:
+            raise approvals.ApprovalError("APPROVAL_PROFILE_UNAVAILABLE")
+        if (
+            row["receipt"] is not None
+            or row["uncertain"]
+            or self._invocation_phase(db, operation)
+        ):
+            raise approvals.ApprovalError("APPROVAL_OPERATION_NOT_PREPARED")
+        actor = operation.document["actor"]
+        authority = db.execute(
+            "SELECT epoch,enabled FROM authority WHERE principal=? AND workload=?",
+            (actor["principal"], actor["workload"]),
+        ).fetchone()
+        if (
+            authority is None
+            or not authority["enabled"]
+            or authority["epoch"] != original["authority_epoch"]
+        ):
+            raise approvals.ApprovalError("AUTHORITY_REVOKED")
+        if (
+            active.epoch != original["policy_epoch"]
+            or active.contract["governance"]["enforcement_digest"]
+            != original["enforcement_digest"]
+        ):
+            raise approvals.ApprovalError("STALE_EXECUTION_CONTRACT")
+        resource = operation.document["resource"]
+        target = db.execute(
+            "SELECT * FROM resource WHERE id=?", (resource["id"],)
+        ).fetchone()
+        if target is None or (target["incarnation"], target["version"]) != (
+            resource["incarnation"],
+            resource["state_version"],
+        ):
+            raise approvals.ApprovalError("TARGET_VERSION_CHANGED")
+        return target
+
+    def request_operation_approvals(
+        self,
+        operation: Operation,
+        binding: str,
+        credential: bytes,
+    ) -> tuple[str, ...]:
+        """Request the applicable approvals for an authenticated prepared operation."""
+        operation = load_operation(operation.document)
+        with self.state.locked(), self.target.transaction() as db:
+            self._authority(db, operation, credential)
+            row = self._lookup(db, operation, binding)
+            original = json.loads(row["data"])
+            active = self._active()
+            target = self._approval_target(db, active, operation, row, original)
+            now = self.clock.now()
+            if not _eligible_for_preparation(active, operation, target, now):
+                raise approvals.ApprovalError("APPROVAL_OPERATION_INELIGIBLE")
+            return tuple(
+                approvals.request(db, operation, *terms, now)
+                for terms in self._approval_terms(active, operation, target)
+            )
+
+    def decide_operation_approval(
+        self,
+        operation: Operation,
+        request: str,
+        credential: bytes,
+        *,
+        decision: str,
+        lifetime: int = approvals.MAX_AGE,
+    ) -> dict:
+        """Record an enrolled operator's grant, denial or revocation."""
+        operation = load_operation(operation.document)
+        with self.state.locked(), self.target.transaction() as db:
+            row = db.execute(
+                "SELECT * FROM operation WHERE id=?", (operation.id,)
+            ).fetchone()
+            if row is None or row["digest"] != operation.digest:
+                raise approvals.ApprovalError("APPROVAL_BINDING_MISMATCH")
+            original = json.loads(row["data"])
+            now = self.clock.now()
+            if decision == "GRANTED":
+                active = self._active()
+                target = self._approval_target(db, active, operation, row, original)
+                if not _eligible_for_preparation(active, operation, target, now):
+                    raise approvals.ApprovalError("APPROVAL_OPERATION_INELIGIBLE")
+                if request not in {
+                    approvals.request_id(operation, *terms)
+                    for terms in self._approval_terms(active, operation, target)
+                }:
+                    raise approvals.ApprovalError("APPROVAL_BINDING_MISMATCH")
+            return approvals.decide(
+                db,
+                request,
+                operation,
+                credential,
+                now,
+                decision=decision,
+                lifetime=lifetime,
+                authority_context=self._approval_context(original),
+                descriptor=RESTART_PROFILE.descriptor()["id"],
+                mandatory=original["enforcement_digest"],
+            )
 
     def budget_status(self, operation: Operation, credential: bytes) -> dict:
         operation = load_operation(operation.document)
@@ -580,6 +764,11 @@ class LocalRestart:
                             "contract_record": contract,
                             "bound_record": issued["id"],
                             "operation_document": operation.document,
+                            **(
+                                {"atomic_approval": True}
+                                if active.atomic_approval
+                                else {}
+                            ),
                         }
                     ),
                 ),
@@ -690,6 +879,9 @@ class LocalRestart:
                 continue
             for requirement in rule.requirements:
                 payload = requirement.payload
+                if isinstance(payload, Approval) and active.atomic_approval:
+                    # Approval has its own transactional check and journal evidence.
+                    continue
                 if isinstance(payload, FreshEvidence):
                     for item in evidence:
                         check_freshness(item, now, payload.max_age_seconds)
@@ -736,6 +928,9 @@ class LocalRestart:
     def _before_commit(self) -> None:
         """Boundary used by the reference failure-injection tests."""
 
+    def _after_approval_consumption(self) -> None:
+        """Boundary used to verify rollback of consumed grants and the pending effect."""
+
     def _acknowledge(self) -> None:
         """Acknowledge only after SQLite transaction completion."""
 
@@ -745,10 +940,15 @@ class LocalRestart:
         binding: str,
         credential: bytes,
         evidence: tuple[dict, ...],
+        *,
+        grants: Mapping[str, str] | None = None,
     ) -> dict:
         operation = load_operation(operation.document)
+        references = dict(grants) if grants is not None else None
         with self.state.locked():
-            return self._execute_locked(operation, binding, credential, evidence)
+            return self._execute_locked(
+                operation, binding, credential, evidence, references
+            )
 
     def _execute_locked(
         self,
@@ -756,6 +956,7 @@ class LocalRestart:
         binding: str,
         credential: bytes,
         evidence: tuple[dict, ...],
+        grants: Mapping[str, str] | None,
     ) -> dict:
         contract = None
         recording: list[dict] = []
@@ -887,6 +1088,54 @@ class LocalRestart:
                         freshness_expiry(item.record["observed_at"], age_limit, expiry)
                         for item in observed
                     )
+                    checked_grants = self._verified_approvals(
+                        db, active, operation, target, original, grants, admission_time
+                    )
+                    reservation_dependencies = ()
+                    if active.atomic_approval:
+                        reservation_dependencies = tuple(
+                            dependency(
+                                "reservation",
+                                hold["budget"],
+                                hold["id"],
+                                expires_at=hold["expires"],
+                            )
+                            for hold in aggregate.holdings(db, operation)
+                        )
+                        for (rule, requirement, issuer), grant in checked_grants:
+                            recording.append(
+                                execution_record(
+                                    contract,
+                                    operation,
+                                    "EXECUTION_REQUIREMENT_SATISFIED",
+                                    admission_time,
+                                    issuer=issuer,
+                                    rules=(rule,),
+                                    evidence=(grant["id"],),
+                                    dependencies=(recording[-1]["id"],),
+                                    valid_until=grant["expires_at"],
+                                    explanation={
+                                        "requirement": requirement,
+                                        "kind": "approval",
+                                    },
+                                )
+                            )
+                        evidence_ids += tuple(
+                            grant["id"] for _, grant in checked_grants
+                        )
+                    admission_expiry = min(
+                        (
+                            expiry,
+                            *(
+                                datetime.fromisoformat(grant["expires_at"])
+                                for _, grant in checked_grants
+                            ),
+                            *(
+                                datetime.fromisoformat(hold["expires_at"])
+                                for hold in reservation_dependencies
+                            ),
+                        )
+                    )
                     typed = (
                         dependency("policy", "epoch", active.epoch),
                         dependency("authority_epoch", "principal", authority["epoch"]),
@@ -913,6 +1162,16 @@ class LocalRestart:
                             )
                             for item in observed
                         ),
+                        *reservation_dependencies,
+                        *(
+                            dependency(
+                                "approval",
+                                grant["request"],
+                                grant["id"],
+                                expires_at=grant["expires_at"],
+                            )
+                            for _, grant in checked_grants
+                        ),
                     )
                     admission = execution_record(
                         contract,
@@ -921,7 +1180,7 @@ class LocalRestart:
                         admission_time,
                         evidence=evidence_ids,
                         rules=applied_rules,
-                        valid_until=timestamp(expiry),
+                        valid_until=timestamp(admission_expiry),
                         dependencies=(recording[-1]["id"],),
                         typed=typed,
                         explanation={
@@ -930,7 +1189,12 @@ class LocalRestart:
                             "effect_boundary": "sqlite_restart_commit",
                         },
                     )
-                except (AdmissionError, EvidenceError, aggregate.CapacityError) as exc:
+                except (
+                    AdmissionError,
+                    EvidenceError,
+                    aggregate.CapacityError,
+                    approvals.ApprovalError,
+                ) as exc:
                     event = (
                         "EVIDENCE_REJECTED"
                         if isinstance(exc, EvidenceError)
@@ -1024,6 +1288,29 @@ class LocalRestart:
                         check_freshness(
                             observed_item, ready_to_commit, requirement.max_age_seconds
                         )
+                if coordinated:
+                    aggregate.validate(
+                        db,
+                        spec,
+                        operation,
+                        row,
+                        active.epoch,
+                        authority["epoch"],
+                        amounts,
+                        ready_to_commit,
+                    )
+                if checked_grants:
+                    for _, grant in self._verified_approvals(
+                        db,
+                        rechecked,
+                        operation,
+                        target,
+                        original,
+                        grants,
+                        ready_to_commit,
+                    ):
+                        approvals.consume(db, grant, ready_to_commit)
+                    self._after_approval_consumption()
                 receipt_body = {
                     "version": VERSION,
                     "operation": {"id": operation.id, "digest": operation.digest},
@@ -1043,16 +1330,6 @@ class LocalRestart:
                 }
                 validate_structure("effect-receipt", receipt, VERSION)
                 if coordinated:
-                    aggregate.validate(
-                        db,
-                        spec,
-                        operation,
-                        row,
-                        active.epoch,
-                        authority["epoch"],
-                        amounts,
-                        ready_to_commit,
-                    )
                     aggregate.advance(
                         db,
                         operation,
@@ -1094,7 +1371,13 @@ class LocalRestart:
             )
         except AdmissionError as exc:
             return self._record_unbound_rejection(operation, exc)
-        except (OSError, sqlite3.Error, EvidenceError, aggregate.CapacityError) as exc:
+        except (
+            OSError,
+            sqlite3.Error,
+            EvidenceError,
+            aggregate.CapacityError,
+            approvals.ApprovalError,
+        ) as exc:
             if contract is None:
                 return _result("OUTCOME_UNKNOWN", [], code="TARGET_UNAVAILABLE")
             return self._record_failed_io(operation, contract, commit_started, exc)
@@ -1153,7 +1436,11 @@ class LocalRestart:
                         db, operation, "RESERVED", "OUTCOME_UNKNOWN", self.clock.now()
                     )
                     db.execute(
-                        "UPDATE operation SET uncertain=1 WHERE id=? AND receipt IS NULL",
+                        """UPDATE operation SET uncertain=1 WHERE id=? AND receipt IS NULL
+                           AND NOT EXISTS (
+                               SELECT 1 FROM invocation_progress
+                               WHERE operation_id=operation.id AND phase='PROVEN_NON_COMMIT'
+                           )""",
                         (operation.id,),
                     )
                 if not uncertain:
@@ -1215,10 +1502,17 @@ class LocalRestart:
             )
             db.execute("UPDATE operation SET uncertain=0 WHERE id=?", (operation.id,))
             if receipt is None:
-                db.execute(
-                    "UPDATE invocation_progress SET phase='PROVEN_NON_COMMIT' WHERE operation_id=?",
-                    (operation.id,),
-                )
+                if metadata.get("atomic_approval"):
+                    db.execute(
+                        """INSERT INTO invocation_progress VALUES (?, 'PROVEN_NON_COMMIT')
+                           ON CONFLICT(operation_id) DO UPDATE SET phase=excluded.phase""",
+                        (operation.id,),
+                    )
+                else:
+                    db.execute(
+                        "UPDATE invocation_progress SET phase='PROVEN_NON_COMMIT' WHERE operation_id=?",
+                        (operation.id,),
+                    )
                 for prior in ("RESERVED", "OUTCOME_UNKNOWN"):
                     aggregate.advance(
                         db, operation, prior, "RELEASED", self.clock.now()

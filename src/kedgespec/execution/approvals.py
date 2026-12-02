@@ -56,14 +56,25 @@ def _event(db, identifier, event, now):
     )
 
 
-def request(db, operation, rule, requirement, authority, now) -> str:
-    terms = {
+def _request_terms(operation, rule, requirement, authority):
+    return {
         "operation": operation.digest,
         "rule": rule,
         "requirement": requirement,
         "authority": authority,
         "scope": operation.action["scope"],
     }
+
+
+def request_id(operation, rule, requirement, authority) -> str:
+    return identity(
+        "local-approval-request",
+        _request_terms(operation, rule, requirement, authority),
+    )
+
+
+def request(db, operation, rule, requirement, authority, now) -> str:
+    terms = _request_terms(operation, rule, requirement, authority)
     identifier = identity("local-approval-request", terms)
     added = db.execute(
         """INSERT OR IGNORE INTO operation_approval(id,operation,rule,requirement,authority,scope,state)
@@ -97,6 +108,8 @@ def decide(
     *,
     decision,
     authority_context,
+    descriptor=None,
+    mandatory=None,
     lifetime=MAX_AGE,
 ) -> dict:
     row = db.execute(
@@ -124,10 +137,10 @@ def decide(
         "operation": operation.digest,
         "actor": bound["actor"],
         "action": bound["action"],
-        "descriptor": bound["descriptor"],
+        "descriptor": bound["descriptor"] if descriptor is None else descriptor,
         "resource": bound["resource"],
         "parameters": bound["parameters"],
-        "mandatory": bound["mandatory"],
+        "mandatory": bound["mandatory"] if mandatory is None else mandatory,
         "audience": bound["audience"],
         "authority": row["authority"],
         "authority_context": authority_context,
@@ -152,7 +165,9 @@ def decide(
     return grant
 
 
-def verify(db, identifier, presented, operation, now) -> dict:
+def verify(
+    db, identifier, presented, operation, now, *, authority_context=None
+) -> dict:
     if presented is None:
         raise ApprovalError("APPROVAL_OUTSTANDING")
     row = db.execute(
@@ -164,7 +179,10 @@ def verify(db, identifier, presented, operation, now) -> dict:
     if row is None or not row["envelope"] or row["operation"] != operation.digest:
         raise ApprovalError("APPROVAL_BINDING_MISMATCH")
     grant = json.loads(row["envelope"])
-    if presented != grant["id"]:
+    if presented != grant["id"] or (
+        authority_context is not None
+        and authority_context != grant["authority_context"]
+    ):
         raise ApprovalError("APPROVAL_BINDING_MISMATCH")
     if (
         row["state"] != "GRANTED"

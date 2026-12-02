@@ -97,3 +97,20 @@ traces. The separate bounded composition gate records Models A and B and
 their mutant controls. Those finite models do not establish refinement
 of the new single-store configuration provider. That boundary is
 exercised by the native concurrent and rollback regression.
+
+## Local atomic requirement composition
+
+`AtomicRequirementComposition` checks a finite abstraction of two possible
+operations sharing one unit of capacity. Approval is exact and single-use.
+The commit captures current authorization, target identity, reservation and
+freshness. Failure before SQLite commit is modeled as stuttering. Queries
+may recover a lost acknowledgment. Verified recovery or terminal fencing can
+free liability. The historical receipt and commit-triggered duty persist.
+
+Four negative controls remove the approval check, accept stale evidence,
+release unresolved liability, or consume approval outside the atomic
+transition. Each must fail its named invariant. This model uses symbolic
+epochs and freshness and abstracts the native Cedar and database engines.
+The native composition tests check the actual transaction, clocks, receipt
+and independently observed target state. The existing bounded split-store
+models and Z3 refinement checks retain their original scopes.

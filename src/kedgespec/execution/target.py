@@ -38,9 +38,10 @@ class TargetStore:
                 );
             """)
             from .aggregate import SCHEMA as aggregate_schema
+            from .approvals import SCHEMA as approval_schema
             from .duties import SCHEMA as duty_schema
 
-            db.executescript(aggregate_schema + duty_schema)
+            db.executescript(aggregate_schema + approval_schema + duty_schema)
 
     @contextmanager
     def transaction(self) -> Iterator[sqlite3.Connection]:

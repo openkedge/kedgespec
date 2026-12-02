@@ -53,3 +53,7 @@ execution witness. No cloud resources, paid
 inference or production credentials are required.
 
 The [custom provider path](../../../examples/extensible-governed-execution/README.md) covers exact-operation approval and registration. The [operational quickstart](../../../examples/operational-governance/README.md) covers scoped recovery and capacity draining.
+
+Run the [composed restart quickstart](../../../examples/compositional-governance/README.md)
+to observe approval refusal, approved capacity contention, a lost
+acknowledgment and independent target state in one local profile.

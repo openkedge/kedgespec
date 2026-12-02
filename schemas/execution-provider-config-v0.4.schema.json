@@ -24,6 +24,9 @@
       "type": "string",
       "minLength": 1
     },
+    "requirement_composition": {
+      "const": "local_atomic_approval"
+    },
     "capacity_contraction": {
       "enum": [
         "reject",

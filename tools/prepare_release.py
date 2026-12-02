@@ -133,6 +133,10 @@ def main() -> None:
             "examples/interoperable-agent-governance",
             "examples/extensible-governed-execution",
             "examples/operational-governance",
+            "examples/compositional-governance",
+            "docs/releases",
+            "docs/adoption",
+            "docs/guides",
             "examples/cross-plane-sre/providers.yaml",
             "docs/milestones/14-extensible-governed-execution.md",
             "docs/milestones/15-operational-governance.md",
@@ -146,6 +150,7 @@ def main() -> None:
             "tests/integration/test_governed_frameworks.py",
             "tests/integration/test_preview_providers.py",
             "tests/execution/test_protected_restart.py",
+            "tests/execution/test_compositional_execution.py",
             "docs/qualification/m11-agents-observation.json",
         ]
     )
@@ -178,6 +183,8 @@ def main() -> None:
             "LICENSE",
             "SECURITY.md",
             "examples/operational-governance",
+            "examples/compositional-governance",
+            "docs/interoperability/compositional-execution.md",
             "examples/extensible-governed-execution",
             "examples/multi-agent-governance",
             "examples/cross-plane-sre/providers.yaml",
@@ -235,6 +242,10 @@ def main() -> None:
         "frozen_publication_commit": "0fed0b8731ba176b49dc7684e24e3f224c323ca7",
         "revision_71_snapshot": "286180400f581a3c76bbc908d6f82a87d1842c16",
         "qualification_scope": "Disposable single-host reference. External deployment acceptance remains separate.",
+        "execution_compositions": {
+            "local_atomic_approval": "QUALIFIED_ATOMIC_COMPOSITION",
+            "qualified_split_store_profiles": [],
+        },
         "build_timestamp_epoch": epoch,
         "artifacts": artifacts,
     }

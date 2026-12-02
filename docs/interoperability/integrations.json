@@ -168,6 +168,31 @@
         "tests/integration/test_extensible_execution.py",
         "tests/integration/test_operational_governance.py"
       ]
+    },
+    {
+      "component": "Local atomic approval",
+      "version": "local_atomic_approval",
+      "profile": "NIR 0.6 local restart composition",
+      "operation_domain": "Approved restart_instance@1 with scoped shared occupancy",
+      "status": "OPERATIONALLY_QUALIFIED",
+      "native_dependencies": [
+        "SQLite",
+        "cedarpy 4.12.2"
+      ],
+      "configuration": [
+        "Explicit opt-in",
+        "Enrolled workload, issuer, approver and recovery verifier",
+        "One local target and governance workspace"
+      ],
+      "limitations": [
+        "Single-host reference with one SQLite writer boundary",
+        "No qualified split-store composition"
+      ],
+      "evidence": [
+        "tests/execution/test_compositional_execution.py",
+        "formal/tla/AtomicRequirementComposition.tla",
+        "examples/compositional-governance/demo.py"
+      ]
     }
   ]
 }

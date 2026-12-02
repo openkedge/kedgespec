@@ -1,0 +1,8 @@
+{
+  "version": "0.4",
+  "provider": "local_sqlite",
+  "id": "local-sqlite",
+  "evidence_profile": "trusted_monitoring",
+  "audience": "local/restart",
+  "requirement_composition": "local_atomic_approval"
+}

@@ -4,6 +4,13 @@ Report a suspected vulnerability privately through the repository's [security ad
 
 The preview assumes a trusted workspace owner, protected SQLite state and approval files, an independent effect writer and clock, approved issuer roles, and operator-installed providers. Protect filesystem permissions and authenticate the reasoning view at the host boundary. Provider and source checks detect substitution in these assumptions. Host or database administrator compromise requires a different trust model and independently anchored evidence.
 
+For the [opt-in composition](docs/interoperability/compositional-execution.md),
+the operator enrolls separate workload, approval, evidence and recovery
+credentials. The local protected SQLite writer orders approval revocation
+and consumption with the target mutation. The trusted governance lock
+orders cooperating policy updates. Scope the database and enrollment APIs
+to the operator boundary and retain receipt and approval history together.
+
 | Concern | Tested or documented control |
 | --- | --- |
 | Agent-controlled inputs and evidence forgery | Typed closed operations, exact actor/resource bindings, enrolled evidence and trusted time, native admission |

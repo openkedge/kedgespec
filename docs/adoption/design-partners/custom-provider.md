@@ -24,3 +24,26 @@ diagnostic usefulness and unresolved features. Use the
 [consented study protocol](../onboarding-study.md). Exit after an
 independent developer can reproduce the scoped result and explain the
 boundary, or document the blocking requirement.
+
+## Independent action exercise
+
+Start with the publicly released provider kit and a clean virtual
+environment. Follow the SDK quickstart to create a distinct action, for
+example writing a review flag on a local test record. Give it its own
+action ID, closed parameter schema, resource scope, evidence fact and
+operator authority. Bind an independently approved implementation and
+qualification digest. Keep any storage and writer changes inside the new
+provider and its fixture. Use the public registry, projections and
+invocation APIs with the existing normative evaluator.
+
+Record a compile-time refusal for an unsupported requirement, an
+outstanding or revoked approval, and one approved mutation with the
+original receipt and duty after a lost reply. Verify the new record from
+an independent read path. In this exercise the public registration
+profile has `accounting: none`. Compare its scope with the
+[composed reference](../../../examples/compositional-governance/README.md)
+and explain what shared boundary a capacity requirement would need.
+
+Capture elapsed time, consulted documentation, assistance and specific
+diagnostics in the [participant record](../onboarding-record.template.json).
+Record actual participant feedback when it is available.

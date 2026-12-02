@@ -8,7 +8,7 @@ from typing import Literal, Protocol
 from ..adapters import cedar, harness
 from ..compiler.coverage import HARNESS_VERSION
 from ..compiler.pipeline import MANIFEST, SOURCE, Compilation, read_compilation
-from ..execution.contracts import EC_ARTIFACT, verify_contract
+from ..execution.contracts import ATOMIC_APPROVAL, EC_ARTIFACT, verify_contract
 from ..sdk import Harness
 from ..serialization import (
     ValidationError,
@@ -351,4 +351,11 @@ def verify_execution(compiled: Compilation) -> dict:
         raise ValidationError(
             "the active effect provider does not bind the validated NEC"
         )
+    if execution["configuration"].get("requirement_composition") == ATOMIC_APPROVAL:
+        coverage = execution.get("composition", {})
+        if (
+            coverage.get("status") != "QUALIFIED_ATOMIC_COMPOSITION"
+            or coverage.get("boundary") != "sqlite_restart_commit"
+        ):
+            raise ValidationError("the local approval composition is unqualified")
     return contract

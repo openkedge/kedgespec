@@ -12,6 +12,7 @@ from ..compiler.analysis import MandatoryRule, analyze_rule, walk
 from ..nir import (
     AGGREGATE_VERSION,
     MAX_QUANTITY,
+    Approval,
     FreshEvidence,
     HardModality,
     HardPolicy,
@@ -36,6 +37,19 @@ VERSION = "0.4"
 EC_ARTIFACT = "execution.contract.json"
 ACTION = {"type": RESTART_PROFILE.action, "version": RESTART_PROFILE.version}
 FACT = RESTART_PROFILE.fact
+ATOMIC_APPROVAL = "local_atomic_approval"
+
+
+def _covers(trigger, selector) -> bool:
+    return all(
+        "*" in outer or inner <= outer
+        for outer, inner in (
+            (trigger.principals, selector.principals),
+            (trigger.actions, selector.actions),
+            (trigger.resources, selector.resources),
+            (trigger.scopes, selector.scopes),
+        )
+    )
 
 
 def identity(domain: str, body: object) -> str:
@@ -78,6 +92,8 @@ def extend(compiled: Compilation, configuration: dict, unit: str) -> Compilation
 
     local = configuration["provider"] == "local_sqlite"
     aggregate = spec.version == AGGREGATE_VERSION and local
+    composition = configuration.get("requirement_composition") == ATOMIC_APPROVAL
+    approval_rules = []
     if aggregate:
         for budget in spec.budgets.values():
             if budget.accounting != "concurrent_occupancy":
@@ -131,6 +147,7 @@ def extend(compiled: Compilation, configuration: dict, unit: str) -> Compilation
             )
         has_fresh = False
         has_reservation = False
+        has_approval = False
         for requirement in item.requirements:
             payload = requirement.payload
             data = requirement_payload_data(payload) if payload is not None else None
@@ -181,6 +198,17 @@ def extend(compiled: Compilation, configuration: dict, unit: str) -> Compilation
                     )
                 )
                 has_reservation = has_reservation or supported
+            elif isinstance(payload, Approval) and composition:
+                supported = (
+                    aggregate
+                    and payload.binding == "exact_action"
+                    and payload.authority != "*"
+                    and item in spec.mandates
+                    and item.selector.actions == {profile.action}
+                    and len(item.selector.scopes) == 1
+                    and "*" not in item.selector.scopes
+                )
+                has_approval = has_approval or supported
             if supported and local:
                 covered.add((item.id, requirement.id))
             else:
@@ -201,6 +229,29 @@ def extend(compiled: Compilation, configuration: dict, unit: str) -> Compilation
                 "RESERVATION_COVERAGE_REQUIRED",
                 "Every aggregate restart mandate requires a scoped coordinated reservation.",
             )
+        if has_approval:
+            approval_rules.append(item.id)
+            if not (
+                aggregate
+                and has_fresh
+                and has_reservation
+                and any(
+                    duty.durable is not None and _covers(duty.trigger, item.selector)
+                    for duty in spec.obligations
+                )
+            ):
+                gap(
+                    item.id,
+                    "COMPOSITION_BOUNDARY_UNRESOLVED",
+                    "An approved mandate needs its own covered freshness and reservation requirements and a durable duty covering its selector.",
+                )
+    if composition and not approval_rules:
+        gap(
+            "$execution",
+            "COMPOSITION_APPROVAL_REQUIRED",
+            "The composed profile requires an exact approval on a concrete restart mandate.",
+        )
+    jointly_compatible = composition and local and not unsupported
     # v0.2 marks all execution requirements as unsupported. Preserve unrelated mandatory errors.
     for entry in manifest["unsupported"]:
         if entry["code"] == "UNSUPPORTED_REQUIREMENT" or (
@@ -337,6 +388,8 @@ def extend(compiled: Compilation, configuration: dict, unit: str) -> Compilation
             "release": "verified_target_recovery_or_proven_unused",
             "recovery": "reconcile_original_sqlite_operation",
         }
+    if composition and approval_rules:
+        capabilities["requirements"].append("approval")
     if local and not unsupported and compiled.projection is None:
         gap(
             "$cedar",
@@ -378,5 +431,28 @@ def extend(compiled: Compilation, configuration: dict, unit: str) -> Compilation
             "qualification": "LOCAL_REFERENCE" if local else "UNQUALIFIED",
         },
     )
+    if composition or any(row["kind"] == "approval" for row in requirements):
+        manifest["execution"]["composition"] = {
+            "profile": ATOMIC_APPROVAL if composition else None,
+            "status": "QUALIFIED_ATOMIC_COMPOSITION"
+            if ready
+            else "JOINT_COMPATIBILITY"
+            if jointly_compatible
+            else "UNSUPPORTED_OR_UNRESOLVED",
+            "jointly_compatible": jointly_compatible,
+            "boundary": "sqlite_restart_commit" if jointly_compatible else None,
+            "rules": sorted(approval_rules),
+            "requirements": [
+                {
+                    "rule": row["rule"],
+                    "requirement": row["id"],
+                    "kind": row["kind"],
+                    "status": "INDIVIDUAL_COMPATIBILITY"
+                    if (row["rule"], row["id"]) in covered
+                    else "UNSUPPORTED_OR_UNRESOLVED",
+                }
+                for row in requirements
+            ],
+        }
     validate_structure("compilation-manifest", manifest, VERSION)
     return replace(compiled, manifest=manifest, artifacts=artifacts)

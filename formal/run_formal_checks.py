@@ -32,6 +32,10 @@ TLC_STATES = re.compile(r"([\d,]+) distinct states found, 0 states left on queue
 TIMEOUT = 180
 
 MUTANTS = {
+    "AtomicRequirementComposition_Mutant_BypassApproval": "AllMandatoryAtCommit",
+    "AtomicRequirementComposition_Mutant_StaleEvidence": "AllMandatoryAtCommit",
+    "AtomicRequirementComposition_Mutant_PrematureRelease": "LiabilityPreserved",
+    "AtomicRequirementComposition_Mutant_NonAtomicConsumption": "AtomicOutcome",
     "ReservationDraining_Mutant_AdmitWhileDraining": "AdmitSafety",
     "ReservationDraining_Mutant_UnverifiedRecovery": "DrainingModeBound",
     "ReservationDraining_Mutant_UnfencedRelease": "UnknownReleaseRequiresFence",

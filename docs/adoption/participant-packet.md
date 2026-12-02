@@ -17,6 +17,13 @@ do not need implementation access or a model account.
    Locate the refused tool call and the authorized preference deviation.
    Find the committed receipt and the pending duty in the native fixture.
    Save the result summary.
+4. **Composed assurance.** Run the [composed example](../../examples/compositional-governance/README.md).
+   Identify the preferred operation's outstanding approval, one admitted
+   alternative, the reservation limit and a revoked approval. Trace the
+   recovered receipt to a duty and the separately observed target version.
+5. **Register an isolated action.** Follow the [public action exercise](design-partners/custom-provider.md).
+   Bring a new disposable action and record its scope, registration pin,
+   admission evidence, failure case and original receipt.
 
 Start the task timer before opening each quickstart. Stop it when you get
 the first requested result. Stop after 20 minutes if you are still blocked.

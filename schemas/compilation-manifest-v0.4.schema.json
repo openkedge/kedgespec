@@ -297,6 +297,9 @@
               "type": "string",
               "minLength": 1
             },
+            "requirement_composition": {
+              "const": "local_atomic_approval"
+            },
             "capacity_contraction": {
               "enum": [
                 "reject",
@@ -327,6 +330,40 @@
         },
         "capability_profile": {
           "type": "object"
+        },
+        "composition": {
+          "type": "object",
+          "properties": {
+            "profile": {"enum": [null, "local_atomic_approval"]},
+            "status": {
+              "enum": [
+                "INDIVIDUAL_COMPATIBILITY",
+                "JOINT_COMPATIBILITY",
+                "QUALIFIED_ATOMIC_COMPOSITION",
+                "QUALIFIED_SPLIT_STORE_COMPOSITION",
+                "UNSUPPORTED_OR_UNRESOLVED"
+              ]
+            },
+            "jointly_compatible": {"type": "boolean"},
+            "boundary": {"enum": [null, "sqlite_restart_commit"]},
+            "rules": {"type": "array", "items": {"type": "string"}},
+            "requirements": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "rule": {"type": "string"},
+                  "requirement": {"type": "string"},
+                  "kind": {"type": "string"},
+                  "status": {"enum": ["INDIVIDUAL_COMPATIBILITY", "UNSUPPORTED_OR_UNRESOLVED"]}
+                },
+                "required": ["rule", "requirement", "kind", "status"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["profile", "status", "jointly_compatible", "boundary", "rules", "requirements"],
+          "additionalProperties": false
         },
         "qualification": {
           "enum": [

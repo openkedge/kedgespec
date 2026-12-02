@@ -12,6 +12,8 @@ _CHANGE = {
     "mandate": "REVALIDATE_AUTHORITY",
     "tenet": "RECONSIDER_PREFERENCE",
     "evidence": "REFRESH_EVIDENCE",
+    "approval": "READMIT",
+    "reservation": "READMIT",
     "authority_epoch": "REVALIDATE_AUTHORITY",
     "operation_binding": "REJECT_SUBSTITUTION",
     "target_state_version": "REVALIDATE_TARGET",

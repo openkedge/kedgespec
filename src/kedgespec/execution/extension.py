@@ -382,6 +382,11 @@ class RegisteredAction:
             "profile": self.compilation.spec.version,
             "projections": deepcopy(self.compilation.manifest["artifacts"]),
             "requirements": deepcopy(self.contract["requirements"]),
+            "composition": {
+                "status": "INDIVIDUAL_COMPATIBILITY",
+                "accounting": "none",
+                "with_coordinated_capacity": "UNSUPPORTED_OR_UNRESOLVED",
+            },
         }
 
     def authorize(self, proposal):
