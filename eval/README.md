@@ -2,12 +2,12 @@
 
 | Identity | Value |
 |---|---|
-| Current protocol | `acac-evaluation/revision7-final-closure` |
+| Current protocol | `acac-evaluation/revision7.1-submission-freeze` |
 | Evaluated deterministic implementation | `93329cadafb2705795300fbb3574cafd86c56cc2` (KedgeSpec `v0.8.0a4`, M1–M7 native hardened) |
 | Retained live-LLM implementation (E5/E5b) | `97ecd67b8e8c44ddf9a9dbe60184259c50113c60` (KedgeSpec `v0.8.0a3`, Level B replay) |
-| Evaluation harness | Checkout Git commit, `dirty_worktree` flag, and SHA-256 of evaluation sources recorded per run |
+| Evaluation harness | `61b6d743ba704be081bf2cca3b9899a207d59b80` (`revision-7.1-freeze`); each rerun records checkout commit, `dirty_worktree`, and `18/18` harness source SHA-256s |
 | Reference specification | [SPEC.md](../SPEC.md) (`acac-spec/0.8-draft`, implementation-independent) and [normative-semantics.md](../spec/normative-semantics.md) |
-| Retained outputs | Latest Revision 7 outputs in `eval/results/`, `eval/generated/`, `eval/manifest.json`, and `eval/historical_llm_manifest.json` |
+| Retained outputs | Verified Revision 7.1 snapshot `286180400f581a3c76bbc908d6f82a87d1842c16` (`F1`–`F8`, `30/30` `F8`) in `eval/results/`, `eval/generated/`, `eval/manifest.json`, `eval/historical_llm_manifest.json`, [ARTIFACT_INDEX.md](ARTIFACT_INDEX.md), and [REVISION7_1_VERIFICATION_REPORT.md](REVISION7_1_VERIFICATION_REPORT.md) |
 
 ## Reproducibility Levels
 
