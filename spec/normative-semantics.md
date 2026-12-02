@@ -1,5 +1,7 @@
 # Normative semantics v0.1
 
+This document describes the evaluator semantics associated with the legacy `acac-portable/0.1` profile. The [0.8 reference draft](../SPEC.md) separately specifies SCC choice and distinguishes obligation fulfillment from evidence delivery. [Profile compatibility](../conformance/specification-version.json)
+
 The governance revision defines `N = (H, M, T, O)`. `H` contains `MUST` constraints and `MUST_NOT` prohibitions. `M` contains `MAY` mandates. `T` contains `SHOULD` and `SHOULD_NOT` tenets. `O` contains event-triggered obligations. Rule IDs are unique across these sets. JSON array order contributes to artifact identity and presentation order. It supplies no rule priority.
 
 ## Lexicographic constrained choice

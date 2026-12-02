@@ -1,6 +1,8 @@
 # Portable ACaC conformance vectors
 
-The suite targets [Reference Specification v0.1](../SPEC.md). The runner needs Python 3.11 or newer and the standard library. The external adapter can use any implementation language.
+The suite targets the `acac-portable/0.1` semantic profile defined at the [M9B specification revision](https://github.com/openkedge/kedgespec/blob/dfc9859631ef336f13ab3b2c4d154c66bf1de98c/SPEC.md). It uses the stable `acac-conformance/1` JSON exchange. The runner needs Python 3.11 or newer and the standard library. The external adapter can use any implementation language.
+
+The [0.8 draft](../SPEC.md) retains the v0.1 IDs for traceability. Reports identify the portable profile and explicitly scope out draft P1–P6 conformance. In particular, the legacy aggregate vectors assume a fixed bound or conservative contraction. The draft separately defines dynamic draining. [Profile compatibility](specification-version.json), [Requirement-level evidence](requirements.json)
 
 ```sh
 python conformance/run.py --implementation my-engine@revision --profile CORE \

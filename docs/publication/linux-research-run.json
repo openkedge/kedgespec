@@ -1,0 +1,136 @@
+{
+  "protocol": "acac-evaluation/revision7-final-closure",
+  "manuscript_revision": "Revision 7 (Final Publication Closure)",
+  "specification_version": "acac-spec/0.8-draft",
+  "started_at": "2026-12-02T02:53:39.001331+00:00",
+  "llm_study": "REPLAYED_FROM_HISTORICAL_97ecd67b",
+  "qualification": "PASSED_BOUNDED_RESEARCH",
+  "limitations": [
+    "Bounded Cedar fragment (6,144 states) and finite workload only",
+    "E3 samples authoritative state; scheduling winners and timing vary across runs",
+    "E4 synthetic assurance labels are not provider attestations",
+    "E6 qualifies single-host 4-process loopback RPC under Option A barrier with Control recovery, equal-epoch ACK, and 7-field replay binding (Classification 2); logical evidence/obligation clocks; geo-distributed multi-writer consensus deferred",
+    "Live E5/E5b episodes (720 total) were recorded against historical 0.8.0a3 (97ecd67b) and replayed unaltered from retained raw JSONs (Level B reproducibility; Codex CLI historical tokens relabeled as wrapper-reported token proxy)"
+  ],
+  "environment": {
+    "evaluated_repo": "https://github.com/openkedge/kedgespec",
+    "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+    "evaluated_package_version": "0.8.0a4",
+    "historical_llm_commit": "97ecd67b8e8c44ddf9a9dbe60184259c50113c60",
+    "historical_llm_package_version": "0.8.0a3",
+    "local_head_commit": "09e54e5f36b4f953f26c6844dca3975226008a2b",
+    "local_origin_main_commit": "09e54e5f36b4f953f26c6844dca3975226008a2b",
+    "public_reachability": "evaluated commit 93329cad and historical LLM commit 97ecd67b verified publicly reachable on github.com/openkedge/kedgespec; harness commit reachability verified separately",
+    "harness_checkout_commit": "09e54e5f36b4f953f26c6844dca3975226008a2b",
+    "dirty_worktree": false,
+    "harness_source_sha256": {
+      "coordination_benchmark.py": "c162199fb63b5868fc16495db1ec83742563652f89618437a5b64eac08d62708",
+      "llm_study.py": "d5b0e85acf3915f5fb465f5d6df23483eec2aff8c7687755b01ae00a28518632",
+      "oracles.py": "1d39dae088895d5d6bee4df2dddba5d586415b910e3dbc0c36d34b75e6e75de6",
+      "pin_loader.py": "e0f6073f990c0313375f63efab4bc23ba0e524922e6a9851c81320957c860919",
+      "process_results.py": "a31cf76b47dfc6823e17744b5ca1d814a7d1cfd2077e51d8d9e883788f23c297",
+      "protected_restart_scenarios.py": "63b35d61f026c7ad89572b31bf0648c48f535be0e8e38db67eda00e61f008fda",
+      "run_all.py": "5a368e6a52a5e7b4e23e8f9c2592cec3c64c0c1631469afe8fc0ef4d49b02724",
+      "run_e1_evolution.py": "fcc3df56d7c080741d5d58294a7172c65dfcf26678ecd0b47df95053575c830e",
+      "run_e2_modality.py": "56458abb0e60a136b766454a5f4d5069dfb1983237a3c75f38cb0f7f4a7b0ce0",
+      "run_e3_aggregate.py": "00ca0c7e92ba2d32a5aba9bbdd7bb94abafcc35901d030a76ae823f5d31e02ba",
+      "run_e4_reasoning.py": "72780cad4b3edd28afe0f56b6d003635c04cdf431ec092f2837516b2bc0807aa",
+      "run_e5_llm_pilot.py": "3c0bed44688ece9b41adbf6fa668a274d386b6604b9031be600470fae8e3f614",
+      "run_e6_distributed_rpc.py": "7196db10c24395519bdc1af51b90c5b2c89d13086cddb0fa4e571e6a9250c5e3",
+      "scc_reference.py": "137b3f96308cafda322b7d9bc1b9bbd681e80ae230d86900df5cd38dfc5199fd",
+      "test_adversarial_witnesses.py": "31ffd59a01af4eaa4954753025797bf1474c62cbf45895e0f55d1496f09bf09a",
+      "test_conformance.py": "19566e1a1181fe0b7e4b08bcc1e1fb8f1c6472a01de72f29402aed01d26e2fbd",
+      "test_pin_loader.py": "bb35b5782b1087064b3f7fb97421565d2317552e0be1eb93c293bdd69c0c93c7",
+      "verify_cedar_refinement.py": "3452dc7b8f32128b3de43974a506bc2836e061b376355d4eb56fafc9597bb64e"
+    },
+    "python_version": "3.13.9",
+    "os_platform": "Linux-6.8.0-147-generic-aarch64-with-glibc2.39",
+    "machine": "aarch64",
+    "cpu": "aarch64",
+    "cpu_count": 4,
+    "dependencies": {
+      "attrs": "26.1.0",
+      "cedarpy": "4.12.2",
+      "jsonschema": "4.26.0",
+      "jsonschema-specifications": "2025.9.1",
+      "PyYAML": "6.0.3",
+      "referencing": "0.37.0",
+      "rpds-py": "2026.9.1",
+      "typing-extensions": "4.16.0"
+    },
+    "provider_engines": {
+      "cedar": "4.12.2",
+      "sqlite": "3.50.4"
+    },
+    "source_extraction_method": "fresh git archive in a process-private directory with SHA-256 verification"
+  },
+  "tests": {
+    "executed": 57,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "seeds": {
+    "E3": [
+      101,
+      202,
+      303,
+      404,
+      505
+    ],
+    "E4": [
+      1001,
+      2002,
+      3003,
+      4004,
+      5005
+    ]
+  },
+  "scenario_manifest_sha256": "7fbb5758ccbd681c446d0834fb10b0009904767eed5474994043427391ab3f1e",
+  "result_schema_sha256": "2d29284cac9a00eda89bd20d722abe65ffbb2424072304344bdeabc48211a8e2",
+  "scenario_counts": {
+    "expected": {
+      "formal": 6144,
+      "native": 6144,
+      "e1": 448,
+      "e2": 72,
+      "e3": 30,
+      "e4": 100
+    },
+    "executed": {
+      "formal": 6144,
+      "native": 6144,
+      "e1": 448,
+      "e2": 72,
+      "e3": 30,
+      "e4": 100
+    }
+  },
+  "historical_llm_integrity": {
+    "manifest_file": "historical_llm_manifest.json",
+    "total_live_episodes": 720,
+    "raw_files_verified": 7,
+    "generated_tables_verified": 2
+  },
+  "files_sha256": {
+    "e3_workload.json": "7fbb5758ccbd681c446d0834fb10b0009904767eed5474994043427391ab3f1e",
+    "env_manifest.json": "12d5608dd9147bf43209038e104d10d206fcd98cfdb1e076d35fc275092c07b6",
+    "generated/e5_table.tex": "312c88929f651fdec3dc61e8cf6519ca8c0758c2b813120d2478a516fbac151f",
+    "generated/e5b_table.tex": "1d59c1612d68d57518d669fb2cf9bb182e72657f729fb0c18e75f0f231a9400f",
+    "generated/e6_table.tex": "4f428bafd120d03adf4a66e9a48143f19bc29c32bff8fd62154801a1b3f8e2ca",
+    "generated/eval_tables.tex": "59b574247d00b5952fd7fbfc5498ed62d6d8635d652f82103ed8afba13a25c28",
+    "historical_llm_manifest.json": "b3793b2e60b1c0923068d8a7978680870efbd293397a8c288673a486180d6893",
+    "results/adversarial_witness_matrix.json": "7bfcb784fb831438378b8b9f0bf5cd01dd454a1dacedbeb03043af160893b4fb",
+    "results/e1_raw.json": "06b180b60db924db63a1c4c3e82fd4dd629138f20942bc127a229e346fd2df22",
+    "results/e2_raw.json": "b9f9ff8fefb9e4c7e8b44d8b7c91da71084d75fba3ec116f66c370eadf6357be",
+    "results/e3_raw.json": "1fb1fb84fa9eb80441a5a60dc42786ac4eb8f25d6faa6140594d1cde073149c9",
+    "results/e4_raw.json": "88a04cfb846af67a274432845014a10834d049c51709e84baa5c4c968a506d43",
+    "results/e6_raw.json": "d27f20b62080a9f7397a7859e5850f131165f359b2debb5f0e4e95cb362a700d",
+    "results/llm_harness_validation.json": "96ad97bc386e15832f5980fdffca1b670162abb9c0d0d0438b9ce48be80f8d04",
+    "results/proof_regression_vectors.json": "e401632c6a9cdac3fbd5513c9f2009f89cd5a493ffd8d740645eaed70c9a9148",
+    "results/prop3_model_check.json": "9ecfadd79e92b03ec07c78089dee1ab6ea38d03acce496c19a0ff6bee2b12faf",
+    "results/protected_restart_raw.json": "f291ba77b47c02c52b04e87e0a29a8acb2e0b7414e6d6c85daaebf12258827a0",
+    "results/refinement_raw.json": "a2caeb5264bd387d01b487214ef021b0048605aefd9ef44ceebcc275dc9da892",
+    "results/summary.json": "c24cc6281987529ea470208251362fb19777fcb23ce82c8ec97f0d982e261e86"
+  }
+}

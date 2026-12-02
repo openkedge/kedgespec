@@ -1,0 +1,46 @@
+{
+  "schema": "acac-reproduction-criteria/1",
+  "reviewed_artifact_commit": "09e54e5f36b4f953f26c6844dca3975226008a2b",
+  "retained_results_harness_commit": "edc46cc0de8e6797d080909be76583d9be238cba",
+  "protocol": "acac-evaluation/revision7-final-closure",
+  "evaluated_implementation": {"commit": "93329cadafb2705795300fbb3574cafd86c56cc2", "version": "0.8.0a4"},
+  "historical_implementation": {"commit": "97ecd67b8e8c44ddf9a9dbe60184259c50113c60", "version": "0.8.0a3", "first_retained_commit": "6a01be0a950819bf14562dda5bc3c7f063246f96"},
+  "level_a": {
+    "tests": {"executed": 57, "failures": 0, "errors": 0, "skipped": 0},
+    "exact_results": [
+      "refinement_raw.json", "e1_raw.json", "e2_raw.json", "prop3_model_check.json",
+      "proof_regression_vectors.json", "adversarial_witness_matrix.json", "protected_restart_raw.json"
+    ],
+    "e3": {
+      "workload": {"trials": 30, "rounds_per_trial": 5, "requests": 600, "scheduled_ack_drops": 90},
+      "coordinated": ["Coordinated-ACaC", "Coordinated-ACaC-Cold", "Independent-Coordinated", "Independent-Coordinated-Flock"],
+      "zero": ["invariant_violation_rounds", "total_incorrect_releases", "total_duplicate_consumptions"],
+      "negative_control": "Uncoordinated-Snapshot",
+      "negative_control_minimum_violation_rounds": 1,
+      "allow_variation": ["winners", "admissions", "reservations", "rejections", "committed or released quantities", "eligible acknowledgment drops", "utilization", "timing"]
+    },
+    "e4": {
+      "ignore_summary_fields": ["revalidation_latency_us_median", "revalidation_latency_us_p95"],
+      "fixture_exact_fields": ["source", "checked", "assurance_boundary"],
+      "fixture_required_records": {"effect": "effect_outcome", "duty": "duty"},
+      "allow_variation": ["fixture receipt and judgment identities", "latency"]
+    },
+    "e6": {
+      "exact_campaigns": ["F1", "F2", "F4", "F5", "F6", "F7"],
+      "burst_exact_fields": ["seeds", "rounds", "requests", "budget", "violation_rounds", "duplicate_commits"],
+      "burst_minimum_dropped_acks": 1,
+      "allow_variation": ["burst admission count and winners", "eligible acknowledgment drops", "peak occupancy up to configured capacity", "absolute event times", "latency"]
+    },
+    "retained_tables": ["eval_tables.tex", "e6_table.tex", "e5_table.tex", "e5b_table.tex"],
+    "new_run_table_rule": "Regenerate from that run's result files. Compare the exact results and required invariants rather than comparing time-dependent or concurrency-dependent cells to the retained tables."
+  },
+  "level_b": {
+    "retained_files": 7,
+    "episodes": 720,
+    "model_invocations": 1404,
+    "seeds": [101, 202, 303, 404, 505],
+    "conditions": ["C1", "C2", "C3", "C4"],
+    "historical_inference_rerun": false
+  },
+  "level_c": {"required": false, "executed": false}
+}

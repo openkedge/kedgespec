@@ -13,7 +13,7 @@ Hard rules protect boundaries such as customer data and disruption budgets. Pref
 | Audience | Start here |
 | --- | --- |
 | Developers | [Five-minute quickstart](docs/guides/developer-preview.md), [flagship walkthrough](examples/agent-controls-as-code/README.md), [language](spec/language-reference.md), [provider development](spec/provider-development.md) |
-| Researchers | [Reference specification](SPEC.md), [conformance vectors](conformance/README.md), [reproduction](eval/README.md), [claims and evidence](research/claims.md) |
+| Researchers | [Publication freeze](docs/milestones/09d-publication-freeze.md), [reference specification](SPEC.md), [conformance vectors](conformance/README.md), [reproduction](eval/README.md), [claims and evidence](research/claims.md) |
 | Platform teams | [Lifecycle](spec/governance-lifecycle.md), [brownfield migration](spec/brownfield.md), [deployment boundaries](SECURITY.md), [design-partner guide](docs/guides/design-partner-evaluation.md), [external qualification plan](docs/qualification/external-execution-plan.md) |
 
 ## Try it

@@ -2,6 +2,19 @@
   "specification": "Agent Controls as Code",
   "version": "0.1",
   "protocol": "acac-conformance/1",
+  "semantic_profile": "acac-portable/0.1",
+  "semantic_profile_commit": "dfc9859631ef336f13ab3b2c4d154c66bf1de98c",
+  "reference_specification": "acac-spec/0.8-draft",
+  "claims_reference_specification_conformance": false,
+  "profile_correspondence": {
+    "CORE": ["P1"],
+    "PROJECTION": ["P2"],
+    "LIFECYCLE": ["P3"],
+    "EFFECT": ["P4"],
+    "AGGREGATE": ["P5"],
+    "OBLIGATION": ["P1", "P5"],
+    "REASONING": ["P6"]
+  },
   "profiles": {
     "CORE": [],
     "PROJECTION": ["CORE"],

@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Cite this artifact using the repository and exact commit or archive SHA-256. The preferred citation identifies the companion manuscript."
+title: "Agent Controls as Code: KedgeSpec Research Artifact and Reference Specification"
+type: software
+authors:
+  - name: "OpenKedge LLC"
+repository-code: "https://github.com/openkedge/kedgespec"
+license: Apache-2.0
+preferred-citation:
+  type: unpublished
+  title: "Agent Controls as Code: Declarative Governance for Autonomous AI Systems"
+  authors:
+    - family-names: He
+      given-names: Jun
+    - family-names: Yu
+      given-names: Deying

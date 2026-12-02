@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - eval/**
+      - tools/verify_publication.py
       - .github/workflows/research-artifacts.yml
 
 permissions:
@@ -19,11 +20,43 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.13'
-      - run: python -m pip install -r eval/requirements.lock
-      - run: python eval/run_all.py --output build/research-run
+          python-version: '3.13.9'
+      - run: |
+          python -m venv build/research-venv
+          build/research-venv/bin/python -m pip install -r eval/requirements.lock
+      - shell: bash
+        run: build/research-venv/bin/python eval/run_all.py --output build/research-run 2>&1 | tee build/research-run.log
+      - shell: bash
+        run: |
+          build/research-venv/bin/python tools/verify_publication.py \
+            --run build/research-run --checkout "$GITHUB_SHA" --require-linux \
+            2>&1 | tee build/research-acceptance.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: bounded-manuscript-research
-          path: build/research-run/
+          path: |
+            build/research-run/
+            build/research-run.log
+            build/research-acceptance.log
+  native-pinned:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 93329cadafb2705795300fbb3574cafd86c56cc2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.9'
+      - run: |
+          python -m venv build/native-venv
+          build/native-venv/bin/python -m pip install -r eval/requirements.lock 'setuptools==84.1.0'
+          build/native-venv/bin/python -m pip install --no-build-isolation --no-deps .
+      - shell: bash
+        run: build/native-venv/bin/python -m unittest discover -v -s tests 2>&1 | tee build/native-tests.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-pinned-tests
+          path: build/native-tests.log

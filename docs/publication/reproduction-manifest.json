@@ -1,0 +1,72 @@
+{
+  "schema": "acac-publication-reproduction/1",
+  "candidate_tag": "acac-revision7-artifact-v1",
+  "reference_specification": "acac-spec/0.8-draft",
+  "portable_semantic_profile": "acac-portable/0.1",
+  "portable_protocol": "acac-conformance/1",
+  "reviewed_manuscript": {
+    "title": "Agent Controls as Code: Declarative Governance for Autonomous AI Systems",
+    "revision": 7,
+    "sha256": "cdea8a1d5a4bc06e52cb0eb36802d37c1f2738d518ec3dc0f73fa448a9688b5a",
+    "publication_status": "unpublished draft"
+  },
+  "retained_artifact_commit": "09e54e5f36b4f953f26c6844dca3975226008a2b",
+  "retained_harness_commit": "edc46cc0de8e6797d080909be76583d9be238cba",
+  "historical_episode_bytes_commit": "6a01be0a950819bf14562dda5bc3c7f063246f96",
+  "reproduction_criteria": "eval/reproduction-criteria.json",
+  "linux_run": {
+    "status": "PASS",
+    "isolation": "Fresh Ubuntu 24.04.5 LTS aarch64 guest with no host mounts, public clone and a separate dependency environment.",
+    "commissioned_by": "artifact maintainer workspace",
+    "third_party_reproduction": false,
+    "manifest": "docs/publication/linux-research-run.json",
+    "environment": "Linux-6.8.0-147-generic-aarch64-with-glibc2.39",
+    "historical_inference_calls": 0,
+    "e3_injected_ack_drops": {
+      "Coordinated-ACaC": 36,
+      "Coordinated-ACaC-Cold": 33,
+      "Independent-Coordinated": 34,
+      "Independent-Coordinated-Flock": 36,
+      "Uncoordinated-Snapshot": 31
+    },
+    "e6_burst": {
+      "seeds": 5,
+      "rounds": 20,
+      "requests": 80,
+      "budget": 3,
+      "committed": 30,
+      "violation_rounds": 0,
+      "peak_physical_occupancy": 3,
+      "dropped_acks_injected": 4,
+      "unknowns_reconciled": 4,
+      "duplicate_commits": 0
+    }
+  },
+  "native_suite": {
+    "commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+    "environment": "Linux-6.8.0-147-generic-aarch64-with-glibc2.39",
+    "executed": 165,
+    "passed": 163,
+    "skipped": [
+      "LangGraph 1.2.24 unavailable in pinned environment",
+      "OPA 1.23.0 unavailable in pinned environment"
+    ],
+    "failures": 0,
+    "log_sha256": "465340d545becdb662ee8413ddd5b3c408a51a2dc3d5f4b894268faa328f405e"
+  },
+  "portable_core": {
+    "implementation": "kedgespec@93329cadafb2705795300fbb3574cafd86c56cc2",
+    "result": "PASSED",
+    "counts": {
+      "PASSED": 11,
+      "SKIPPED": 15
+    }
+  },
+  "ci": {
+    "dedicated_research_workflow": "https://github.com/openkedge/kedgespec/actions/workflows/research-artifacts.yml",
+    "baseline_research_run": null,
+    "native_preview": "https://github.com/openkedge/kedgespec/actions/runs/46780877683",
+    "portable_core": "https://github.com/openkedge/kedgespec/actions/runs/46780877806",
+    "disposable_sql": "https://github.com/openkedge/kedgespec/actions/runs/46780877691"
+  }
+}

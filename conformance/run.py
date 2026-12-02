@@ -91,10 +91,16 @@ def run(spec, vectors, command, implementation, claims, timeout):
         profiles[profile] = "PASSED" if has_all_profiles and all(r["status"] == "PASSED" for r in matching) else "FAILED"
     return {
         "specification_version": spec["version"], "protocol": spec["protocol"],
+        "semantic_profile": spec["semantic_profile"],
+        "semantic_profile_commit": spec["semantic_profile_commit"],
+        "reference_specification": spec["reference_specification"],
+        "claims_reference_specification_conformance": spec["claims_reference_specification_conformance"],
         "implementation": implementation, "claimed_profiles": claims, "profile_results": profiles,
         "counts": dict(Counter(r["status"] for r in rows)),
         "executed_vectors": sum(r["profile"] in selected for r in rows), "vectors": rows,
-        "limitations": ["Finite behavioral vectors", "No independent security certification or deployment qualification"],
+        "limitations": ["Finite behavioral vectors for the legacy semantic profile",
+                        "Reference draft P1–P6 requirements have separate evidence",
+                        "No independent security certification or deployment qualification"],
     }
 
 

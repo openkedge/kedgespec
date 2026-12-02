@@ -1,5 +1,5 @@
 {
-  "version": "0.1",
+  "version": "revision7-m9d",
   "specification": "SPEC.md",
   "claims": [
     {
@@ -12,7 +12,7 @@
         "CORE-002",
         "CORE-004"
       ],
-      "formal_definition": "Admissibility is G \u2227 \u00acB over matching mandates and hard breaches.",
+      "formal_definition": "Admissibility is G ∧ ¬B over matching mandates and hard breaches.",
       "assumptions": "Identical candidate, observation and mandatory rule context.",
       "argument": "Tenets do not appear in either disjunction.",
       "implementation": "src/kedgespec/evaluation.py",
@@ -31,7 +31,7 @@
         "PROJECTION-002"
       ],
       "formal_definition": "Projection coverage identifies source, provider domain and protection boundary.",
-      "assumptions": "Evaluated M7 tree, fixed finite domain, pinned Cedar 4.12.2.",
+      "assumptions": "KedgeSpec 0.8.0a4 at 93329cadafb2705795300fbb3574cafd86c56cc2, finite Cedar 4.12.2 domain.",
       "argument": "Exhaustive finite comparison and five deliberately corrupted lowerings.",
       "implementation": "src/kedgespec/compiler/pipeline.py",
       "vector": "mandatory-coverage-gap",
@@ -77,21 +77,25 @@
     },
     {
       "id": "accounting-invariant",
-      "claim": "A finite transition model preserves C + R <= B, and both SQLite coordinators stayed within the sampled bounds.",
+      "claim": "The Proposition 3 model conserves liability under the declared transition guards. E3 reproduced the sampled occupancy invariant in coordinated paths.",
       "assurance": "bounded-model-and-controlled-systems-experiment",
       "profile": "AGGREGATE",
       "requirements": [
         "AGGREGATE-001",
         "AGGREGATE-002"
       ],
-      "formal_definition": "Committed occupancy and outstanding liability share one budget.",
+      "formal_definition": "L is total active liability and X = max(0, L - B). New holds require L + q <= B in normal mode. During draining liability cannot increase.",
       "assumptions": "Positive additive integer units, atomic writer, accurate physical and recovery observations.",
-      "argument": "Depth-9 exploration plus 30 matched concurrent trials per configuration.",
-      "implementation": "research/occupancy_model.py",
+      "argument": "Twelve transition classes, 525 states, 6,250 edges, 4/4 mutants caught; 30 matched E3 workloads per configuration.",
+      "implementation": "eval/oracles.py",
       "vector": "shared-budget-contention",
       "experiment": "E3",
       "raw_result": "eval/results/e3_raw.json",
-      "limitations": "Round snapshots do not establish continuous trace safety. Coordination-only overhead has unequal measurement boundaries."
+      "limitations": "Liveness requires capacity or reduction progress. E3 and E6 do not execute the complete dynamic transition model.",
+      "evidence": [
+        "eval/results/prop3_model_check.json",
+        "eval/results/e3_raw.json"
+      ]
     },
     {
       "id": "event-duties",
@@ -132,21 +136,21 @@
     },
     {
       "id": "model-replanning",
-      "claim": "The effect of richer normative feedback on live LLM replanning remains unmeasured.",
-      "assurance": "not-executed",
+      "claim": "Level B replay reproduces recorded resolution, proposals, refusals, BAL and sensitivities for 720 historical episodes.",
+      "assurance": "retained-live-model-replay",
       "profile": "CORE",
       "requirements": [
         "CORE-003",
         "CORE-004"
       ],
-      "formal_definition": "Structured feedback reports requirements and discretionary alternatives.",
-      "assumptions": "Equivalent enforcement and matched tasks across all four conditions.",
-      "argument": "Deterministic runner validation only.",
-      "implementation": "eval/llm_study.py",
+      "formal_definition": "Authorized resolution includes appropriate escalation for S5. BAL counts escalation despite an admissible alternative.",
+      "assumptions": "Historical package 0.8.0a3, fixed controlled tasks and cumulative configurations.",
+      "argument": "Replay summarizes retained episodes and audits workspace inspection and Claude CLI multi-turn behavior.",
+      "implementation": "eval/process_results.py",
       "vector": null,
-      "experiment": "planned LLM study",
-      "raw_result": "eval/results/llm_harness_validation.json",
-      "limitations": "No live model study or LLM obedience claim."
+      "experiment": "E5/E5b",
+      "raw_result": "eval/historical_llm_manifest.json",
+      "limitations": "No fresh model inference, independent causal effects or formal discretion-loss measurement. Historical Codex wrapper totals are proxies."
     },
     {
       "id": "external-sql",
@@ -166,6 +170,88 @@
       "raw_result": null,
       "limitations": "Current developer release, arbitrary distributed effects and enterprise deployments need separate evidence.",
       "external_evidence": "https://github.com/openkedge/kedgespec/actions/runs/46504648464"
+    },
+    {
+      "id": "partial-observation",
+      "claim": "K3 definite verdicts bound possible-world feasibility.",
+      "assurance": "conditional-proof-and-bounded-test",
+      "requirements": [
+        "D08-006"
+      ],
+      "evidence": [
+        "eval/results/e2_raw.json"
+      ],
+      "limitations": "Coherent evidence and actual world in the completion set."
+    },
+    {
+      "id": "scc-choice",
+      "claim": "Source SCCs preserve feasibility and yield a choice for finite nonempty admissible sets.",
+      "assurance": "conditional-proof-and-bounded-test",
+      "requirements": [
+        "D08-008"
+      ],
+      "evidence": [
+        "eval/results/e2_raw.json"
+      ],
+      "limitations": "Structured preferences on supplied candidates."
+    },
+    {
+      "id": "concrete-edge-suffix",
+      "claim": "Lemma 1 preserves truth over every edge after the last successful validation under the class premise.",
+      "assurance": "conditional-proof-and-regression",
+      "requirements": [
+        "D08-009"
+      ],
+      "evidence": [
+        "eval/results/proof_regression_vectors.json"
+      ],
+      "limitations": "Complete relevant suffix or qualified reliance. Class 5 must cover post-validation quantity and accounting-epoch changes."
+    },
+    {
+      "id": "compositional-coverage",
+      "claim": "Theorem 1 establishes mandatory clauses at commitment under C1–C4.",
+      "assurance": "conditional-proof-and-regression",
+      "requirements": [
+        "D08-009",
+        "D08-012",
+        "D08-013"
+      ],
+      "evidence": [
+        "eval/results/proof_regression_vectors.json",
+        "eval/results/adversarial_witness_matrix.json"
+      ],
+      "limitations": "Scope is commitment; continuous and temporal properties need separate premises."
+    },
+    {
+      "id": "protected-effect-preservation",
+      "claim": "Theorem 2 preserves post-state invariants for qualifying admitted effect transitions.",
+      "assurance": "conditional-proof-and-partial-testing",
+      "requirements": [
+        "D08-013",
+        "D08-015"
+      ],
+      "evidence": [
+        "eval/results/protected_restart_raw.json",
+        "eval/results/e6_raw.json"
+      ],
+      "limitations": "Atomic target-and-coordinator transition is a proof premise; process-separated E6 demonstrates weaker coordination."
+    },
+    {
+      "id": "process-separated-qualification",
+      "claim": "E6 observed zero safety violations in F1–F7.",
+      "assurance": "bounded-operational-qualification",
+      "requirements": [
+        "D08-012",
+        "D08-014",
+        "D08-015",
+        "D08-018",
+        "D08-019"
+      ],
+      "evidence": [
+        "eval/results/e6_raw.json"
+      ],
+      "limitations": "Option A with one target on one host; separate single-use and effect databases."
     }
-  ]
+  ],
+  "audited_manuscript_sha256": "cdea8a1d5a4bc06e52cb0eb36802d37c1f2738d518ec3dc0f73fa448a9688b5a"
 }

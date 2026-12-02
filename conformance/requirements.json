@@ -1,0 +1,857 @@
+{
+  "schema": "acac-requirement-traceability/1",
+  "reference_specification": "acac-spec/0.8-draft",
+  "requirements": [
+    {
+      "id": "AGGREGATE-001",
+      "specification": "acac-portable/0.1",
+      "section": "SPEC.md §9.1",
+      "profiles": [
+        "AGGREGATE"
+      ],
+      "vectors": [
+        "shared-budget-contention"
+      ],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/execution/aggregate.py",
+      "evidence": [
+        "native-tests"
+      ]
+    },
+    {
+      "id": "AGGREGATE-002",
+      "specification": "acac-portable/0.1",
+      "section": "SPEC.md §9.1",
+      "profiles": [
+        "AGGREGATE"
+      ],
+      "vectors": [
+        "uncertain-liability-survives-expiry"
+      ],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/execution/aggregate.py",
+      "evidence": [
+        "native-tests"
+      ]
+    },
+    {
+      "id": "CORE-001",
+      "specification": "acac-portable/0.1",
+      "section": "SPEC.md §9.1",
+      "profiles": [
+        "CORE"
+      ],
+      "vectors": [
+        "default-deny",
+        "conditional-mandate-established",
+        "conditional-mandate-false"
+      ],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/evaluation.py",
+      "evidence": [
+        "portable-core-tested"
+      ]
+    },
+    {
+      "id": "CORE-002",
+      "specification": "acac-portable/0.1",
+      "section": "SPEC.md §9.1",
+      "profiles": [
+        "CORE"
+      ],
+      "vectors": [
+        "prohibition-overrides-mandate",
+        "tenet-change-keeps-authority",
+        "tenet-cannot-grant"
+      ],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/evaluation.py",
+      "evidence": [
+        "portable-core-tested"
+      ]
+    },
+    {
+      "id": "CORE-003",
+      "specification": "acac-portable/0.1",
+      "section": "SPEC.md §9.1",
+      "profiles": [
+        "CORE"
+      ],
+      "vectors": [
+        "conditional-mandate-established",
+        "missing-evidence",
+        "invalid-evidence"
+      ],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/evaluation.py",
+      "evidence": [
+        "portable-core-tested"
+      ]
+    },
+    {
+      "id": "CORE-004",
+      "specification": "acac-portable/0.1",
+      "section": "SPEC.md §9.1",
+      "profiles": [
+        "CORE"
+      ],
+      "vectors": [
+        "tenet-change-keeps-authority",
+        "incomparable",
+        "unknown-preference",
+        "opposing-tenets"
+      ],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/evaluation.py",
+      "evidence": [
+        "portable-core-tested"
+      ]
+    },
+    {
+      "id": "EFFECT-001",
+      "specification": "acac-portable/0.1",
+      "section": "SPEC.md §9.1",
+      "profiles": [
+        "EFFECT"
+      ],
+      "vectors": [
+        "wrong-operation-binding"
+      ],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/execution/admission.py",
+      "evidence": [
+        "native-tests"
+      ]
+    },
+    {
+      "id": "EFFECT-002",
+      "specification": "acac-portable/0.1",
+      "section": "SPEC.md §9.1",
+      "profiles": [
+        "EFFECT"
+      ],
+      "vectors": [
+        "unknown-outcome-reconciles"
+      ],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/execution/admission.py",
+      "evidence": [
+        "native-tests"
+      ]
+    },
+    {
+      "id": "LIFECYCLE-001",
+      "specification": "acac-portable/0.1",
+      "section": "SPEC.md §9.1",
+      "profiles": [
+        "LIFECYCLE"
+      ],
+      "vectors": [
+        "exact-approval-binding"
+      ],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/lifecycle",
+      "evidence": [
+        "native-tests"
+      ]
+    },
+    {
+      "id": "LIFECYCLE-002",
+      "specification": "acac-portable/0.1",
+      "section": "SPEC.md §9.1",
+      "profiles": [
+        "LIFECYCLE"
+      ],
+      "vectors": [
+        "adoption-unknown"
+      ],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/lifecycle",
+      "evidence": [
+        "native-tests"
+      ]
+    },
+    {
+      "id": "LIFECYCLE-003",
+      "specification": "acac-portable/0.1",
+      "section": "SPEC.md §9.1",
+      "profiles": [
+        "LIFECYCLE"
+      ],
+      "vectors": [
+        "obsolete-proposal"
+      ],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/lifecycle",
+      "evidence": [
+        "native-tests"
+      ]
+    },
+    {
+      "id": "OBLIGATION-001",
+      "specification": "acac-portable/0.1",
+      "section": "SPEC.md §9.1",
+      "profiles": [
+        "OBLIGATION"
+      ],
+      "vectors": [
+        "committed-event-triggers"
+      ],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/obligations.py",
+      "evidence": [
+        "native-tests"
+      ]
+    },
+    {
+      "id": "OBLIGATION-002",
+      "specification": "acac-portable/0.1",
+      "section": "SPEC.md §9.1",
+      "profiles": [
+        "OBLIGATION"
+      ],
+      "vectors": [
+        "completed-trace-unfulfilled"
+      ],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/obligations.py",
+      "evidence": [
+        "native-tests"
+      ]
+    },
+    {
+      "id": "PROJECTION-001",
+      "specification": "acac-portable/0.1",
+      "section": "SPEC.md §9.1",
+      "profiles": [
+        "PROJECTION"
+      ],
+      "vectors": [
+        "mandatory-coverage-gap"
+      ],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/compiler/pipeline.py",
+      "evidence": [
+        "native-and-bounded-tests"
+      ]
+    },
+    {
+      "id": "PROJECTION-002",
+      "specification": "acac-portable/0.1",
+      "section": "SPEC.md §9.1",
+      "profiles": [
+        "PROJECTION"
+      ],
+      "vectors": [
+        "tenet-projection-invariance"
+      ],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/compiler/pipeline.py",
+      "evidence": [
+        "native-and-bounded-tests"
+      ]
+    },
+    {
+      "id": "REASONING-001",
+      "specification": "acac-portable/0.1",
+      "section": "SPEC.md §9.1",
+      "profiles": [
+        "REASONING"
+      ],
+      "vectors": [
+        "cross-principal-reuse-refused"
+      ],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/reasoning/ledger.py",
+      "evidence": [
+        "native-tests"
+      ]
+    },
+    {
+      "id": "REASONING-002",
+      "specification": "acac-portable/0.1",
+      "section": "SPEC.md §9.1",
+      "profiles": [
+        "REASONING"
+      ],
+      "vectors": [
+        "expired-evidence-invalidates",
+        "alternative-support-survives"
+      ],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/reasoning/ledger.py",
+      "evidence": [
+        "native-tests"
+      ]
+    },
+    {
+      "id": "REASONING-003",
+      "specification": "acac-portable/0.1",
+      "section": "SPEC.md §9.1",
+      "profiles": [
+        "REASONING"
+      ],
+      "vectors": [
+        "historical-effect-retained"
+      ],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/reasoning/ledger.py",
+      "evidence": [
+        "native-tests"
+      ]
+    },
+    {
+      "id": "D08-001",
+      "specification": "acac-spec/0.8-draft",
+      "section": "§1 conventions 1–3, 7–8",
+      "profiles": [
+        "P1"
+      ],
+      "requirement": "Require delegated MAY and all applicable MUST clauses; give MUST NOT precedence; separate intent and observation from authority.",
+      "vectors": [],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/evaluation.py",
+      "evidence": [
+        "defined",
+        "implemented",
+        "tested",
+        "proved-under-assumptions"
+      ],
+      "research_vectors": [
+        "eval/results/e2_raw.json"
+      ],
+      "limitation": "Conditional non-interference applies to the same candidate and mandatory context."
+    },
+    {
+      "id": "D08-002",
+      "specification": "acac-spec/0.8-draft",
+      "section": "§1 conventions 4–5, 9 and Tenet Profiles",
+      "profiles": [
+        "P1"
+      ],
+      "requirement": "Keep SHOULD defeasible, preserve authority, and report a typed comparison with asserted versus verified grounds.",
+      "vectors": [],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/preferences.py",
+      "evidence": [
+        "defined",
+        "partially-implemented",
+        "tested"
+      ],
+      "research_vectors": [
+        "eval/results/e2_raw.json"
+      ],
+      "limitation": "Pairwise structured preference is tested. No general verification of semantic or hybrid tenets."
+    },
+    {
+      "id": "D08-003",
+      "specification": "acac-spec/0.8-draft",
+      "section": "§1 conventions 6, 10 and §7",
+      "profiles": [
+        "P1",
+        "P5"
+      ],
+      "requirement": "Keep obligation fulfillment authority explicit; distinguish authorization, admission and committed trigger.",
+      "vectors": [],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/obligations.py",
+      "evidence": [
+        "defined",
+        "partially-implemented",
+        "tested"
+      ],
+      "research_vectors": [
+        "eval/test_conformance.py",
+        "eval/results/e6_raw.json"
+      ],
+      "limitation": "Committed-event fixtures cover selected duties. No complete compiler guarantee for detecting missing fulfillment mandates."
+    },
+    {
+      "id": "D08-004",
+      "specification": "acac-spec/0.8-draft",
+      "section": "§2 identities and canonicalization",
+      "profiles": [
+        "P2",
+        "P3",
+        "P4"
+      ],
+      "requirement": "Distinguish eight identities; preserve mandatory identity under compatible edits, update it for effect-relevant obligation changes and limit digest claims to structural identity.",
+      "vectors": [],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/compiler/pipeline.py",
+      "evidence": [
+        "defined",
+        "partially-implemented",
+        "tested"
+      ],
+      "research_vectors": [
+        "eval/results/e1_raw.json",
+        "eval/results/e6_raw.json"
+      ],
+      "limitation": "Tested tenet-only invariance, mandatory rollover and exact identity binding in selected paths."
+    },
+    {
+      "id": "D08-005",
+      "specification": "acac-spec/0.8-draft",
+      "section": "§2 active-policy cache",
+      "profiles": [
+        "P3"
+      ],
+      "requirement": "Bind to verified bytes in a single read, reject rollback and declare the writer boundary.",
+      "vectors": [],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/execution/admission.py",
+      "evidence": [
+        "defined",
+        "implemented",
+        "tested"
+      ],
+      "research_vectors": [
+        "tests/conformance/test_upstream_acac_contracts.py",
+        "eval/results/e3_raw.json"
+      ],
+      "limitation": "Cooperating serialized writers and local high-water checks; arbitrary direct writers are outside the boundary."
+    },
+    {
+      "id": "D08-006",
+      "specification": "acac-spec/0.8-draft",
+      "section": "§3 complete and partial observation",
+      "profiles": [
+        "P1"
+      ],
+      "requirement": "Use sound K3 feasibility bounds, reject incoherent observations and evaluate plans along their state transitions.",
+      "vectors": [],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/evaluation.py",
+      "evidence": [
+        "defined",
+        "partially-implemented",
+        "tested",
+        "proved-under-assumptions"
+      ],
+      "research_vectors": [
+        "eval/results/e1_raw.json",
+        "eval/results/e2_raw.json"
+      ],
+      "limitation": "Envelope inclusions assume the actual world is among the completions. General partially ordered plans lack end-to-end evidence."
+    },
+    {
+      "id": "D08-007",
+      "specification": "acac-spec/0.8-draft",
+      "section": "§3 Typed Judgment and Metric Separation",
+      "profiles": [
+        "P1"
+      ],
+      "requirement": "Keep feasibility, authority drift, discretion loss, candidate omission and behavioral outcomes distinct.",
+      "vectors": [],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "eval/process_results.py",
+      "evidence": [
+        "defined",
+        "partially-implemented",
+        "tested"
+      ],
+      "research_vectors": [
+        "eval/results/e2_raw.json",
+        "eval/historical_llm_manifest.json"
+      ],
+      "limitation": "LLM outputs measure fixture behavior. No formal discretion-loss estimate from BAL."
+    },
+    {
+      "id": "D08-008",
+      "specification": "acac-spec/0.8-draft",
+      "section": "§3 Structured Preference Graph",
+      "profiles": [
+        "P1"
+      ],
+      "requirement": "Apply SCC choice over finite admissible candidates and preserve unresolved cases and authorization.",
+      "vectors": [],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/preferences.py",
+      "evidence": [
+        "defined",
+        "implemented",
+        "tested",
+        "bounded-check",
+        "proved-under-assumptions"
+      ],
+      "research_vectors": [
+        "eval/results/e2_raw.json",
+        "eval/scc_reference.py"
+      ],
+      "limitation": "Eight topologies and structured finite preferences."
+    },
+    {
+      "id": "D08-009",
+      "specification": "acac-spec/0.8-draft",
+      "section": "§4.1–4.2",
+      "profiles": [
+        "P4"
+      ],
+      "requirement": "Separate a static invalidation class from actual true-to-false edges; require preservation-class contracts for immutable, historical, lease, revocable, reservation, admission-time and atomic-target predicates.",
+      "vectors": [],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/execution/witnesses.py",
+      "evidence": [
+        "defined",
+        "partially-implemented",
+        "tested",
+        "proved-under-assumptions"
+      ],
+      "research_vectors": [
+        "eval/results/proof_regression_vectors.json",
+        "eval/results/adversarial_witness_matrix.json"
+      ],
+      "limitation": "The proof uses qualified rely premises. Edge regressions use finite authoritative snapshots; there is no general runtime trace verifier or real-time lease qualification."
+    },
+    {
+      "id": "D08-010",
+      "specification": "acac-spec/0.8-draft",
+      "section": "§4.3 and §9 P2",
+      "profiles": [
+        "P2"
+      ],
+      "requirement": "Check exact provider capability, dependencies, compatibility and qualification for every mandatory clause; downgrade unresolved coverage to analysis-only.",
+      "vectors": [],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/compiler/coverage.py",
+      "evidence": [
+        "defined",
+        "implemented",
+        "tested",
+        "bounded-check"
+      ],
+      "research_vectors": [
+        "eval/results/refinement_raw.json",
+        "eval/results/e1_raw.json",
+        "eval/test_conformance.py"
+      ],
+      "limitation": "The native differential covers the declared finite Cedar fragment; it is not universal provider refinement."
+    },
+    {
+      "id": "D08-011",
+      "specification": "acac-spec/0.8-draft",
+      "section": "§9 P3",
+      "profiles": [
+        "P3"
+      ],
+      "requirement": "Construct deterministic plans, bind exact approval, verify activation and observe drift independently.",
+      "vectors": [],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/lifecycle",
+      "evidence": [
+        "defined",
+        "implemented",
+        "tested"
+      ],
+      "research_vectors": [
+        "tests/integration",
+        "eval/results/e1_raw.json"
+      ],
+      "limitation": "Local revision and adoption fixtures; remote adoption is provider-specific."
+    },
+    {
+      "id": "D08-012",
+      "specification": "acac-spec/0.8-draft",
+      "section": "§4.4 trust boundary and fail-closed admission",
+      "profiles": [
+        "P4"
+      ],
+      "requirement": "Separate untrusted claims, trusted verification and qualified admission; reject missing assurance, conflicting or unfavorable witnesses and caller-asserted trust.",
+      "vectors": [],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/execution/witnesses.py",
+      "evidence": [
+        "defined",
+        "implemented",
+        "tested",
+        "bounded-operational"
+      ],
+      "research_vectors": [
+        "eval/results/adversarial_witness_matrix.json",
+        "eval/results/e6_raw.json"
+      ],
+      "limitation": "E6 invokes the witness API. LocalRestart uses its own transaction path."
+    },
+    {
+      "id": "D08-013",
+      "specification": "acac-spec/0.8-draft",
+      "section": "§4.4 C1–C4, §6 protected effects",
+      "profiles": [
+        "P4"
+      ],
+      "requirement": "Bind the full execution contract; validate favorable evidence and a jointly consistent commitment boundary; bind replay and maintain the declared transition and post-state boundary.",
+      "vectors": [],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/execution/contracts.py",
+      "evidence": [
+        "defined",
+        "partially-implemented",
+        "tested",
+        "proved-under-assumptions",
+        "bounded-operational"
+      ],
+      "research_vectors": [
+        "eval/results/proof_regression_vectors.json",
+        "eval/results/protected_restart_raw.json",
+        "eval/results/e6_raw.json"
+      ],
+      "limitation": "Theorem 1 proves conditional validity at commitment. The protected-effect theorem has separate transition and post-state assumptions. E6 does not establish universal compatibility or atomicity."
+    },
+    {
+      "id": "D08-014",
+      "specification": "acac-spec/0.8-draft",
+      "section": "§5",
+      "profiles": [
+        "P4"
+      ],
+      "requirement": "Distinguish reusable from single-use authority; enforce identity, exclusive reservation/consumption, safe release and explicit durability and failure boundaries.",
+      "vectors": [],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/execution/witnesses.py",
+      "evidence": [
+        "defined",
+        "implemented",
+        "tested",
+        "bounded-operational"
+      ],
+      "research_vectors": [
+        "tests/conformance/test_adversarial_witnesses.py",
+        "eval/results/e6_raw.json"
+      ],
+      "limitation": "In-process and durable single-host profiles; separate databases can consume approval without an effect. Cross-host durability unsupported."
+    },
+    {
+      "id": "D08-015",
+      "specification": "acac-spec/0.8-draft",
+      "section": "§6 revocation lifecycle, Option A",
+      "profiles": [
+        "P4"
+      ],
+      "requirement": "Distinguish accept, fence installation and effective acknowledgement; reconcile original durable barriers and distinguish older, duplicate, conflicting and newer epochs.",
+      "vectors": [],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "eval/run_e6_distributed_rpc.py",
+      "evidence": [
+        "defined",
+        "harness-fixture",
+        "tested",
+        "bounded-operational"
+      ],
+      "research_vectors": [
+        "eval/results/e6_raw.json"
+      ],
+      "limitation": "One single-host target fixture. An unavailable target cannot acknowledge a barrier."
+    },
+    {
+      "id": "D08-016",
+      "specification": "acac-spec/0.8-draft",
+      "section": "§6 Options B–D",
+      "profiles": [
+        "P4"
+      ],
+      "requirement": "Declare the consistent ordering mechanism and its transaction or clock assumptions.",
+      "vectors": [],
+      "implementation_versions": [],
+      "implementation": null,
+      "evidence": [
+        "defined",
+        "unsupported"
+      ],
+      "research_vectors": [],
+      "limitation": "E6 qualifies Option A only; B–D have no equivalent campaign or matched evidence here."
+    },
+    {
+      "id": "D08-017",
+      "specification": "acac-spec/0.8-draft",
+      "section": "§7 timestamps and trace statuses",
+      "profiles": [
+        "P1",
+        "P5"
+      ],
+      "requirement": "Anchor deadlines to commitment, distinguish occurrence from evidence arrival and preserve overdue alerts and established violations.",
+      "vectors": [],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/obligations.py",
+      "evidence": [
+        "defined",
+        "partially-implemented",
+        "tested"
+      ],
+      "research_vectors": [
+        "eval/test_conformance.py",
+        "eval/results/e6_raw.json"
+      ],
+      "limitation": "Local evaluator and reference automaton have different scope; E6 uses a logical clock and selected delay cases."
+    },
+    {
+      "id": "D08-018",
+      "specification": "acac-spec/0.8-draft",
+      "section": "§7 crash-safe continuity",
+      "profiles": [
+        "P5"
+      ],
+      "requirement": "Persist effect and receipt outbox together, retry delivery and deduplicate durable duties by effect and rule.",
+      "vectors": [],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "eval/run_e6_distributed_rpc.py",
+      "evidence": [
+        "defined",
+        "harness-fixture",
+        "tested",
+        "bounded-operational"
+      ],
+      "research_vectors": [
+        "eval/results/e6_raw.json"
+      ],
+      "limitation": "At-least-once delivery with durable logical deduplication in the single-host fixture."
+    },
+    {
+      "id": "D08-019",
+      "specification": "acac-spec/0.8-draft",
+      "section": "§8 identity, liability and terminal release",
+      "profiles": [
+        "P5"
+      ],
+      "requirement": "Bind exact reservation identity and positive quantity, require receipt correspondence, retain unknown liabilities and fence non-commit before release.",
+      "vectors": [],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/execution/aggregate.py",
+      "evidence": [
+        "defined",
+        "partially-implemented",
+        "tested",
+        "bounded-check",
+        "bounded-operational"
+      ],
+      "research_vectors": [
+        "eval/results/e3_raw.json",
+        "eval/results/e6_raw.json",
+        "eval/results/prop3_model_check.json"
+      ],
+      "limitation": "E3 samples authoritative occupancy and E6 fences exact operations. The model assumes well-formed positive integer quantities and a serialized writer."
+    },
+    {
+      "id": "D08-020",
+      "specification": "acac-spec/0.8-draft",
+      "section": "§8 transition safety and liveness",
+      "profiles": [
+        "P5"
+      ],
+      "requirement": "Distinguish contraction from expansion, bound liability and excess on transitions, forbid fresh load in draining, and limit recovery credit to established reductions.",
+      "vectors": [],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "eval/oracles.py",
+      "evidence": [
+        "defined",
+        "bounded-check",
+        "proved-under-assumptions"
+      ],
+      "research_vectors": [
+        "eval/results/prop3_model_check.json"
+      ],
+      "limitation": "Conditional progress. The complete dynamic transition system is the abstract model, with no production or E6 operational qualification for that full model."
+    },
+    {
+      "id": "D08-021",
+      "specification": "acac-spec/0.8-draft",
+      "section": "§9 judgment persistence, support, invalidation and reuse",
+      "profiles": [
+        "P6"
+      ],
+      "requirement": "Preserve typed historical records and alternative support; check current validity, scope, provenance and disclosure before reuse.",
+      "vectors": [],
+      "implementation_versions": [
+        "0.8.0a4 (93329cadafb2705795300fbb3574cafd86c56cc2)"
+      ],
+      "implementation": "src/kedgespec/reasoning/ledger.py",
+      "evidence": [
+        "defined",
+        "partially-implemented",
+        "tested",
+        "bounded-check",
+        "bounded-operational"
+      ],
+      "research_vectors": [
+        "tests/reasoning/test_ledger.py",
+        "eval/results/e4_raw.json",
+        "eval/results/e6_raw.json"
+      ],
+      "limitation": "Local ledger and E6 history fixture. Complete cross-provider dependency coverage and distributed truth maintenance unsupported."
+    }
+  ]
+}
