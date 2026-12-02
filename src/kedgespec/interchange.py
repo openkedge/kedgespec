@@ -1,5 +1,6 @@
 """Negotiate and validate portable records as attributed data."""
 
+from . import decisions
 from .serialization import ValidationError, check_json, validate_structure, validator
 
 PROTOCOL = "acac-interchange/1"
@@ -12,6 +13,7 @@ SCHEMAS = {
     "evidence_reference": ("evidence-reference", ("0.1",)),
     "requirement": ("nir", ("0.2", "0.6")),
     "conformance": ("conformance-report", ("0.1",)),
+    **{kind: ("normative-decisions", ("0.1",)) for kind in decisions.RECORDS},
 }
 
 
@@ -23,7 +25,9 @@ def capabilities() -> dict:
                 "schema": schema,
                 "versions": list(versions),
                 **(
-                    {"fragment": "#/$defs/requirement"} if kind == "requirement" else {}
+                    {"fragment": f"#/$defs/{kind}"}
+                    if kind == "requirement" or kind in decisions.RECORDS
+                    else {}
                 ),
             }
             for kind, (schema, versions) in SCHEMAS.items()
@@ -63,6 +67,8 @@ def inspect(record: dict) -> dict:
         )
         if error is not None:
             raise ValidationError(f"{error.json_path}: {error.message}")
+    elif kind in decisions.RECORDS:
+        decisions.validate(kind, payload)
     else:
         validate_structure(schema, payload, version)
     return {

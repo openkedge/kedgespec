@@ -1,0 +1,1161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ACaC normative decisions and exchange records",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/response"
+    }
+  ],
+  "$defs": {
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "domain",
+        "value"
+      ],
+      "properties": {
+        "domain": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "governance_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unit",
+        "source_revision",
+        "mandatory"
+      ],
+      "properties": {
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mandatory": {
+          "$ref": "#/$defs/identity"
+        }
+      }
+    },
+    "descriptor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "governed_operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "binding",
+        "descriptor",
+        "principal",
+        "workload",
+        "resource",
+        "incarnation",
+        "scope",
+        "parameters"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "binding": {
+          "$ref": "#/$defs/identity"
+        },
+        "descriptor": {
+          "$ref": "#/$defs/descriptor"
+        },
+        "principal": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workload": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resource": {
+          "type": "string",
+          "minLength": 1
+        },
+        "incarnation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parameters": {
+          "type": "object"
+        }
+      }
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "governance",
+        "provider_profile",
+        "authority_epoch",
+        "evidence_context"
+      ],
+      "properties": {
+        "governance": {
+          "$ref": "#/$defs/governance_identity"
+        },
+        "provider_profile": {
+          "type": "string",
+          "minLength": 1
+        },
+        "authority_epoch": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "evidence_context": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "context",
+        "operation",
+        "descriptor"
+      ],
+      "properties": {
+        "context": {
+          "$ref": "#/$defs/context"
+        },
+        "operation": {
+          "$ref": "#/$defs/identity"
+        },
+        "descriptor": {
+          "$ref": "#/$defs/descriptor"
+        },
+        "alternative": {
+          "$ref": "#/$defs/identity"
+        },
+        "alternative_descriptor": {
+          "$ref": "#/$defs/descriptor"
+        }
+      }
+    },
+    "provider_capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "protocols",
+        "specification_profiles",
+        "features",
+        "action_descriptors",
+        "input_restrictions",
+        "assumptions",
+        "protection_boundary",
+        "state_and_failure_model",
+        "qualification",
+        "known_unsupported"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "protocols": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "specification_profiles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "action_descriptors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/descriptor"
+          }
+        },
+        "input_restrictions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "protection_boundary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state_and_failure_model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "qualification": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/provider_qualification"
+          }
+        },
+        "known_unsupported": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "provider_qualification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profile",
+        "status",
+        "scope",
+        "evidence",
+        "limitations"
+      ],
+      "properties": {
+        "profile": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "IMPLEMENTED",
+            "TESTED",
+            "STATIC_COMPATIBLE",
+            "OPERATIONALLY_QUALIFIED",
+            "BLOCKED",
+            "NOT_EXECUTED"
+          ]
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "reservation_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "issuer",
+        "binding",
+        "budget",
+        "unit",
+        "quantity",
+        "accounting_epoch"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "issuer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "binding": {
+          "$ref": "#/$defs/binding"
+        },
+        "budget": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "accounting_epoch": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "outstanding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "rule",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rule": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "payload": {
+          "type": "object"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "id"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "temporal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "as_of"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "snapshot",
+            "comparison",
+            "decision",
+            "effect",
+            "historical",
+            "trace"
+          ]
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expires": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "deadline": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "normative_judgment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "binding",
+        "type",
+        "verdict",
+        "issuer",
+        "assurance",
+        "temporal",
+        "rule_references",
+        "evidence_references",
+        "requirements",
+        "provenance",
+        "summary"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "binding": {
+          "$ref": "#/$defs/binding"
+        },
+        "type": {
+          "enum": [
+            "snapshot_feasibility",
+            "preference",
+            "independent_authorization",
+            "execution_requirements",
+            "effect_admission",
+            "effect_outcome",
+            "obligation_state",
+            "revalidation"
+          ]
+        },
+        "verdict": {
+          "enum": [
+            "FEASIBLE_AT_SNAPSHOT",
+            "INFEASIBLE_AT_SNAPSHOT",
+            "UNDETERMINED",
+            "INVALID_EVIDENCE",
+            "LEFT_PREFERRED",
+            "RIGHT_PREFERRED",
+            "INCOMPARABLE",
+            "CONFLICT",
+            "AUTHORIZED_AT_DECISION_TIME",
+            "PROHIBITED",
+            "REQUIREMENTS_OUTSTANDING",
+            "NO_REQUIREMENTS",
+            "ADMITTED",
+            "REJECTED",
+            "REVALIDATION_REQUIRED",
+            "COMMITTED",
+            "ABORTED",
+            "UNKNOWN_OUTCOME",
+            "PENDING",
+            "SATISFIED",
+            "VIOLATED",
+            "FULFILLED_LATE",
+            "UNKNOWN"
+          ]
+        },
+        "issuer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "assurance": {
+          "enum": [
+            "ATTRIBUTED",
+            "ADVISORY",
+            "PROVIDER_EVALUATED",
+            "PROVIDER_RECORD"
+          ]
+        },
+        "temporal": {
+          "$ref": "#/$defs/temporal"
+        },
+        "rule_references": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "evidence_references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/reference"
+          }
+        },
+        "requirements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/outstanding"
+          }
+        },
+        "provenance": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "snapshot_feasibility"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "verdict": {
+                "enum": [
+                  "FEASIBLE_AT_SNAPSHOT",
+                  "INFEASIBLE_AT_SNAPSHOT",
+                  "UNDETERMINED",
+                  "INVALID_EVIDENCE"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "preference"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "verdict": {
+                "enum": [
+                  "LEFT_PREFERRED",
+                  "RIGHT_PREFERRED",
+                  "INCOMPARABLE",
+                  "CONFLICT",
+                  "UNDETERMINED",
+                  "INVALID_EVIDENCE"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "independent_authorization"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "verdict": {
+                "enum": [
+                  "AUTHORIZED_AT_DECISION_TIME",
+                  "PROHIBITED",
+                  "UNDETERMINED"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "execution_requirements"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "verdict": {
+                "enum": [
+                  "REQUIREMENTS_OUTSTANDING",
+                  "NO_REQUIREMENTS",
+                  "UNDETERMINED"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "effect_admission"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "verdict": {
+                "enum": [
+                  "ADMITTED",
+                  "REJECTED",
+                  "REVALIDATION_REQUIRED",
+                  "UNDETERMINED"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "effect_outcome"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "verdict": {
+                "enum": [
+                  "COMMITTED",
+                  "ABORTED",
+                  "UNKNOWN_OUTCOME"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "obligation_state"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "verdict": {
+                "enum": [
+                  "PENDING",
+                  "SATISFIED",
+                  "VIOLATED",
+                  "FULFILLED_LATE",
+                  "UNKNOWN"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "revalidation"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "verdict": {
+                "enum": [
+                  "REVALIDATION_REQUIRED"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "request": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "protocol",
+            "id",
+            "method",
+            "offers"
+          ],
+          "properties": {
+            "protocol": {
+              "const": "acac-decisions/1"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "method": {
+              "const": "discover"
+            },
+            "offers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "protocol",
+            "id",
+            "method",
+            "context",
+            "operation",
+            "snapshot"
+          ],
+          "properties": {
+            "protocol": {
+              "const": "acac-decisions/1"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "method": {
+              "const": "feasibility"
+            },
+            "context": {
+              "$ref": "#/$defs/context"
+            },
+            "operation": {
+              "$ref": "#/$defs/governed_operation"
+            },
+            "snapshot": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "protocol",
+            "id",
+            "method",
+            "context",
+            "operation",
+            "snapshot",
+            "alternative",
+            "alternative_snapshot"
+          ],
+          "properties": {
+            "protocol": {
+              "const": "acac-decisions/1"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "method": {
+              "const": "preference"
+            },
+            "context": {
+              "$ref": "#/$defs/context"
+            },
+            "operation": {
+              "$ref": "#/$defs/governed_operation"
+            },
+            "snapshot": {
+              "type": "object"
+            },
+            "alternative": {
+              "$ref": "#/$defs/governed_operation"
+            },
+            "alternative_snapshot": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "protocol",
+            "id",
+            "method",
+            "context",
+            "operation",
+            "snapshot"
+          ],
+          "properties": {
+            "protocol": {
+              "const": "acac-decisions/1"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "method": {
+              "const": "authorize"
+            },
+            "context": {
+              "$ref": "#/$defs/context"
+            },
+            "operation": {
+              "$ref": "#/$defs/governed_operation"
+            },
+            "snapshot": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "protocol",
+            "id",
+            "method",
+            "context",
+            "operation",
+            "snapshot"
+          ],
+          "properties": {
+            "protocol": {
+              "const": "acac-decisions/1"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "method": {
+              "const": "requirements"
+            },
+            "context": {
+              "$ref": "#/$defs/context"
+            },
+            "operation": {
+              "$ref": "#/$defs/governed_operation"
+            },
+            "snapshot": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "protocol",
+            "id",
+            "method",
+            "context",
+            "operation",
+            "judgment_id"
+          ],
+          "properties": {
+            "protocol": {
+              "const": "acac-decisions/1"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "method": {
+              "const": "explain"
+            },
+            "context": {
+              "$ref": "#/$defs/context"
+            },
+            "operation": {
+              "$ref": "#/$defs/governed_operation"
+            },
+            "judgment_id": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "alternative": {
+              "$ref": "#/$defs/governed_operation"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "protocol",
+            "id",
+            "method",
+            "context",
+            "operation",
+            "snapshot",
+            "judgment_id"
+          ],
+          "properties": {
+            "protocol": {
+              "const": "acac-decisions/1"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "method": {
+              "const": "revalidate"
+            },
+            "context": {
+              "$ref": "#/$defs/context"
+            },
+            "operation": {
+              "$ref": "#/$defs/governed_operation"
+            },
+            "snapshot": {
+              "type": "object"
+            },
+            "judgment_id": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "protocol",
+            "id",
+            "method",
+            "context",
+            "other"
+          ],
+          "properties": {
+            "protocol": {
+              "const": "acac-decisions/1"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "method": {
+              "const": "compatibility"
+            },
+            "context": {
+              "$ref": "#/$defs/context"
+            },
+            "other": {
+              "$ref": "#/$defs/governance_identity"
+            }
+          }
+        }
+      ]
+    },
+    "response": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "protocol",
+            "id",
+            "method",
+            "status",
+            "detail",
+            "protocols"
+          ],
+          "properties": {
+            "protocol": {
+              "const": "acac-decisions/1"
+            },
+            "id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "method": {
+              "type": "string",
+              "minLength": 1
+            },
+            "status": {
+              "enum": [
+                "UNSUPPORTED",
+                "INVALID_REQUEST",
+                "CONTEXT_CHANGED",
+                "NOT_FOUND"
+              ]
+            },
+            "detail": {
+              "type": "string",
+              "minLength": 1
+            },
+            "protocols": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "binding": {
+              "$ref": "#/$defs/binding"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "protocol",
+            "id",
+            "method",
+            "status",
+            "capabilities",
+            "context"
+          ],
+          "properties": {
+            "protocol": {
+              "const": "acac-decisions/1"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "method": {
+              "const": "discover"
+            },
+            "status": {
+              "const": "OK"
+            },
+            "capabilities": {
+              "$ref": "#/$defs/provider_capabilities"
+            },
+            "context": {
+              "$ref": "#/$defs/context"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "protocol",
+            "id",
+            "method",
+            "status",
+            "context",
+            "other",
+            "compatibility"
+          ],
+          "properties": {
+            "protocol": {
+              "const": "acac-decisions/1"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "method": {
+              "const": "compatibility"
+            },
+            "status": {
+              "const": "OK"
+            },
+            "context": {
+              "$ref": "#/$defs/context"
+            },
+            "other": {
+              "$ref": "#/$defs/governance_identity"
+            },
+            "compatibility": {
+              "enum": [
+                "SAME_MANDATORY_IDENTITY",
+                "UNKNOWN"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "protocol",
+            "id",
+            "method",
+            "status",
+            "binding",
+            "judgment"
+          ],
+          "properties": {
+            "protocol": {
+              "const": "acac-decisions/1"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "method": {
+              "enum": [
+                "feasibility",
+                "preference",
+                "authorize",
+                "requirements",
+                "explain",
+                "revalidate"
+              ]
+            },
+            "status": {
+              "const": "OK"
+            },
+            "binding": {
+              "$ref": "#/$defs/binding"
+            },
+            "judgment": {
+              "$ref": "#/$defs/normative_judgment"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
