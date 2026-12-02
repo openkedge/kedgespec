@@ -3,6 +3,8 @@
 This evaluation package provides bounded evidence for the Revision 7.1 submission-freeze manuscript *Agent Controls as Code: Declarative Governance for Autonomous AI Systems* (`SPEC.md` `acac-spec/0.8-draft`).
 
 - The [M9D qualification report](../docs/milestones/09d-publication-freeze.md) records the Linux reproduction, exact artifact identities, assurance limits and publication blockers.
+- The [Revision 7.1 artifact index](ARTIFACT_INDEX.md) lists all immutable commits, `18/18` harness source hashes, `19/19` raw-result and generated-table hashes, `15/15` historical live-LLM hashes, and the `SPEC.md` hash.
+- The [Revision 7.1 clean-checkout verification report](REVISION7_1_VERIFICATION_REPORT.md) documents the clean-checkout runs, pre-patch counterexample reproductions, and full numerical parity across `F1`–`F8` (`30/30` `F8`).
 - The [reproduction guide](README.md) defines the three reproducibility levels (Level A deterministic re-execution, Level B retained live-LLM replay & sensitivity verification, Level C optional new live-LLM execution) and exact commands.
 - [llm_study_protocol.md](llm_study_protocol.md), [E5_LLM_EXECUTION_GUIDE.md](E5_LLM_EXECUTION_GUIDE.md), and `eval/historical_llm_manifest.json` document and hash-verify the 720-episode retained live LLM study (`E5` core `S1`–`S6`: 360 primary + 120 `notemp` control; `E5b` exploratory hard-frontier `S7`–`S10`: 240 episodes in `eval/results/e5*.json` and `eval/results/e5b_*.json`).
 
