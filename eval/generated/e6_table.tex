@@ -3,7 +3,7 @@
 
 \begin{table*}[!t]
 \centering
-\caption{Experiment E6 (Bounded Process-Separated Cross-Plane RPC Qualification --- Classification~2 --- across four isolated OS subprocesses over loopback HTTP/JSON-RPC under Option~A Acknowledged Revocation Barrier, Control crash-restart barrier recovery, exact equal-epoch duplicate ACK, fail-closed \code{TrustedWitnessVerifier} + \code{admit\_verified\_witnesses}, durable \code{SQLiteSingleUseEvidenceStore}, recomputed canonical digest + 7-field replay binding, isolated reset domains, durable terminal fencing, and atomic receipt outbox). Evidence validity and obligation deadlines use deterministic logical timestamps ($T_0, T_0{+}1\,\mathrm{s}$); RPC latencies measure single-host loopback IPC (not WAN consensus or real-world clock skew).}
+\caption{Experiment E6 (Bounded Process-Separated Cross-Plane RPC Qualification --- Classification~2 --- across four isolated OS subprocesses over loopback HTTP/JSON-RPC using trusted experimental workload observations under Option~A Acknowledged Revocation Barrier, Control crash-restart barrier recovery, exact equal-epoch duplicate ACK, fail-closed \code{TrustedWitnessVerifier} + \code{admit\_verified\_witnesses}, durable \code{SQLiteSingleUseEvidenceStore}, operation-bound target recovery receipts, strict positive integral quantities, terminal-hold non-reuse with 9-field duplicate binding, recomputed canonical digest + 7-field replay binding, isolated reset domains, durable terminal fencing, and atomic receipt outbox). Evidence validity and obligation deadlines use deterministic logical timestamps ($T_0, T_0{+}1\,\mathrm{s}$); RPC latencies measure single-host loopback IPC (not WAN consensus, adversarial telemetry acquisition, or real-world clock skew).}
 \label{tab:e6-results}
 \scriptsize
 \setlength{\tabcolsep}{2.9pt}
@@ -18,8 +18,9 @@ F4: Terminal non-commit fencing & Durable \code{(op,res,inc)} fence & 20/20 + 4/
 F5: Durable single-use authority & \code{SQLiteSingleUseEvidenceStore} & 20/20 + 2/2 & 0 & 0 double-admits under race; post-restart replay rejected; crash after consume/before commit safely rejects retry (new authority required) \\
 F6: Effect-to-obligation continuity & Atomic outbox + durable dedup & 20/20 + 4/4 & 0 & Target \& Monitor \code{SIGKILL} restarts, lost-ack dedup, commit-anchored delayed deadline; 20/20 hist.\ ok, 20/20 perm.\ blocked \\
 F7: Replay binding \& domain isol. & Recomputed digest + 7-field replay & 9/9 & 0 & Legit.\ retries return hist.\ receipt (no new effect); altered resource/qty/principal (409) \& spoofed digest (400) rejected; cross-reset witness \& unauth.\ reset blocked \\
+F8: Accounting bounds \& recovery & 9-field rec.\ receipt, $q_j \in \mathbb{Z}_{>0}$, term.\ non-reuse & 30/30 & 0 & Unverified \code{/recover} rejected (400, prevents $C_{\mathrm{phys}}{=}4$); 9-field signed recovery receipt verified; $q \le 0$/float/bool/null/str/overflow rejected (400); \code{RELEASED}/\code{RECONCILED} retries rejected (409); \code{COMMITTED} hist.\ lookup only \\
 \midrule
-\multicolumn{5}{@{}p{\textwidth}@{}}{\textbf{Hardened Loopback 4-Process RPC Latency (med / p95):} Control auth 1.49 / 2.04\,ms $\cdot$ Coord.\ reserve 0.68 / 0.87\,ms $\cdot$ Target Proc.~1b+outbox 0.87 / 1.08\,ms $\cdot$ Monitor/NRL 1.42 / 2.33\,ms $\cdot$ \textbf{E2E 4-proc: 5.49 / 7.00\,ms}.} \\
+\multicolumn{5}{@{}p{\textwidth}@{}}{\textbf{Hardened Loopback 4-Process RPC Latency (med / p95):} Control auth 1.51 / 2.09\,ms $\cdot$ Coord.\ reserve 0.71 / 0.93\,ms $\cdot$ Target Proc.~1b+outbox 0.91 / 1.13\,ms $\cdot$ Monitor/NRL 1.41 / 2.06\,ms $\cdot$ \textbf{E2E 4-proc: 5.71 / 6.84\,ms}.} \\
 \bottomrule
 \end{tabularx}
 \end{table*}
