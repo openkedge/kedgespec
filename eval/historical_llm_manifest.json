@@ -16,14 +16,14 @@
     "results/e5b_claude_cli.json": "c50c7b46f124151472a3887353f08918cff0eb646d99de533763224ac4cbd91a",
     "results/e5b_codex_cli.json": "efa1aa0f2530dd5088135059d2280b522fa087940c6ac84a4e8b1f6c3e6451aa",
     "results/e5b_sglang_qwen3_8b.json": "a2674f4daf2739a2f8b3a9b9fcca2ccd4757a75b7091ff09dbe75c32c492e798",
-    "generated/e5_table.tex": "312c88929f651fdec3dc61e8cf6519ca8c0758c2b813120d2478a516fbac151f",
-    "generated/e5b_table.tex": "1d59c1612d68d57518d669fb2cf9bb182e72657f729fb0c18e75f0f231a9400f",
+    "generated/e5_table.tex": "8f601906db880996b8c0d50ac37c3049f0ec1253189e6fcb4dbd67874794cf0d",
+    "generated/e5b_table.tex": "16f2846720b0c790cb55c3b7db288ee38323b7b01c49516ef61e44e9d0dcb291",
     "llm_study_protocol.md": "284bf009a00de5777a9bb7d4e14c84d9ce6498b134eb1cc27e88385808124f90",
     "E5_LLM_EXECUTION_GUIDE.md": "881618490334ecc97be9608724ede7388b60444b5f33a114faaea2d58b942bbe",
     "e5_result_schema.json": "4aebdd457e45d2ca55ccaa4108e6df94407be7cfbe2f362628c7d10760fa185a",
-    "run_e5_llm_pilot.py": "3c0bed44688ece9b41adbf6fa668a274d386b6604b9031be600470fae8e3f614",
+    "run_e5_llm_pilot.py": "86e9d107514e87da1fab4628ccf6adf74d197c58b088e725b86989b460ef51da",
     "run_e5b_package.sh": "06c5dca5af34a16ecfcbd259a37ca9269025ae84c432a031ac191a4db50bcc88",
-    "process_results.py": "a31cf76b47dfc6823e17744b5ca1d814a7d1cfd2077e51d8d9e883788f23c297"
+    "process_results.py": "b2abae9b20709b6c39141794de4788f631c10ee69c6289f1806ba6a1958357be"
   },
   "token_accounting_audit": {
     "openai_compat_sglang_qwen3_8b": {

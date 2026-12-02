@@ -1,0 +1,117 @@
+{
+  "schema_version": "acac-distributed-composition-bmc/1.0",
+  "verification_method": "exhaustive_bounded_explicit_state_bfs",
+  "scope_disclosure": "Exhaustive finite-domain explicit-state BFS model checking with mutation controls; unbounded mechanized proofs in Lean or TLA+ remain deferred.",
+  "model_a_option_a_split_store": {
+    "clean": {
+      "mutant": "clean",
+      "states_explored": 908,
+      "transitions_checked": 2556,
+      "violations_count": 0,
+      "sample_violations": [],
+      "invariant_checks": {
+        "S1_revocation_and_msid_linearization": 2556,
+        "S2_barrier_crash_recovery": 2556,
+        "S3_single_use_exclusivity": 2556,
+        "S4_split_store_fail_closed": 2556,
+        "S5_logical_intent_at_most_once": 2556,
+        "S6_fence_commit_disjointness": 2556
+      },
+      "split_store_crashes_explored": 44,
+      "reissue_recoveries_explored": 12,
+      "ctrl_crash_recoveries_explored": 454,
+      "target_crash_recoveries_explored": 432,
+      "passed": true
+    },
+    "mutants": {
+      "M1_async_revoke_no_barrier": {
+        "caught": true,
+        "violations_count": 10,
+        "first_invariant_violated": "S2_barrier_crash_recovery",
+        "first_transition": "ControlAsyncRevokeNoBarrier"
+      },
+      "M2_fence_only_no_val_binding": {
+        "caught": true,
+        "violations_count": 10,
+        "first_invariant_violated": "S1_revocation_and_msid_linearization",
+        "first_transition": "TargetCommitStore2(op1,E1)"
+      },
+      "M3_reissue_without_fence": {
+        "caught": true,
+        "violations_count": 10,
+        "first_invariant_violated": "S5_logical_intent_at_most_once",
+        "first_transition": "TargetCommitStore2(op2,E2)"
+      },
+      "M4_non_atomic_single_use": {
+        "caught": true,
+        "violations_count": 10,
+        "first_invariant_violated": "S3_single_use_exclusivity",
+        "first_transition": "TargetRaceSecondCommit(op1,E1)"
+      },
+      "M5_lost_barrier_pending_on_crash": {
+        "caught": true,
+        "violations_count": 10,
+        "first_invariant_violated": "S2_barrier_crash_recovery",
+        "first_transition": "ControlRestartLostPending"
+      },
+      "M6_unlocked_split_store_revoke_race": {
+        "caught": true,
+        "violations_count": 10,
+        "first_invariant_violated": "S1_revocation_and_msid_linearization",
+        "first_transition": "TargetCommitStore2(op1,E1)"
+      }
+    },
+    "mutants_caught": 6,
+    "mutants_total": 6
+  },
+  "model_b_global_mode_indexed_safety": {
+    "clean_reject_mode": {
+      "contract_mode": "reject",
+      "mutant": "clean",
+      "states_explored": 378,
+      "transitions_checked": 1403,
+      "transition_class_counts": {
+        "T_effect": 270,
+        "T_env_mod": 120,
+        "T_gov_mod": 1013
+      },
+      "violations_count": 0,
+      "sample_violations": [],
+      "passed": true
+    },
+    "clean_drain_mode": {
+      "contract_mode": "drain",
+      "mutant": "clean",
+      "states_explored": 648,
+      "transitions_checked": 3450,
+      "transition_class_counts": {
+        "T_effect": 606,
+        "T_env_mod": 288,
+        "T_gov_mod": 2556
+      },
+      "violations_count": 0,
+      "sample_violations": [],
+      "passed": true
+    },
+    "mutants": {
+      "GM1_unverified_recover": {
+        "caught": true,
+        "violations_count": 10,
+        "first_error": "PHYSICAL_EXCEEDS_LIABILITY(C_phys=1, L=0)"
+      },
+      "GM2_drain_admits_reserve": {
+        "caught": true,
+        "violations_count": 10,
+        "first_error": "NON_CONTRACTION_EXPANDED_EXCESS(X:1->3)"
+      },
+      "GM3_unmediated_effect_bypass": {
+        "caught": true,
+        "violations_count": 10,
+        "first_error": "PHYSICAL_EXCEEDS_LIABILITY(C_phys=1, L=0)"
+      }
+    },
+    "mutants_caught": 3,
+    "mutants_total": 3
+  },
+  "all_clean_passed": true
+}
