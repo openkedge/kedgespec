@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Portable ACaC conformance report envelope",
+  "type": "object",
+  "required": ["protocol", "specification_version", "implementation", "claimed_profiles", "profile_results", "counts", "vectors"],
+  "properties": {
+    "protocol": {"const": "acac-conformance/1"},
+    "specification_version": {"const": "0.1"},
+    "implementation": {"type": "string", "minLength": 1},
+    "claimed_profiles": {"type": "array", "items": {"type": "string"}},
+    "profile_results": {"type": "object", "additionalProperties": {"enum": ["PASSED", "FAILED"]}},
+    "counts": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+    "vectors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "profile", "requirements", "status"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "profile": {"type": "string", "minLength": 1},
+          "requirements": {"type": "array", "items": {"type": "string"}},
+          "status": {"enum": ["PASSED", "FAILED", "SKIPPED", "UNSUPPORTED"]}
+        }
+      }
+    }
+  }
+}

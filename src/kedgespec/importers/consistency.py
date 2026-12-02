@@ -1,6 +1,7 @@
 """Compare imported tool visibility and native gateway authority on a finite mapped domain."""
 
 from itertools import product
+from pathlib import Path
 
 from cedarpy import Decision, PolicySet, is_authorized
 
@@ -9,7 +10,8 @@ from ..evaluation import evaluate
 from ..judgments import JudgmentType, Verdict
 from ..nir import load_governance
 from ..serialization import ValidationError
-from .cedar import project
+from . import cedar as cedar_importer
+from . import rego
 from .harness import validate as validate_harness
 
 _LIMIT = 4096
@@ -31,11 +33,17 @@ def _entity(value: dict) -> dict:
     return {"type": value["entity_type"], "id": value["id"]}
 
 
-def analyze(cedar: dict, harness: dict) -> dict:
-    if cedar.get("kind") != "cedar_import" or harness.get("kind") != "harness_import":
+def analyze(gateway: dict, harness: dict, *, opa_binary: Path | None = None) -> dict:
+    if not isinstance(gateway, dict) or not isinstance(harness, dict):
+        raise ValidationError("consistency analysis requires two saved import objects")
+    kind = gateway.get("kind")
+    if (
+        kind not in {"cedar_import", "rego_import"}
+        or harness.get("kind") != "harness_import"
+    ):
         raise ValidationError("consistency analysis requires two saved import reports")
     if (
-        not {"sources", "bindings"} <= cedar.keys()
+        not {"sources", "bindings"} <= gateway.keys()
         or not {"tools", "expectation", "provenance"} <= harness.keys()
     ):
         raise ValidationError(
@@ -46,24 +54,35 @@ def analyze(cedar: dict, harness: dict) -> dict:
             "version": "0.3",
             "expectation": harness["expectation"],
             "tools": harness["tools"],
+            **{
+                key: harness[key]
+                for key in ("framework", "source_revision")
+                if key in harness
+            },
         }
     )
-    checked = project(cedar["sources"], cedar["bindings"])
-    if checked != cedar:
-        raise ValidationError("saved Cedar import differs from its source and mappings")
+    importer = cedar_importer if kind == "cedar_import" else rego
+    checked = importer.project(gateway["sources"], gateway["bindings"])
+    if checked != gateway:
+        raise ValidationError(
+            "saved policy import differs from its source and mappings"
+        )
     result: dict = {
         "version": "0.3",
         "status": "COMPARED_FINITE_DOMAIN",
         "cases": 0,
         "findings": [],
-        "provenance": {"cedar": cedar["provenance"], "harness": harness["provenance"]},
+        "provenance": {
+            kind.removesuffix("_import"): gateway["provenance"],
+            "harness": harness["provenance"],
+        },
     }
-    if cedar["candidate"] is None:
+    if gateway["candidate"] is None:
         result["status"] = "UNDETERMINED"
-        result["unresolved"] = cedar["unresolved"]
+        result["unresolved"] = gateway["unresolved"]
         return result
-    spec = load_governance(cedar["candidate"])
-    source = cedar["bindings"]
+    spec = load_governance(gateway["candidate"])
+    source = gateway["bindings"]
     mapped = {
         group: {item["bind"] for item in source[group]}
         for group in ("principals", "resources", "actions")
@@ -104,8 +123,8 @@ def analyze(cedar: dict, harness: dict) -> dict:
             reason="The mapped comparison domain is empty or exceeds 4096 cases.",
         )
         return result
-    native = PolicySet.from_str("\n".join(part["text"] for part in cedar["sources"]))
     facts = sorted(source["facts"].items())
+    cases = []
     for principal, action, resource, values in product(
         source["principals"],
         source["actions"],
@@ -125,6 +144,59 @@ def analyze(cedar: dict, harness: dict) -> dict:
             {"id": fact, "fact": fact, "value": context[external]}
             for external, fact in facts
         ]
+        cases.append(
+            (
+                proposal,
+                observations,
+                {
+                    "principal": _entity(principal),
+                    "action": _entity(action),
+                    "resource": _entity(resource),
+                    "context": context,
+                },
+            )
+        )
+
+    if kind == "cedar_import":
+        native = PolicySet.from_str(
+            "\n".join(part["text"] for part in gateway["sources"])
+        )
+        comparisons = []
+        for _, _, request in cases:
+            decision = is_authorized(request, native, [])
+            valid = not decision.diagnostics.errors and decision.decision in (
+                Decision.Allow,
+                Decision.Deny,
+            )
+            comparisons.append(
+                (
+                    decision.decision is Decision.Allow if valid else None,
+                    sorted(decision.diagnostics.reasons),
+                )
+            )
+    else:
+        try:
+            values = rego.decisions(
+                gateway["sources"][0]["text"],
+                [
+                    {
+                        "action": proposal,
+                        "facts": {
+                            entry["fact"]: entry["value"] for entry in observations
+                        },
+                    }
+                    for proposal, observations, _ in cases
+                ],
+                opa_binary,
+            )
+        except ValidationError as exc:
+            result.update(status="UNDETERMINED", reason=str(exc))
+            return result
+        comparisons = [(allowed, []) for allowed in values]
+
+    for (proposal, observations, _), (allowed, native_ids) in zip(
+        cases, comparisons, strict=True
+    ):
         case = load_case(
             {
                 "version": "0.2",
@@ -141,23 +213,8 @@ def analyze(cedar: dict, harness: dict) -> dict:
             for item in evaluate(spec, case)
             if item.type is JudgmentType.AUTHORIZATION
         )
-        decision = is_authorized(
-            {
-                "principal": _entity(principal),
-                "action": _entity(action),
-                "resource": _entity(resource),
-                "context": context,
-            },
-            native,
-            [],
-        )
         result["cases"] += 1
-        if (
-            decision.diagnostics.errors
-            or decision.decision not in (Decision.Allow, Decision.Deny)
-            or (decision.decision is Decision.Allow)
-            != (reference.verdict is Verdict.AUTHORIZED)
-        ):
+        if allowed is None or allowed != (reference.verdict is Verdict.AUTHORIZED):
             result["status"] = "UNDETERMINED"
             result["findings"].append(
                 {
@@ -169,8 +226,17 @@ def analyze(cedar: dict, harness: dict) -> dict:
             )
             continue
         matching = [item for item in harness["tools"] if _matches(item, proposal)]
-        visible = any(tool["exposed"] for tool in matching)
-        allowed = decision.decision is Decision.Allow
+        visible = any(tool["exposed"] is True for tool in matching)
+        if not visible and any(tool["exposed"] is None for tool in matching):
+            result["findings"].append(
+                {
+                    "kind": "UNRESOLVED_TOOL_VISIBILITY",
+                    "assurance": "INCOMPLETE",
+                    "action": proposal,
+                    "tools": sorted(tool["id"] for tool in matching),
+                }
+            )
+            continue
         if visible == allowed:
             continue
         expectation = harness["expectation"]
@@ -201,7 +267,7 @@ def analyze(cedar: dict, harness: dict) -> dict:
                 "gateway": {
                     "decision": "ALLOW" if allowed else "DENY",
                     "rules": list(reference.rule_references),
-                    "native_policy_ids": sorted(decision.diagnostics.reasons),
+                    "native_policy_ids": native_ids,
                 },
             }
         )

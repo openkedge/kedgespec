@@ -1,0 +1,9 @@
+{
+  "version": "0.2",
+  "action": {"principal": "sre-agent", "type": "restart_instance", "resource": "instance-42", "scope": "production"},
+  "snapshot": {
+    "id": "workstation-review",
+    "at": "2026-12-01T12:00:00Z",
+    "observations": [{"id": "health", "fact": "unhealthy", "value": true}]
+  }
+}

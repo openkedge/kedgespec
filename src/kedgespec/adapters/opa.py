@@ -345,4 +345,4 @@ def qualify(engine: NativeOPA, document: dict, cases: Mapping[str, Proposal]):
             ),
         }
     )
-    return conformance(MANIFEST, runs)
+    return conformance(engine.manifest, runs)

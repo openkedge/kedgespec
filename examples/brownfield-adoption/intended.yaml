@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../schemas/authoring-v0.8.schema.json
+api: kedgespec/v0.8
+kind: governance
+unit: brownfield
+revision: reviewed-v1
+facts: {unhealthy: boolean}
+actions: [restart_instance, failover_zone, delete_customer_data]
+mandates:
+  - id: gateway-restart
+    match: {principals: sre-agent, actions: restart_instance, resources: instance-42, scopes: production}
+    when: fact.unhealthy
+  - id: gateway-failover
+    match: {principals: sre-agent, actions: failover_zone, resources: instance-42, scopes: production}
+    when: fact.unhealthy
+hard_policies:
+  - id: gateway-protect-data
+    match: {principals: sre-agent, actions: delete_customer_data, resources: instance-42, scopes: production}
+    must_not: true
+tenets:
+  - id: prefer-local
+    prefer: action.type == "restart_instance"
+    over: action.type == "failover_zone"

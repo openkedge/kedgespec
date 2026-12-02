@@ -8,6 +8,9 @@ from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 
+import yaml
+
+from . import interchange
 from .execution.aggregate import usage
 from .language import LOCK, format_source, resolve
 from .lifecycle.providers import load_generation, read_pointer
@@ -17,7 +20,16 @@ from .provider_kit import catalog
 from .reasoning.ledger import Context, Ledger, Present, View, modality_error, what_if
 from .serialization import ValidationError, read_document
 
-COMMANDS = {"fmt", "lock", "providers", "reasoning", "budget", "obligations", "opa"}
+COMMANDS = {
+    "fmt",
+    "lock",
+    "providers",
+    "reasoning",
+    "budget",
+    "obligations",
+    "opa",
+    "interchange",
+}
 
 
 def arguments(commands, explain) -> None:
@@ -36,10 +48,20 @@ def arguments(commands, explain) -> None:
     commands.add_parser(
         "providers", help="describe provider capabilities and qualification profiles"
     )
+    exchange = commands.add_parser(
+        "interchange", help="list or inspect portable record schemas"
+    )
+    exchange.add_argument("record", type=Path, nargs="?")
     reason = commands.add_parser(
         "reasoning", help="query an existing local reasoning ledger"
     )
     reason.add_argument("--ledger", type=Path)
+    reason.add_argument(
+        "--format",
+        choices=("json", "text"),
+        default="json",
+        help="render structured answers as readable YAML",
+    )
     _view_args(reason)
     query = reason.add_subparsers(dest="query", required=True)
     for name, flag in (
@@ -327,8 +349,20 @@ def dispatch(args) -> tuple[dict | str, int]:
         return result.lock, 0
     if args.command == "providers":
         return {"providers": catalog()}, 0
+    if args.command == "interchange":
+        result = (
+            interchange.inspect(read_document(args.record))
+            if args.record
+            else interchange.capabilities()
+        )
+        return result, 3 if result.get("status") == "UNSUPPORTED" else 0
     if args.command == "reasoning":
-        return _reasoning(args), 0
+        result = _reasoning(args)
+        return (
+            yaml.safe_dump(result, sort_keys=True, allow_unicode=True)
+            if args.format == "text"
+            else result
+        ), 0
     if args.command in {"budget", "obligations"}:
         return _operational(args), 0
     from .adapters.opa import NativeOPA, compile_policy

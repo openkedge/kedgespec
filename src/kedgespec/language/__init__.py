@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import re
 from dataclasses import dataclass
+from difflib import get_close_matches
 from pathlib import Path
 from typing import Any
 
@@ -59,10 +60,19 @@ class SourceError(ValidationError):
 
 
 def _closed(value: Any, allowed: set[str], required: set[str], label: str) -> dict:
-    if not isinstance(value, dict) or value.keys() - allowed or required - value.keys():
-        raise ValidationError(
-            f"{label} requires fields {sorted(required)} and permits only {sorted(allowed)}"
-        )
+    if not isinstance(value, dict):
+        raise ValidationError(f"{label} requires a mapping")
+    missing = sorted(required - value.keys())
+    unknown = sorted(value.keys() - allowed)
+    if missing or unknown:
+        issues = [f"missing {', '.join(missing)}"] if missing else []
+        for key in unknown:
+            hint = get_close_matches(key, sorted(allowed), n=1)
+            issues.append(
+                f"unknown field {key!r}"
+                + (f" (did you mean {hint[0]!r}?)" if hint else "")
+            )
+        raise ValidationError(f"{label} " + ", ".join(issues))
     return value
 
 
@@ -479,11 +489,20 @@ def _params(raw: Any, incoming: dict) -> dict:
     for key, definition in raw.items():
         _name(key, "parameter")
         _closed(definition, {"type", "default"}, {"type"}, "parameter")
-        selected = incoming.get(key, definition.get("default"))
-        if type(selected) is not kinds.get(definition["type"]):
+        kind = definition["type"]
+        if not isinstance(kind, str) or kind not in kinds:
             raise ValidationError(
-                f"module parameter {key!r} requires {definition['type']}"
+                f"module parameter {key!r} must declare integer, string or boolean"
             )
+        if "default" in definition and type(definition["default"]) is not kinds[kind]:
+            raise ValidationError(
+                f"default for module parameter {key!r} must be {kind}"
+            )
+        if key not in incoming and "default" not in definition:
+            raise ValidationError(f"missing required module parameter {key!r} ({kind})")
+        selected = incoming.get(key, definition.get("default"))
+        if type(selected) is not kinds[kind]:
+            raise ValidationError(f"module parameter {key!r} requires {kind}")
         result[key] = selected
     return result
 
@@ -564,7 +583,23 @@ def resolve(
                 "module" if chain else "governance"
             ):
                 raise ValidationError("unexpected authoring API or declaration kind")
-            args = _params(raw.get("parameters", {}), supplied)
+            tree = yaml.compose(syntax, Loader=DocumentLoader)
+            assert isinstance(tree, MappingNode)
+            try:
+                args = _params(raw.get("parameters", {}), supplied)
+            except ValidationError as exc:
+                key = next((k for k, _ in tree.value if k.value == "parameters"), tree)
+                mark = key.start_mark
+                site = Source(
+                    relative,
+                    alias,
+                    mark.line + 1,
+                    mark.column + 1,
+                    key.end_mark.line + 1,
+                    key.end_mark.column + 1,
+                    "parameters",
+                )
+                raise SourceError("INVALID_MODULE_PARAMETERS", site, str(exc)) from exc
             if chain:
                 _name(raw["module"], "module")
                 if not isinstance(raw["version"], str) or not re.fullmatch(
@@ -583,8 +618,6 @@ def resolve(
                         "parameters": digest(args),
                     }
                 )
-            tree = yaml.compose(syntax, Loader=DocumentLoader)
-            assert isinstance(tree, MappingNode)
             locations = _sources(tree, syntax, relative, alias)
             declared = raw.get("facts", {})
             if not isinstance(declared, dict):
@@ -783,9 +816,14 @@ def resolve(
 
 def format_source(path: Path) -> str:
     """Format YAML values deterministically, including canonical quoting of scalars."""
-    return yaml.safe_dump(
-        read_document(path),
+    data = path.read_bytes()
+    formatted = yaml.safe_dump(
+        decode_document(data, source=str(path)),
         sort_keys=True,
         allow_unicode=True,
         default_flow_style=False,
     )
+    header = data.partition(b"\n")[0].decode("utf-8").strip()
+    if header.startswith("# yaml-language-server: $schema="):
+        return f"{header}\n{formatted}"
+    return formatted

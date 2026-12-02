@@ -21,6 +21,7 @@ def read(path: Path) -> dict:
         "provenance": {"source": path.name, "digest": bytes_digest(content)},
         "expectation": raw["expectation"],
         "tools": raw["tools"],
+        **{key: raw[key] for key in ("framework", "source_revision") if key in raw},
     }
 
 

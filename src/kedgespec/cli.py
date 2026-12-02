@@ -6,7 +6,8 @@ import argparse
 import json
 import sqlite3
 import sys
-from importlib.metadata import PackageNotFoundError, version as package_version
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as package_version
 from pathlib import Path
 
 from . import developer_cli
@@ -16,7 +17,9 @@ from .compiler.planning import transition
 from .evaluation import evaluate
 from .importers import cedar as import_cedar
 from .importers import harness as import_harness
-from .importers.consistency import analyze
+from .importers import rego as import_rego
+from .importers.review import assess
+from .importers.review import render as render_assessment
 from .language import resolve
 from .lifecycle.apply import apply
 from .lifecycle.approval import LocalApproval
@@ -235,16 +238,34 @@ def _lifecycle_args(commands) -> None:
         "import", help="inspect brownfield governance artifacts"
     )
     kinds = importer.add_subparsers(dest="kind", required=True)
-    for kind in ("cedar", "harness"):
+    for kind in ("cedar", "rego", "harness"):
         subtype = kinds.add_parser(kind)
         subtype.add_argument("source_file", type=Path)
-        if kind == "cedar":
+        if kind in {"cedar", "rego"}:
             subtype.add_argument("--bindings", type=Path, required=True)
     analyzer = commands.add_parser(
-        "analyze", help="compare Cedar authority and imported harness visibility"
+        "analyze",
+        help="assess imported policy and harness visibility without deploying",
     )
-    analyzer.add_argument("cedar_import", type=Path)
+    analyzer.add_argument("policy_import", type=Path)
     analyzer.add_argument("harness_import", type=Path)
+    analyzer.add_argument(
+        "--opa-binary", type=Path, help="pinned native OPA for Rego comparison"
+    )
+    analyzer.add_argument(
+        "--inventory",
+        type=Path,
+        help="reported revisions, decision provenance and rule links",
+    )
+    analyzer.add_argument(
+        "--intended",
+        type=Path,
+        help="review an intended declaration against the import",
+    )
+    analyzer.add_argument(
+        "--providers", type=Path, help="provider capabilities for migration review"
+    )
+    analyzer.add_argument("--format", choices=("json", "text"), default="json")
 
 
 def _lifecycle(args) -> int:
@@ -260,18 +281,29 @@ def _lifecycle(args) -> int:
         _json({"status": "INITIALIZED", "workspace": workspace.identity})
         return 0
     if args.command == "import":
-        if args.kind == "cedar":
-            result = import_cedar.read(args.source_file, read_document(args.bindings))
+        if args.kind in {"cedar", "rego"}:
+            importer = import_cedar if args.kind == "cedar" else import_rego
+            result = importer.read(args.source_file, read_document(args.bindings))
             _json(result)
             return 3 if result["status"] == "UNRESOLVED" else 0
         _json(import_harness.read(args.source_file))
         return 0
     if args.command == "analyze":
-        _json(
-            analyze(
-                read_document(args.cedar_import), read_document(args.harness_import)
-            )
+        providers = read_document(args.providers) if args.providers else None
+        result = assess(
+            read_document(args.policy_import),
+            read_document(args.harness_import),
+            inventory=read_document(args.inventory) if args.inventory else None,
+            intended=resolve(args.intended, providers=providers).document
+            if args.intended
+            else None,
+            providers=providers,
+            opa_binary=args.opa_binary,
         )
+        if args.format == "text":
+            print(render_assessment(result))
+        else:
+            _json(result)
         return 0
     workspace = Workspace.load(args.workspace)
     if args.command == "approve":

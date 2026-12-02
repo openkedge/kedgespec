@@ -1,0 +1,50 @@
+{
+  "expectation": "unspecified",
+  "framework": "openai-agents/0.26.2",
+  "kind": "harness_import",
+  "provenance": {
+    "digest": "sha256:cb7c0277aa8b7ce5f2e39ab89a77c6b158859c80723fa4a1f8d8ae45c2e5df28",
+    "source": "agents-catalog.json"
+  },
+  "source_revision": "catalog-fixture-v1",
+  "status": "UNAPPROVED_VISIBILITY",
+  "tools": [
+    {
+      "action": "restart_instance",
+      "approval": {
+        "mode": "always",
+        "reference": "catalog-fixture-v1#FunctionTool/restart"
+      },
+      "exposed": true,
+      "id": "restart",
+      "principals": [
+        "sre-agent"
+      ],
+      "resources": [
+        "instance-42"
+      ],
+      "scopes": [
+        "production"
+      ]
+    },
+    {
+      "action": "failover_zone",
+      "approval": {
+        "mode": "never",
+        "reference": "catalog-fixture-v1#FunctionTool/failover"
+      },
+      "exposed": true,
+      "id": "failover",
+      "principals": [
+        "sre-agent"
+      ],
+      "resources": [
+        "instance-42"
+      ],
+      "scopes": [
+        "production"
+      ]
+    }
+  ],
+  "version": "0.3"
+}

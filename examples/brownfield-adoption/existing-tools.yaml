@@ -1,0 +1,18 @@
+version: "0.3"
+framework: structured-tool-catalog
+source_revision: tools-r1
+expectation: unspecified
+tools:
+  - id: delete
+    action: delete_customer_data
+    principals: [sre-agent]
+    resources: [instance-42]
+    scopes: [production]
+    exposed: true
+    approval: {mode: always, reference: tool-registry/delete}
+  - id: restart
+    action: restart_instance
+    principals: [sre-agent]
+    resources: [instance-42]
+    scopes: [production]
+    exposed: true

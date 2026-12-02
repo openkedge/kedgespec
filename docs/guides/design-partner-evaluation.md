@@ -31,3 +31,11 @@ Use the [developer quickstart](developer-preview.md), [language reference](../..
 | Requested integrations and underlying use cases | |
 
 Record elapsed time and observable progress for incomplete sessions. Collect sanitized fixture logs and de-identified notes. Summarize completion denominators and participant count before comparing sessions.
+
+## Brownfield onboarding exercise
+
+Give independent developers the [brownfield quickstart](brownfield-adoption.md), a fresh checkout and two independently maintained fixture files. Record the first useful assessment, first compilation and first independently admitted sandbox effect under distinct timestamps. Start with Observe. Ask participants to identify an intentional restriction, an unattributable decision and a finding that would require more evidence. Then compare a manually coordinated update to the same change through one compiled declaration.
+
+Record artifacts edited, review iterations, manual mappings, diagnosis time, blockers and which provider was enrolled. Ask participants to explain the difference between MAY, MUST, SHOULD and a triggered obligation, which party can admit the effect, and where guidance or approval is insufficient. Capture how diagnostic wording influenced the result. Ask about integration effort and operational value after the task. Treat answers as participant reports and avoid projecting ROI from the fixture.
+
+Obtain authorization before recording sessions or collecting anonymized results. Give participants a way to decline collection. Use sanitized local evidence and record versions, task order, assistance and incomplete outcomes. The scripted walkthrough establishes a reproducible task and contains no independent participant measurements.

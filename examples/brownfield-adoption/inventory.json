@@ -1,0 +1,5 @@
+{
+  "version": "0.1",
+  "deployments": [{"plane": "control", "intended": "gateway-r2", "observed": "gateway-r1"}],
+  "decisions": [{"id": "historical-restart-without-policy-pin"}]
+}

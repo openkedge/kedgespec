@@ -39,3 +39,7 @@ Research reproduction, implementation-neutral conformance and local release prep
 ## Milestone 10 — Distributed operational qualification
 
 The initial KedgeFlow PostgreSQL reservation profile has scoped native adoption observations and a disposable qualification kit. The M10 run establishes static compatibility. Cross-host qualification remains blocked on independently deployed test environments and provider contracts for stronger revocation and effect-to-duty continuity. [M10 qualification](docs/milestones/10-distributed-operational-qualification.md)
+
+## Milestone 11 — Brownfield adoption and interoperability
+
+Observe, Compile and Assure give adopters separate entry points. Bounded Cedar and Rego assessment, structured tool inventories, native SDK observation, independently implemented portable vectors and a reviewed local migration are exercised in disposable fixtures. Independent onboarding is pending. [M11 qualification](docs/milestones/11-brownfield-adoption.md), [Brownfield quickstart](docs/guides/brownfield-adoption.md)

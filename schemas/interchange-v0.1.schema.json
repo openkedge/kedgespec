@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ACaC record interchange version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol", "kind", "schema_version", "producer", "record"],
+  "properties": {
+    "protocol": {"const": "acac-interchange/1"},
+    "kind": {"enum": ["governance", "provider", "projection", "judgment", "reasoning", "evidence_reference", "requirement", "conformance"]},
+    "schema_version": {"type": "string", "minLength": 1},
+    "producer": {"type": "string", "minLength": 1},
+    "record": {"type": "object"}
+  }
+}

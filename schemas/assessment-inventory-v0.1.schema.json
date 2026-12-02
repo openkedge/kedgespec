@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Operator-supplied assessment inventory",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version"],
+  "properties": {
+    "version": {"const": "0.1"},
+    "deployments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["plane", "intended", "observed"],
+        "properties": {
+          "plane": {"type": "string", "minLength": 1},
+          "intended": {"type": "string", "minLength": 1},
+          "observed": {"type": ["string", "null"], "minLength": 1}
+        }
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "artifact": {"type": "string", "minLength": 1},
+          "rules": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true}
+        }
+      }
+    },
+    "rule_links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["intended", "imported"],
+        "properties": {
+          "intended": {"type": "string", "minLength": 1},
+          "imported": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}

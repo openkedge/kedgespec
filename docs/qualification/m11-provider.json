@@ -1,0 +1,100 @@
+{
+  "provider": {
+    "id": "example-native-opa",
+    "version": "1.23.0",
+    "category": "authorization",
+    "semantic_profiles": [
+      "0.1",
+      "0.2"
+    ],
+    "capabilities": [
+      "stateful_effects_uncovered",
+      "boolean_snapshot",
+      "default_deny",
+      "explicit_prohibition"
+    ],
+    "input_schema": "typed KedgeSpec snapshot and selectors",
+    "output_schema": "authorization verdict and source rule IDs",
+    "action_descriptors": [],
+    "trust": [
+      "operator supplies the pinned OPA executable",
+      "fixture inputs are snapshot observations"
+    ],
+    "boundary": "independent_native_snapshot_authorization",
+    "judgment_mapping": "KedgeSpec authorization verdicts",
+    "contract": "sha256:11f92ebdbe5e26a0830f2a0e3aa572376208b66d0d88679a00eb5736982da30d"
+  },
+  "results": [
+    {
+      "scenario": "default_deny",
+      "status": "PASSED",
+      "detail": null
+    },
+    {
+      "scenario": "prohibition",
+      "status": "PASSED",
+      "detail": null
+    },
+    {
+      "scenario": "selector",
+      "status": "PASSED",
+      "detail": null
+    },
+    {
+      "scenario": "predicate",
+      "status": "PASSED",
+      "detail": null
+    },
+    {
+      "scenario": "missing_evidence",
+      "status": "PASSED",
+      "detail": null
+    },
+    {
+      "scenario": "tenet_non_interference",
+      "status": "PASSED",
+      "detail": null
+    },
+    {
+      "scenario": "provenance",
+      "status": "PASSED",
+      "detail": null
+    },
+    {
+      "scenario": "determinism",
+      "status": "PASSED",
+      "detail": null
+    },
+    {
+      "scenario": "provider_lifecycle",
+      "status": "PASSED",
+      "detail": null
+    },
+    {
+      "scenario": "evaluation_failure",
+      "status": "PASSED",
+      "detail": null
+    }
+  ],
+  "status": "QUALIFIED_FOR_TESTED_PROFILE",
+  "scope": "executed caller-supplied conformance scenarios",
+  "projection": "sha256:3f93320eae460810bb8b03eb20f7b2021499e5b7b5d76a4ad0d4d5b53e487b4c",
+  "example_decision": {
+    "rules": [
+      "gateway-restart"
+    ],
+    "verdict": "AUTHORIZED_AT_SNAPSHOT",
+    "assurance": "NATIVE_PROVIDER",
+    "provider": "opa/1.23.0",
+    "projection": "sha256:3f93320eae460810bb8b03eb20f7b2021499e5b7b5d76a4ad0d4d5b53e487b4c",
+    "governance": {
+      "revision": "reviewed-v1",
+      "digest": "sha256:51211df9b1ba0dfdcd03c8832014259e12053bd0fbd4ac49e94f3f1a40fc8304"
+    }
+  },
+  "supported_action_examples": [
+    "restart_instance",
+    "failover_zone",
+    "delete_customer_data"
+  ]
+}

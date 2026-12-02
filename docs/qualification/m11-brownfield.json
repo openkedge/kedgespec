@@ -1,0 +1,170 @@
+{
+  "scope": "single scripted fixture on one workstation; no participant observations",
+  "environment": {
+    "system": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.13.9"
+  },
+  "incumbent_input_digests": {
+    "existing.cedar": "sha256:413c7d6ee3159921e603c58fe56c7eaa110aa61bb82a97d79e210a84efb4a2dc",
+    "existing-tools.yaml": "sha256:468e3cd70e90add561597e2163c95a3650cca86baa2ca63855b8a3cffbe1a560"
+  },
+  "incumbent_policy_rule_representations": 3,
+  "incumbent_tool_representations": 2,
+  "assessment_cases": 6,
+  "assessment_findings": [
+    {
+      "action": {
+        "principal": "sre-agent",
+        "resource": "instance-42",
+        "scope": "production",
+        "type": "restart_instance"
+      },
+      "assurance": "POTENTIAL_AUTHORITY_DRIFT",
+      "facts": {
+        "unhealthy": false
+      },
+      "gateway": {
+        "decision": "DENY",
+        "native_policy_ids": [],
+        "rules": [
+          "gateway-restart"
+        ]
+      },
+      "harness": {
+        "tools": [
+          "restart"
+        ],
+        "visible": true
+      },
+      "kind": "AUTHORITY_DRIFT"
+    },
+    {
+      "action": {
+        "principal": "sre-agent",
+        "resource": "instance-42",
+        "scope": "production",
+        "type": "failover_zone"
+      },
+      "assurance": "POTENTIAL_AUTONOMY_LOSS",
+      "facts": {
+        "unhealthy": true
+      },
+      "gateway": {
+        "decision": "ALLOW",
+        "native_policy_ids": [
+          "policy1"
+        ],
+        "rules": [
+          "gateway-failover"
+        ]
+      },
+      "harness": {
+        "tools": [],
+        "visible": false
+      },
+      "kind": "DISCRETION_LOSS"
+    },
+    {
+      "action": {
+        "principal": "sre-agent",
+        "resource": "instance-42",
+        "scope": "production",
+        "type": "delete_customer_data"
+      },
+      "assurance": "POTENTIAL_AUTHORITY_DRIFT",
+      "facts": {
+        "unhealthy": false
+      },
+      "gateway": {
+        "decision": "DENY",
+        "native_policy_ids": [
+          "policy2"
+        ],
+        "rules": [
+          "gateway-protect-data"
+        ]
+      },
+      "harness": {
+        "tools": [
+          "delete"
+        ],
+        "visible": true
+      },
+      "kind": "AUTHORITY_DRIFT"
+    },
+    {
+      "action": {
+        "principal": "sre-agent",
+        "resource": "instance-42",
+        "scope": "production",
+        "type": "delete_customer_data"
+      },
+      "assurance": "POTENTIAL_AUTHORITY_DRIFT",
+      "facts": {
+        "unhealthy": true
+      },
+      "gateway": {
+        "decision": "DENY",
+        "native_policy_ids": [
+          "policy2"
+        ],
+        "rules": [
+          "gateway-protect-data"
+        ]
+      },
+      "harness": {
+        "tools": [
+          "delete"
+        ],
+        "visible": true
+      },
+      "kind": "AUTHORITY_DRIFT"
+    },
+    {
+      "assurance": "REPORTED_MISMATCH",
+      "intended": "gateway-r2",
+      "kind": "INCONSISTENT_DEPLOYMENT_REVISION",
+      "observed": "gateway-r1",
+      "plane": "control"
+    },
+    {
+      "assurance": "INCOMPLETE",
+      "id": "historical-restart-without-policy-pin",
+      "kind": "UNATTRIBUTABLE_DECISION"
+    }
+  ],
+  "independent_update_authored_artifacts": 2,
+  "unified_update_authored_declarations": 1,
+  "baseline_source_files_modified": 0,
+  "unified_witness_count": 1,
+  "verified_verdicts": [
+    "CEDAR_AUTHORIZED",
+    "CEDAR_DENIED"
+  ],
+  "elapsed_seconds": {
+    "init": 0.179471,
+    "incumbent_policy": 0.204137,
+    "incumbent_tools": 0.179535,
+    "assessment": 0.261621,
+    "rego_policy": 0.181552,
+    "rego_tools": 0.18834,
+    "rego_assessment": 0.303519,
+    "reviewed_policy": 0.176582,
+    "reviewed_tools": 0.171531,
+    "independent_update_review": 0.179249,
+    "validate": 0.181776,
+    "compile": 0.211153,
+    "plan": 0.223581,
+    "apply_without_approval": 0.191422,
+    "approve": 0.189531,
+    "apply": 0.262748,
+    "drift": 0.193346,
+    "authorize_before": 0.189703,
+    "plan_withdrawal": 0.243807,
+    "approve_withdrawal": 0.186575,
+    "apply_withdrawal": 0.27904,
+    "drift_after": 0.194082,
+    "authorize_after": 0.18885,
+    "explain_denial": 0.180024
+  }
+}

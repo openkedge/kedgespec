@@ -1,0 +1,722 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KedgeSpec v0.8 YAML authoring completion",
+  "description": "Editor shapes and completion for the concise authoring profile. Use kedgespec validate for semantic checks.",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "api": {
+          "const": "kedgespec/v0.8"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "imports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/import"
+          }
+        },
+        "facts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "mandates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mandate"
+          }
+        },
+        "hard_policies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hard_policy"
+          }
+        },
+        "tenets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tenet"
+          }
+        },
+        "obligations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/obligation"
+          }
+        },
+        "budgets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/budget"
+          }
+        },
+        "kind": {
+          "const": "governance"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "disclosure": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "api",
+        "kind",
+        "unit",
+        "revision"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "api": {
+          "const": "kedgespec/v0.8"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "imports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/import"
+          }
+        },
+        "facts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "mandates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mandate"
+          }
+        },
+        "hard_policies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hard_policy"
+          }
+        },
+        "tenets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tenet"
+          }
+        },
+        "obligations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/obligation"
+          }
+        },
+        "budgets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/budget"
+          }
+        },
+        "kind": {
+          "const": "module"
+        },
+        "module": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/parameter"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "api",
+        "kind",
+        "module",
+        "version"
+      ]
+    }
+  ],
+  "$defs": {
+    "parameter_ref": {
+      "type": "object",
+      "properties": {
+        "param": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "param"
+      ]
+    },
+    "expression": {
+      "oneOf": [
+        {
+          "type": [
+            "string",
+            "integer",
+            "boolean"
+          ]
+        },
+        {
+          "$ref": "#/$defs/parameter_ref"
+        }
+      ],
+      "description": "The CLI validates expressions against declared fact types."
+    },
+    "selector": {
+      "type": "object",
+      "properties": {
+        "principals": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            {
+              "$ref": "#/$defs/parameter_ref"
+            }
+          ]
+        },
+        "actions": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            {
+              "$ref": "#/$defs/parameter_ref"
+            }
+          ]
+        },
+        "resources": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            {
+              "$ref": "#/$defs/parameter_ref"
+            }
+          ]
+        },
+        "scopes": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            {
+              "$ref": "#/$defs/parameter_ref"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": []
+    },
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "integer",
+            "boolean",
+            "string"
+          ]
+        },
+        "default": {
+          "type": [
+            "string",
+            "integer",
+            "boolean"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "integer"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "default": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "boolean"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "default": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "string"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "default": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "import": {
+      "type": "object",
+      "properties": {
+        "as": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/expression"
+          }
+        },
+        "delegate": {
+          "type": "object",
+          "properties": {
+            "principals": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                {
+                  "$ref": "#/$defs/parameter_ref"
+                }
+              ]
+            },
+            "actions": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                {
+                  "$ref": "#/$defs/parameter_ref"
+                }
+              ]
+            },
+            "resources": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                {
+                  "$ref": "#/$defs/parameter_ref"
+                }
+              ]
+            },
+            "scopes": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                {
+                  "$ref": "#/$defs/parameter_ref"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "principals",
+            "actions",
+            "resources",
+            "scopes"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "as",
+        "source",
+        "version"
+      ]
+    },
+    "requirement": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "fresh_evidence",
+            "reservation",
+            "target_precondition",
+            "approval"
+          ]
+        },
+        "fact": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "budget": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approval_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "authority": {
+          "type": "string",
+          "minLength": 1
+        },
+        "age": {
+          "$ref": "#/$defs/expression"
+        },
+        "quantity": {
+          "$ref": "#/$defs/expression"
+        },
+        "predicate": {
+          "$ref": "#/$defs/expression"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind"
+      ]
+    },
+    "mandate": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "match": {
+          "$ref": "#/$defs/selector"
+        },
+        "when": {
+          "$ref": "#/$defs/expression"
+        },
+        "require": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/requirement"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "match"
+      ]
+    },
+    "hard_policy": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "match": {
+          "$ref": "#/$defs/selector"
+        },
+        "when": {
+          "$ref": "#/$defs/expression"
+        },
+        "require": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/requirement"
+          }
+        },
+        "must": {
+          "$ref": "#/$defs/expression"
+        },
+        "must_not": {
+          "$ref": "#/$defs/expression"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "match"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "must"
+          ]
+        },
+        {
+          "required": [
+            "must_not"
+          ]
+        }
+      ]
+    },
+    "tenet": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "prefer": {
+          "$ref": "#/$defs/expression"
+        },
+        "over": {
+          "$ref": "#/$defs/expression"
+        },
+        "avoid": {
+          "$ref": "#/$defs/expression"
+        },
+        "when": {
+          "$ref": "#/$defs/expression"
+        },
+        "advice": {
+          "$ref": "#/$defs/expression"
+        },
+        "deviation_justification": {
+          "$ref": "#/$defs/expression"
+        },
+        "unless": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/expression"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ]
+    },
+    "obligation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "after": {
+          "$ref": "#/$defs/selector"
+        },
+        "outcome": {
+          "type": "string",
+          "minLength": 1
+        },
+        "responsible": {
+          "type": "string",
+          "minLength": 1
+        },
+        "on_violation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "escalate_to": {
+          "type": "string",
+          "minLength": 1
+        },
+        "within": {
+          "$ref": "#/$defs/expression"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "after",
+        "outcome",
+        "responsible",
+        "on_violation",
+        "within"
+      ]
+    },
+    "budget": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "accounting": {
+          "type": "string",
+          "minLength": 1
+        },
+        "limit": {
+          "$ref": "#/$defs/expression"
+        },
+        "hold_for": {
+          "$ref": "#/$defs/expression"
+        },
+        "ceilings": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/expression"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "scope",
+        "unit",
+        "accounting",
+        "limit",
+        "hold_for",
+        "ceilings"
+      ]
+    }
+  }
+}
