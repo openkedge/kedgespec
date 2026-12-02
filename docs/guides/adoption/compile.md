@@ -15,7 +15,7 @@ providers=examples/cross-plane-sre/providers.yaml
 execution=examples/governed-execution/provider.yaml
 kedgespec validate "$source"
 kedgespec normalize "$source" > "$review/normalized.json"
-kedgespec compile "$source" --providers "$providers" --execution "$execution" --unit sre --out "$review/compiled" > "$review/compile.json"
+kedgespec compile "$source" --providers "$providers" --execution "$execution" --unit restart-adoption --out "$review/compiled" > "$review/compile.json"
 python - "$review/compile.json" <<'PY'
 import json, sys
 with open(sys.argv[1]) as f:
@@ -43,7 +43,7 @@ updated = source.replace("revision: restart-1", "revision: restart-2")
 updated = updated.replace("resources: instance-console", "resources: [instance-console, instance-b]")
 Path(sys.argv[2]).write_text(updated)
 PY
-kedgespec plan "$source" "$review/next.yaml" --providers "$providers" --execution "$execution" --unit sre --finite --review --out "$review/plan.json" > "$review/plan-output.json"
+kedgespec plan "$source" "$review/next.yaml" --providers "$providers" --execution "$execution" --unit restart-adoption --finite --review --out "$review/plan.json" > "$review/plan-output.json"
 python - "$review/plan.json" <<'PY'
 import json, sys
 with open(sys.argv[1]) as f:
