@@ -1,0 +1,59 @@
+{
+  "profile": "acac-remote-kf-postgres-reservation/0.1",
+  "highest_level": "Q0",
+  "cross_host_status": "BLOCKED_REMOTE_ENVIRONMENT",
+  "environment": {
+    "system": "Linux-6.8.0-147-generic-aarch64-with-glibc2.39",
+    "python": "3.13.9"
+  },
+  "source_sha256": {
+    "src/kedgespec/lifecycle/external.py": "20b812d69383938c94d83dbbe88cf9e3f6d07bba6a2c6ed7abfd39821a98d9c6",
+    "tests/integration/test_portable_execution.py": "7ba037c05021604df8144a1b622f09c1e39c4fd4c685addbcd64cd0faec30b08",
+    "tests/execution/test_protected_restart.py": "697a4e25a2fcb45581e7658a980e7e03bf234a2bf23be18dac2bb473c449e854",
+    "examples/external-protected-reservation/qualify.py": "2da6366c0a11d38af993dca9f5e7af3532857b278072c9f4bbaec73415ff5904",
+    "qualification/remote/profile.json": "9ce8f32ac46203857cf9e9aaf162691578d19fbf12af1dba505533f7639a2f56",
+    "qualification/remote/run.py": "01bda44251fb89a8956093d0a9b5fd153d0d198eb98f462f18327f30c3ee119c"
+  },
+  "portable": {
+    "status": "PASSED",
+    "transport_scope": "native wire contract with controlled responses; no external provider claims",
+    "cases_observed": 12,
+    "passed": [
+      "tests.integration.test_portable_execution.PortableExecution.test_closed_operation_parameters_and_native_proposal_digest",
+      "tests.integration.test_portable_execution.PortableExecution.test_deployment_distinguishes_expired_future_and_duplicate_observations",
+      "tests.integration.test_portable_execution.PortableExecution.test_deployment_observes_partial_adoption_and_query_only_recovery",
+      "tests.integration.test_portable_execution.PortableExecution.test_deployment_preserves_observed_head_across_restart_and_lost_journal",
+      "tests.integration.test_portable_execution.PortableExecution.test_durable_unknown_adoption_recovers_by_query_only",
+      "tests.integration.test_portable_execution.PortableExecution.test_historical_trust_public_key_encoding_preserves_exact_native_pin",
+      "tests.integration.test_portable_execution.PortableExecution.test_invalid_native_identity_mapping_is_rejected",
+      "tests.integration.test_portable_execution.PortableExecution.test_profiles_separate_local_adoption_and_native_policy",
+      "tests.integration.test_portable_execution.PortableExecution.test_refused_native_installation_keeps_approval_and_allows_a_new_attempt",
+      "tests.integration.test_portable_execution.PortableExecution.test_tenet_change_keeps_mandatory_and_native_policy_identities",
+      "tests.integration.test_portable_execution.PortableExecution.test_untrusted_fact_payload_and_stronger_revocation_are_gaps",
+      "tests.execution.test_protected_restart.RestartConformance.test_system_clock_rejects_future_and_expired_evidence_after_restart"
+    ],
+    "failures": [],
+    "errors": [],
+    "skipped": [],
+    "log_sha256": "7f2bfa7d303e182dfa86b4448b87e338a646dfb6cf2744d961681537b56ee854"
+  },
+  "native": {
+    "status": "BLOCKED_ENVIRONMENT",
+    "upstream": "abfe6a403f6bad56c49637b71c64d4ef64d6b69c",
+    "missing": [
+      "PostgreSQL 18.3 binaries including peer authentication support"
+    ],
+    "driver_exit_code": 3,
+    "driver_log_sha256": "62def06248b815be4193dcab5225b830d5f67ca1d8424d4c54c4661546521170"
+  },
+  "readiness": {
+    "independent_processes_are_independent_hosts": false,
+    "cross_host": "BLOCKED_REMOTE_ENVIRONMENT",
+    "option_a": "UNSUPPORTED_BY_PINNED_TARGET",
+    "shared_multi_witness_single_use": "UNSUPPORTED_BY_PINNED_PROFILE",
+    "effect_to_obligation_continuity": "UNSUPPORTED_BY_PINNED_PROFILE",
+    "distributed_aggregate_budget": "UNSUPPORTED_BY_PINNED_PROFILE",
+    "all_writer_mediation": "REQUIRES_DEPLOYMENT_EVIDENCE",
+    "real_clock_across_hosts": "REQUIRES_DEPLOYMENT_EVIDENCE"
+  }
+}

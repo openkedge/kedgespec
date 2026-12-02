@@ -5,13 +5,19 @@ from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import sleep
 from unittest.mock import patch
 
 from kedgespec.case import Observation, Proposal, Snapshot
 from kedgespec.compiler.pipeline import compile_governance
 from kedgespec.execution.admission import LocalRestart
 from kedgespec.execution.contracts import identity
-from kedgespec.execution.evidence import HmacEvidenceVerifier, TrustedIssuer, attest
+from kedgespec.execution.evidence import (
+    HmacEvidenceVerifier,
+    SystemClock,
+    TrustedIssuer,
+    attest,
+)
 from kedgespec.execution.operations import load_operation, restart
 from kedgespec.lifecycle.apply import apply
 from kedgespec.lifecycle.approval import LocalApproval
@@ -220,6 +226,37 @@ class RestartConformance(unittest.TestCase):
             "EVIDENCE_ISSUER_REVOKED",
             self.runtime.execute(op, binding, TOKEN, (valid,))["code"],
         )
+
+    def test_system_clock_rejects_future_and_expired_evidence_after_restart(self):
+        self.clock = SystemClock()
+        self.runtime = LocalRestart(self.workspace, self.verifier)
+        op, binding = self.bound()
+        issued = self.clock.now()
+        expired = attest(
+            op,
+            "monitor",
+            self.issuer,
+            value=True,
+            observed_at=issued,
+            expires_at=issued + timedelta(milliseconds=30),
+        )
+        future = self.envelope(op, age=-120, lifetime=180)
+        sleep(0.05)
+
+        # Resume the outstanding operation with a new provider instance and its default clock.
+        self.runtime = LocalRestart(self.workspace, self.verifier)
+        for envelope, code in (
+            (expired, "EVIDENCE_EXPIRED"),
+            (future, "FUTURE_EVIDENCE"),
+        ):
+            with self.subTest(code=code):
+                result = self.runtime.execute(op, binding, TOKEN, (envelope,))
+                self.assertEqual(result["code"], code)
+                self.assertNotIn("receipt", result)
+                self.unchanged()
+        result = self.runtime.execute(op, binding, TOKEN, (self.envelope(op),))
+        self.assertEqual(result["status"], "COMMITTED")
+        self.assertEqual(self.runtime.target.resource("instance")["restart_count"], 1)
 
     def test_maximum_age_is_inclusive_and_expiry_is_exclusive(self):
         op, binding = self.bound()

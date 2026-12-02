@@ -1,6 +1,6 @@
 # External provider qualification plan
 
-Status is preparation. The previous disposable SQL run qualified a pinned profile on a specific historical software revision. [KedgeFlow compatibility](../kedgeflow-compatibility.md), [historical run](https://github.com/openkedge/kedgespec/actions/runs/46504648464)
+M10 provides the pinned PostgreSQL reservation profile, a disposable runner and per-provider observation. Cross-host qualification remains `BLOCKED_REMOTE_ENVIRONMENT`. The earlier disposable SQL run qualified a pinned profile on its historical software revision. [M10 qualification](../milestones/10-distributed-operational-qualification.md), [KedgeFlow compatibility](../kedgeflow-compatibility.md), [historical run](https://github.com/openkedge/kedgespec/actions/runs/46780877691)
 
 | Area | Required qualification evidence |
 | --- | --- |

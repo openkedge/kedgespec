@@ -35,3 +35,7 @@ Concise YAML and pinned local modules drive the existing compiler, lifecycle, ag
 ## Milestone 9 — Reference and developer preview qualification
 
 Research reproduction, implementation-neutral conformance and local release preparation are documented separately. Independent design-partner onboarding and external deployment qualification remain pending. [M9A research](docs/milestones/09a-research-qualification.md), [M9B specification](docs/milestones/09b-reference-specification.md), [M9C preview](docs/milestones/09c-preview-qualification.md)
+
+## Milestone 10 — Distributed operational qualification
+
+The initial KedgeFlow PostgreSQL reservation profile has scoped native adoption observations and a disposable qualification kit. The M10 run establishes static compatibility. Cross-host qualification remains blocked on independently deployed test environments and provider contracts for stronger revocation and effect-to-duty continuity. [M10 qualification](docs/milestones/10-distributed-operational-qualification.md)

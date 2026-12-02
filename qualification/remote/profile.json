@@ -1,0 +1,38 @@
+{
+  "id": "acac-remote-kf-postgres-reservation/0.1",
+  "baseline": "0fed0b8731ba176b49dc7684e24e3f224c323ca7",
+  "selection": {
+    "provider": "KedgeFlow",
+    "commit": "abfe6a403f6bad56c49637b71c64d4ef64d6b69c",
+    "action": "postgres.reservation.set.v1",
+    "version": "1.0",
+    "registration_scope": "one tenant, one resource incarnation, one exact version guard",
+    "native_authority": "current installation, grant claim and dispatch authorization",
+    "native_effect": "version and fence guarded PostgreSQL reservation update with retained original-attempt outcome"
+  },
+  "readiness": {
+    "independent_processes_are_independent_hosts": false,
+    "cross_host": "BLOCKED_REMOTE_ENVIRONMENT",
+    "option_a": "UNSUPPORTED_BY_PINNED_TARGET",
+    "shared_multi_witness_single_use": "UNSUPPORTED_BY_PINNED_PROFILE",
+    "effect_to_obligation_continuity": "UNSUPPORTED_BY_PINNED_PROFILE",
+    "distributed_aggregate_budget": "UNSUPPORTED_BY_PINNED_PROFILE",
+    "all_writer_mediation": "REQUIRES_DEPLOYMENT_EVIDENCE",
+    "real_clock_across_hosts": "REQUIRES_DEPLOYMENT_EVIDENCE"
+  },
+  "levels": {
+    "Q0": "Static compatibility",
+    "Q1": "Native provider execution in a disposable local environment",
+    "Q2": "Single-host process-separated qualification",
+    "Q3": "Independently deployed cross-host qualification",
+    "Q4": "Operational deployment under documented ownership and recovery controls",
+    "Q5": "Independent enterprise acceptance"
+  },
+  "acceptance": {
+    "adoption": "Exact approved plan and fresh authenticated sample for every required target. Report unresolved targets independently.",
+    "revocation": "For Option A, each required target durably installs and acknowledges a fence ordered with mutation admission.",
+    "identity": "Authority and target recompute their canonical bindings. Match principal, workload, action and version, resource and incarnation, parameter digest, governance identity, epochs, audience and attempt.",
+    "reconciliation": "Query the original attempt and independently verify target evidence. An unavailable or absent result remains unknown while an in-flight dispatch can still commit.",
+    "cross_host_requires": "Enrolled independent failure domains, writer census, qualified clocks and target-level evidence from executed campaigns."
+  }
+}

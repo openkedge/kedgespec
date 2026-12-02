@@ -1,0 +1,17 @@
+test_closed_operation_parameters_and_native_proposal_digest (tests.integration.test_portable_execution.PortableExecution.test_closed_operation_parameters_and_native_proposal_digest) ... ok
+test_deployment_distinguishes_expired_future_and_duplicate_observations (tests.integration.test_portable_execution.PortableExecution.test_deployment_distinguishes_expired_future_and_duplicate_observations) ... ok
+test_deployment_observes_partial_adoption_and_query_only_recovery (tests.integration.test_portable_execution.PortableExecution.test_deployment_observes_partial_adoption_and_query_only_recovery) ... ok
+test_deployment_preserves_observed_head_across_restart_and_lost_journal (tests.integration.test_portable_execution.PortableExecution.test_deployment_preserves_observed_head_across_restart_and_lost_journal) ... ok
+test_durable_unknown_adoption_recovers_by_query_only (tests.integration.test_portable_execution.PortableExecution.test_durable_unknown_adoption_recovers_by_query_only) ... ok
+test_historical_trust_public_key_encoding_preserves_exact_native_pin (tests.integration.test_portable_execution.PortableExecution.test_historical_trust_public_key_encoding_preserves_exact_native_pin) ... ok
+test_invalid_native_identity_mapping_is_rejected (tests.integration.test_portable_execution.PortableExecution.test_invalid_native_identity_mapping_is_rejected) ... ok
+test_profiles_separate_local_adoption_and_native_policy (tests.integration.test_portable_execution.PortableExecution.test_profiles_separate_local_adoption_and_native_policy) ... ok
+test_refused_native_installation_keeps_approval_and_allows_a_new_attempt (tests.integration.test_portable_execution.PortableExecution.test_refused_native_installation_keeps_approval_and_allows_a_new_attempt) ... ok
+test_tenet_change_keeps_mandatory_and_native_policy_identities (tests.integration.test_portable_execution.PortableExecution.test_tenet_change_keeps_mandatory_and_native_policy_identities) ... ok
+test_untrusted_fact_payload_and_stronger_revocation_are_gaps (tests.integration.test_portable_execution.PortableExecution.test_untrusted_fact_payload_and_stronger_revocation_are_gaps) ... ok
+test_system_clock_rejects_future_and_expired_evidence_after_restart (tests.execution.test_protected_restart.RestartConformance.test_system_clock_rejects_future_and_expired_evidence_after_restart) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.727s
+
+OK

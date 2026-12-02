@@ -7,6 +7,7 @@ from base64 import b64encode
 from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import time_ns
 
 from cedarpy import Decision, Schema, is_authorized
 
@@ -25,6 +26,7 @@ from kedgespec.lifecycle.external import (
     PROFILE,
     Adoption,
     inspect,
+    observe_deployment,
     prepare,
 )
 from kedgespec.reasoning.external import _registered_evidence
@@ -286,7 +288,7 @@ class PortableExecution(unittest.TestCase):
                 created_at_ms=fixture["created_at"],
             )
 
-    def adoption_plan(self, send):
+    def adoption_plan(self, send, *, gateway="gateway", installed_at=100):
         ctd = read_document(FIXTURES / "ctd.json")
         payload = ctd["payload"]
         adapter = {
@@ -337,8 +339,8 @@ class PortableExecution(unittest.TestCase):
             ],
             "issuer_keys": {"issuer": "3" * 64},
             "acknowledger": {
-                "component_id": "gateway",
-                "workload_id": "spiffe://test/gateway",
+                "component_id": gateway,
+                "workload_id": f"spiffe://test/{gateway}",
                 "key_id": "gateway",
                 "public_key_hex": "4" * 64,
                 "max_lifetime_ms": 100,
@@ -383,11 +385,12 @@ class PortableExecution(unittest.TestCase):
             {
                 "installation_digest": installation["digest"],
                 "revision": 1,
-                "component_id": "gateway",
-                "workload_id": "spiffe://test/gateway",
+                "component_id": gateway,
+                "workload_id": f"spiffe://test/{gateway}",
                 "coverage": ACK_COVERAGE,
-                "installed_at": 100,
-                "expires_at": 200,
+                "installed_at": installed_at,
+                "expires_at": installed_at
+                + registration["acknowledger"]["max_lifetime_ms"],
             },
         )
         return prepare(compiled, inspect(send), signed), installation, ack
@@ -489,6 +492,152 @@ class PortableExecution(unittest.TestCase):
             self.assertEqual(newer["state"], state["state"])
             self.assertEqual(
                 operations, ["publish_policy", "register_descriptor", "install"] * 2
+            )
+
+    def deploy_fixture(self, path, *, gateway, installed_at=100):
+        remote = {"installation": None, "acknowledgement": None}
+        requests = []
+
+        def send(request):
+            requests.append(request["operation"])
+            frame = {"profile": PROFILE, "request_id": request["request_id"]}
+            if request["operation"] == "query":
+                return {**frame, "operation": "snapshot", **remote}
+            raw = request["record"]
+            signed = json.loads(raw)
+            if signed["kind"] == "install":
+                remote["installation"] = install
+            return {
+                **frame,
+                "operation": "applied",
+                "kind": signed["kind"],
+                "record": raw,
+                "digest": wire_digest("enforcement-record", signed),
+            }
+
+        plan, install, ack = self.adoption_plan(
+            send, gateway=gateway, installed_at=installed_at
+        )
+        journal = Adoption(path)
+        journal.install(plan, approved=plan["id"], send=send, now_ms=installed_at)
+        return plan, ack, remote, send, requests
+
+    def test_deployment_observes_partial_adoption_and_query_only_recovery(self):
+        def unreachable(_request):
+            raise TimeoutError
+
+        with TemporaryDirectory() as root:
+            first = Path(root) / "first.sqlite"
+            second = Path(root) / "second.sqlite"
+            plan, ack, remote, send, requests = self.deploy_fixture(
+                first, gateway="first"
+            )
+            _, second_ack, second_remote, second_send, second_requests = (
+                self.deploy_fixture(second, gateway="second")
+            )
+            remote["acknowledgement"] = ack
+            targets = {
+                "first": (Adoption(first), send),
+                "second": (Adoption(second), second_send),
+            }
+            report = observe_deployment(plan["desired"], targets, clock=lambda: 150)
+            self.assertEqual(report["state"], "PARTIAL_ADOPTION")
+            self.assertEqual(
+                report["providers"]["second"]["diagnostic"], "ACKNOWLEDGEMENT_PENDING"
+            )
+            self.assertEqual(report["effective_authority"], "UNOBSERVED")
+            self.assertEqual(
+                report["providers"]["first"]["observed_head"]["revision"], 1
+            )
+            report = observe_deployment(
+                plan["desired"],
+                {**targets, "second": (Adoption(second), unreachable)},
+                clock=lambda: 150,
+            )
+            self.assertEqual(report["state"], "PARTIAL_ADOPTION")
+            self.assertEqual(
+                report["providers"]["second"]["diagnostic"], "PROVIDER_UNREACHABLE"
+            )
+            second_remote["acknowledgement"] = second_ack
+            report = observe_deployment(plan["desired"], targets, clock=lambda: 150)
+            self.assertEqual(report["state"], "ALL_TARGETS_OBSERVED")
+            self.assertEqual(
+                (requests.count("apply"), second_requests.count("apply")), (3, 3)
+            )
+            report = observe_deployment(
+                {"revision": "new-desired"}, targets, clock=lambda: 150
+            )
+            self.assertEqual(report["state"], "UNRESOLVED")
+            self.assertEqual(
+                report["providers"]["first"]["diagnostic"], "DESIRED_IDENTITY_MISMATCH"
+            )
+
+    def test_deployment_distinguishes_expired_future_and_duplicate_observations(self):
+        with TemporaryDirectory() as root:
+            location = Path(root) / "journal.sqlite"
+            started = time_ns() // 1_000_000
+            plan, ack, remote, send, _ = self.deploy_fixture(
+                location, gateway="gateway", installed_at=started + 60_000
+            )
+            remote["acknowledgement"] = ack
+            targets = {"first": (Adoption(location), send)}
+            report = observe_deployment(plan["desired"], targets)
+            self.assertEqual(
+                report["providers"]["first"]["diagnostic"],
+                "ACKNOWLEDGEMENT_FUTURE_DATED",
+            )
+            ticks = iter((started, started + 60_020, started + 60_100))
+            report = observe_deployment(
+                plan["desired"], targets, clock=lambda: next(ticks)
+            )
+            self.assertEqual(
+                report["providers"]["first"]["diagnostic"], "ACKNOWLEDGEMENT_EXPIRED"
+            )
+            ticks = iter((started, started + 60_020, started - 1))
+            report = observe_deployment(
+                plan["desired"], targets, clock=lambda: next(ticks)
+            )
+            self.assertEqual(
+                report["providers"]["first"]["diagnostic"],
+                "OBSERVATION_CLOCK_REGRESSION",
+            )
+            report = observe_deployment(
+                plan["desired"],
+                {**targets, "alias": targets["first"]},
+                clock=lambda: started + 60_020,
+            )
+            self.assertEqual(report["state"], "UNRESOLVED")
+            self.assertEqual(
+                report["providers"]["alias"]["diagnostic"],
+                "DUPLICATE_PROVIDER_IDENTITY",
+            )
+
+    def test_deployment_preserves_observed_head_across_restart_and_lost_journal(self):
+        with TemporaryDirectory() as root:
+            location = Path(root) / "scope" / "journal.sqlite"
+            location.parent.mkdir()
+            plan, ack, remote, send, requests = self.deploy_fixture(
+                location, gateway="gateway"
+            )
+            remote["acknowledgement"] = ack
+            self.assertEqual(
+                Adoption(location).recover(send, now_ms=150)["state"],
+                "OBSERVED_ADOPTION",
+            )
+            remote.update(installation=None, acknowledgement=None)
+            journal = Adoption(location)
+            self.assertEqual(
+                journal.recover(send, now_ms=151)["diagnostic"], "PROVIDER_HEAD_MISSING"
+            )
+            with self.assertRaisesRegex(ValidationError, "PROVIDER_HEAD_MISSING"):
+                journal.install(plan, approved=plan["id"], send=send, now_ms=151)
+            self.assertEqual(requests.count("apply"), 3)
+            location.parent.rename(Path(root) / "unavailable")
+            report = observe_deployment(
+                plan["desired"], {"node": (journal, send)}, clock=lambda: 150
+            )
+            self.assertEqual(
+                report["providers"]["node"]["diagnostic"], "JOURNAL_UNAVAILABLE"
             )
 
     def test_invalid_native_identity_mapping_is_rejected(self):

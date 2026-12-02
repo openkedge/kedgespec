@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from contextlib import closing
 from functools import lru_cache
 from pathlib import Path
+from time import time_ns
 from uuid import uuid4
 
 from jsonschema import Draft202012Validator
@@ -87,6 +88,45 @@ def _exchange(send: SendControl, operation: str, **fields) -> dict:
             "KedgeFlow control response has a different request identity"
         )
     return response
+
+
+def _install_head(payload: dict) -> dict:
+    registration = payload["registration"]
+    return {
+        "revision": payload["revision"],
+        "policy": registration["policy"],
+        "ownership_epoch": registration["ownership_epoch"],
+        "tenant": registration["tenant"],
+        "conflict_domain": registration["scope"]["conflict_domain"],
+    }
+
+
+def _require_current_head(snapshot: dict, previous: tuple[dict, str]) -> None:
+    current = snapshot["installation_payload"]
+    if current is None:
+        raise ValidationError(
+            "PROVIDER_HEAD_MISSING: a previously observed install is absent"
+        )
+    head = _install_head(current)
+    floor = _install_head(previous[0])
+    if (
+        head["tenant"] != floor["tenant"]
+        or head["conflict_domain"] != floor["conflict_domain"]
+        or head["revision"] < floor["revision"]
+        or head["ownership_epoch"] < floor["ownership_epoch"]
+        or head["policy"]["epoch"] < floor["policy"]["epoch"]
+        or (
+            head["policy"]["epoch"] == floor["policy"]["epoch"]
+            and head["policy"] != floor["policy"]
+        )
+        or (
+            head["revision"] == floor["revision"]
+            and snapshot["installation"]["digest"] != previous[1]
+        )
+    ):
+        raise ValidationError(
+            "PROVIDER_HEAD_REGRESSION: observed installation conflicts with the journal"
+        )
 
 
 def inspect(send: SendControl) -> dict:
@@ -237,6 +277,17 @@ class Adoption:
         ).fetchone()
         return (json.loads(row[0]), row[1], json.loads(row[2])) if row else None
 
+    def _observed_head(self, db: sqlite3.Connection) -> tuple[dict, str] | None:
+        row = db.execute(
+            "SELECT detail FROM external_adoption "
+            "WHERE state IN ('OBSERVED_ADOPTION', 'AWAITING_ACKNOWLEDGEMENT') "
+            "ORDER BY sequence DESC LIMIT 1"
+        ).fetchone()
+        if row:
+            raw = json.loads(row[0])["installation"]["record"]
+            return _record(raw, "install")
+        return None
+
     @staticmethod
     def _append(db: sqlite3.Connection, plan: dict, state: str, detail: dict) -> None:
         db.execute(
@@ -250,10 +301,17 @@ class Adoption:
         if latest is None:
             return {"state": "UNOBSERVED"}
         plan, state, detail = latest
+        install, _ = _record(plan["signed"]["install"], "install")
+        component = install["registration"]["acknowledger"]
         return {
             "state": state,
             "plan": plan["id"],
             "desired": plan["desired"],
+            "enforcement": plan["enforcement"],
+            "component": {
+                "id": component["component_id"],
+                "workload": component["workload_id"],
+            },
             "qualification": plan["qualification"],
             "approval": plan["id"],
             **detail,
@@ -269,7 +327,8 @@ class Adoption:
             raise ValidationError(
                 "external installation requires explicit approval of the exact prepared plan"
             )
-        observed = inspect(send)["installation"]
+        snapshot = inspect(send)
+        observed = snapshot["installation"]
         if (observed["digest"] if observed else None) != plan["expected_installation"]:
             raise ValidationError(
                 "STALE_PLAN: remote installation changed since preparation"
@@ -278,6 +337,9 @@ class Adoption:
         with closing(sqlite3.connect(self.path, isolation_level="IMMEDIATE")) as db, db:
             db.execute("BEGIN IMMEDIATE")
             latest = self._latest(db)
+            floor = self._observed_head(db)
+            if floor is not None:
+                _require_current_head(snapshot, floor)
             if latest is not None and latest[1] in {
                 "UNRESOLVED",
                 "AWAITING_ACKNOWLEDGEMENT",
@@ -336,9 +398,13 @@ class Adoption:
             )
 
     def recover(self, send: SendControl, *, now_ms: int) -> dict:
+        return self._recover(send, clock=lambda: now_ms)
+
+    def _recover(self, send: SendControl, *, clock: Callable[[], int]) -> dict:
         # Recovery always queries. A gateway acknowledges under its own identity.
         with closing(sqlite3.connect(self.path)) as db:
             latest = self._latest(db)
+            floor = self._observed_head(db)
         if latest is None:
             return self.status()
         plan, last_state, _ = latest
@@ -346,9 +412,20 @@ class Adoption:
             return self.status()
         try:
             observed = inspect(send)
-        except (OSError, ValidationError):
-            observed = None
-        state, detail = verify_observation(plan, observed, now_ms=now_ms)
+        except OSError:
+            state, detail = "UNRESOLVED", {"diagnostic": "PROVIDER_UNREACHABLE"}
+        except ValidationError:
+            state, detail = "UNRESOLVED", {"diagnostic": "UNVERIFIED_OBSERVATION"}
+        else:
+            state, detail = verify_observation(plan, observed, now_ms=clock())
+            if floor is not None:
+                try:
+                    _require_current_head(observed, floor)
+                except ValidationError as exc:
+                    state, detail = (
+                        "UNRESOLVED",
+                        {"diagnostic": str(exc).split(":", 1)[0]},
+                    )
         with closing(sqlite3.connect(self.path, isolation_level="IMMEDIATE")) as db, db:
             db.execute("BEGIN IMMEDIATE")
             current = self._latest(db)
@@ -361,7 +438,12 @@ def verify_observation(
     plan: dict, observed: dict | None, *, now_ms: int
 ) -> tuple[str, dict]:
     """Evaluate the exact installation and gateway acknowledgement as of authority time."""
-    state, detail = "UNRESOLVED", {}
+    state, detail = "UNRESOLVED", {"diagnostic": "INSTALLATION_UNOBSERVED"}
+    if observed and observed["installation"]:
+        detail = {
+            "observed_head": _install_head(observed["installation_payload"]),
+            "diagnostic": "INSTALLATION_MISMATCH",
+        }
     if (
         observed
         and observed["installation"]
@@ -369,21 +451,108 @@ def verify_observation(
     ):
         state = "AWAITING_ACKNOWLEDGEMENT"
         detail = {
+            **detail,
             "observed_at_ms": now_ms,
             "installation": observed["installation"],
+            "diagnostic": "ACKNOWLEDGEMENT_PENDING",
         }
         ack = observed["acknowledgement_payload"]
         installation = observed["installation_payload"]
         component = installation["registration"]["acknowledger"]
         if (
             ack
+            and ack["installation_digest"] == plan["installation_digest"]
             and ack["revision"] == installation["revision"]
             and ack["component_id"] == component["component_id"]
             and ack["workload_id"] == component["workload_id"]
             and ack["coverage"] == ACK_COVERAGE
-            and ack["installed_at"] <= now_ms < ack["expires_at"]
         ):
-            state = "OBSERVED_ADOPTION"
-            detail["acknowledgement"] = observed["acknowledgement"]
-            detail["valid_until_ms"] = ack["expires_at"]
+            if now_ms < ack["installed_at"]:
+                detail["diagnostic"] = "ACKNOWLEDGEMENT_FUTURE_DATED"
+            elif now_ms >= ack["expires_at"]:
+                detail["diagnostic"] = "ACKNOWLEDGEMENT_EXPIRED"
+            else:
+                state = "OBSERVED_ADOPTION"
+                detail["diagnostic"] = "ACKNOWLEDGEMENT_CURRENT"
+                detail["acknowledgement"] = observed["acknowledgement"]
+                detail["valid_until_ms"] = ack["expires_at"]
+        elif ack:
+            detail["diagnostic"] = "ACKNOWLEDGEMENT_MISMATCH"
     return state, detail
+
+
+def observe_deployment(
+    desired: dict,
+    targets: Mapping[str, tuple[Adoption, SendControl]],
+    *,
+    clock: Callable[[], int] = lambda: time_ns() // 1_000_000,
+) -> dict:
+    """Query named native controls through enrolled transports without applying a plan."""
+    if not targets:
+        raise ValueError("an adoption report requires the full named target inventory")
+    started = clock()
+    rows = {}
+    components: dict[tuple[str, str], list[str]] = {}
+    for name, (journal, send) in sorted(targets.items()):
+        try:
+            result = journal._recover(send, clock=clock)
+        except (OSError, sqlite3.Error):
+            result = {"state": "UNRESOLVED", "diagnostic": "JOURNAL_UNAVAILABLE"}
+        row = {
+            key: result[key]
+            for key in (
+                "state",
+                "plan",
+                "desired",
+                "enforcement",
+                "component",
+                "observed_head",
+                "observed_at_ms",
+                "valid_until_ms",
+                "diagnostic",
+                "failed_operation",
+                "refusal",
+            )
+            if key in result
+        }
+        if component := row.get("component"):
+            components.setdefault((component["id"], component["workload"]), []).append(
+                name
+            )
+        if row["state"] == "OBSERVED_ADOPTION" and row["desired"] != desired:
+            row.update(state="UNRESOLVED", diagnostic="DESIRED_IDENTITY_MISMATCH")
+        rows[name] = row
+
+    ended = clock()
+    for names in components.values():
+        if len(names) > 1:
+            for name in names:
+                rows[name].update(
+                    state="UNRESOLVED", diagnostic="DUPLICATE_PROVIDER_IDENTITY"
+                )
+    for row in rows.values():
+        if row["state"] == "OBSERVED_ADOPTION":
+            if not started <= row["observed_at_ms"] <= ended:
+                row.update(
+                    state="UNRESOLVED", diagnostic="OBSERVATION_CLOCK_REGRESSION"
+                )
+            elif ended >= row["valid_until_ms"]:
+                row.update(
+                    state="AWAITING_ACKNOWLEDGEMENT",
+                    diagnostic="ACKNOWLEDGEMENT_EXPIRED",
+                )
+    count = sum(row["state"] == "OBSERVED_ADOPTION" for row in rows.values())
+    state = (
+        "ALL_TARGETS_OBSERVED"
+        if count == len(rows)
+        else "PARTIAL_ADOPTION"
+        if count
+        else "UNRESOLVED"
+    )
+    return {
+        "state": state,
+        "desired": desired,
+        "scope": "SAMPLED_NATIVE_ADOPTION",
+        "providers": rows,
+        "effective_authority": "UNOBSERVED",
+    }

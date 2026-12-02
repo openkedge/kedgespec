@@ -1,0 +1,11 @@
+{
+  "status": "BLOCKED_ENVIRONMENT",
+  "upstream": "abfe6a403f6bad56c49637b71c64d4ef64d6b69c",
+  "missing": [
+    "non-root Linux peer-auth fixture host",
+    "Rust 1.98.0",
+    "pinned Node SDK dependencies (npm ci --prefix tests/sdk)",
+    "etcd 3.6.5 executable",
+    "PostgreSQL 18.3 binaries including peer authentication support"
+  ]
+}

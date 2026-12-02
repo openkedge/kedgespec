@@ -1,0 +1,45 @@
+{
+  "ubuntu": {
+    "suite": {
+      "executed": 169,
+      "passed": 167,
+      "skipped": [
+        "LangGraph 1.2.24",
+        "OPA 1.23.0"
+      ]
+    },
+    "portable_runner_checks": 3,
+    "portable_core": {
+      "PASSED": 11,
+      "SKIPPED": 15
+    },
+    "observer_revision": "Ubuntu preflight revision recorded by source hashes in qualification.json"
+  },
+  "macos_final": {
+    "suite": {
+      "executed": 169,
+      "passed": 167,
+      "skipped": [
+        "LangGraph 1.2.24",
+        "OPA 1.23.0"
+      ]
+    },
+    "portable_runner_checks": 3,
+    "observer_revision": "Final version with exact install digest comparison recorded in macos-final.json"
+  },
+  "frozen_research_reexecution": {
+    "checkout": "09e54e5f36b4f953f26c6844dca3975226008a2b",
+    "status": "PASSED_BOUNDED_RESEARCH",
+    "executed": 57,
+    "skipped": 0,
+    "historical_episodes_replayed": 720,
+    "external_inference_calls": 0,
+    "manifest": "frozen-regression.json"
+  },
+  "verification_log_sha256": {
+    "linux-run.log": "6e88cf45eeb2cd32335f2ac1f91953426d666eec181fcb950fd71e70d8a80165",
+    "frozen-regression.log": "64f1034ea94e557b1e2bdd10345d47f5c6ccc8c08273a19848ea923cadef4555",
+    "macos-product.log": "f3ab426bc2d64f6e769527e82486cba5caf2587467a69a0b20cae2ff0a015c01",
+    "macos-conformance.log": "4a68241f4831ce1a05e53217e136e453eee7c1482679df692aad94697f41a759"
+  }
+}

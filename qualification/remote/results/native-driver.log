@@ -1,0 +1,7 @@
+{
+  "status": "BLOCKED_ENVIRONMENT",
+  "upstream": "abfe6a403f6bad56c49637b71c64d4ef64d6b69c",
+  "missing": [
+    "PostgreSQL 18.3 binaries including peer authentication support"
+  ]
+}
