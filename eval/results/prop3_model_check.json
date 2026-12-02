@@ -1,0 +1,48 @@
+{
+  "bounded_states_explored": 525,
+  "transitions_checked": 4460,
+  "safety_invariant_violations": 0,
+  "fixed_cap_drain_monotonic_checks": 1554,
+  "fixed_cap_drain_violations": 0,
+  "edge_case_traces": {
+    "counterexample_release_exceeds_excess": {
+      "before": {
+        "B": 3,
+        "L": 5,
+        "X": 2,
+        "W": 5
+      },
+      "release_q": 4,
+      "after": {
+        "B": 3,
+        "L": 1,
+        "X": 0,
+        "W": 3,
+        "draining": false
+      },
+      "delta_L": 4,
+      "delta_X": 2,
+      "delta_W": 2,
+      "confirms_delta_W_lt_q": true
+    },
+    "case_1_capacity_zero": {
+      "passed": true,
+      "final_cap": 0,
+      "final_L": 0,
+      "admit_rejected": true
+    },
+    "case_2_3_duplicate_release_and_bad_credit": {
+      "duplicate_release": "REJECTED_DUPLICATE_RELEASE",
+      "bad_recovery_credit": "INCORRECT_RECOVERY_CREDIT",
+      "L_preserved": 2
+    },
+    "case_4_unknown_blocks_expiry_and_liveness_cex": {
+      "expired_count_after_24h": 0,
+      "remains_draining_without_progress_assumption": true,
+      "excess_liability": 1
+    },
+    "case_5_6_repeated_contraction_and_expansion_during_draining": {
+      "passed": true
+    }
+  }
+}

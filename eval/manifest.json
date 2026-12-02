@@ -1,0 +1,127 @@
+{
+  "protocol": "acac-evaluation/revision6-assurance-closure",
+  "manuscript_revision": "Revision 6 (Assurance Closure)",
+  "specification_version": "acac-spec/0.8-draft",
+  "started_at": "2026-12-02T00:11:30.943500+00:00",
+  "llm_study": "REPLAYED_FROM_HISTORICAL_97ecd67b",
+  "qualification": "PASSED_BOUNDED_RESEARCH",
+  "limitations": [
+    "Bounded Cedar fragment (6,144 states) and finite workload only",
+    "E3 samples authoritative state; scheduling winners and timing vary across runs",
+    "E4 synthetic assurance labels are not provider attestations",
+    "E6 qualifies single-host 4-process loopback RPC under Option A barrier (Classification 2); geo-distributed multi-writer consensus deferred",
+    "Live E5/E5b episodes (720 total) were recorded against historical 0.8.0a3 (97ecd67b) and replayed from retained raw JSONs (Level B reproducibility)"
+  ],
+  "environment": {
+    "evaluated_repo": "https://github.com/openkedge/kedgespec",
+    "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+    "evaluated_package_version": "0.8.0a4",
+    "historical_llm_commit": "97ecd67b8e8c44ddf9a9dbe60184259c50113c60",
+    "historical_llm_package_version": "0.8.0a3",
+    "local_origin_main_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+    "public_reachability": "separate check against GitHub; local ancestry is not proof",
+    "harness_checkout_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+    "dirty_worktree": true,
+    "harness_source_sha256": {
+      "coordination_benchmark.py": "c162199fb63b5868fc16495db1ec83742563652f89618437a5b64eac08d62708",
+      "llm_study.py": "d5b0e85acf3915f5fb465f5d6df23483eec2aff8c7687755b01ae00a28518632",
+      "oracles.py": "58f290392808849cb1640f24789ec948b66a32230ebf6dfce74e9c6a90bc96a4",
+      "pin_loader.py": "c6c0704c1fc20b76ef8a1aef985e8266ab0bd1126eebaecb5a8f4107785dca38",
+      "process_results.py": "2fa0f1d03d56082a4d5847864f626195fad55e0192cc9e80a74d1316b9832aa8",
+      "protected_restart_scenarios.py": "63b35d61f026c7ad89572b31bf0648c48f535be0e8e38db67eda00e61f008fda",
+      "replay_revision4.py": "c48f9ee258c3741486770b8a7a9bea901144eddabb173776c1c0e918072b5936",
+      "run_all.py": "338006d5ebaa3a77c7050ef08f49ea1f4027a75b9c6fc19695d729334ea813e0",
+      "run_e1_evolution.py": "fcc3df56d7c080741d5d58294a7172c65dfcf26678ecd0b47df95053575c830e",
+      "run_e2_modality.py": "56458abb0e60a136b766454a5f4d5069dfb1983237a3c75f38cb0f7f4a7b0ce0",
+      "run_e3_aggregate.py": "00ca0c7e92ba2d32a5aba9bbdd7bb94abafcc35901d030a76ae823f5d31e02ba",
+      "run_e4_reasoning.py": "72780cad4b3edd28afe0f56b6d003635c04cdf431ec092f2837516b2bc0807aa",
+      "run_e5_llm_pilot.py": "cff4a89245d7deb7610a70a16c103391e2ba33b148264ce084d171526af9f514",
+      "run_e6_distributed_rpc.py": "b29016e9fd158b431adbbc30d185f583b7909fb4ec9c2799453ed96bc386913f",
+      "scc_reference.py": "137b3f96308cafda322b7d9bc1b9bbd681e80ae230d86900df5cd38dfc5199fd",
+      "test_adversarial_witnesses.py": "fdebd9f7d33b5ac061736f60f8fd44bf05cc8bb862d3c486777362092901b7c8",
+      "test_conformance.py": "d26e85b3925dd85e9a3c4d792ba1ff6ba17dbf280b2cfa209c88d7ce9a4190cd",
+      "test_pin_loader.py": "bb35b5782b1087064b3f7fb97421565d2317552e0be1eb93c293bdd69c0c93c7",
+      "verify_cedar_refinement.py": "3452dc7b8f32128b3de43974a506bc2836e061b376355d4eb56fafc9597bb64e"
+    },
+    "python_version": "3.13.9",
+    "os_platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "cpu": "arm",
+    "cpu_count": 10,
+    "dependencies": {
+      "attrs": "26.1.0",
+      "cedarpy": "4.12.2",
+      "jsonschema": "4.26.0",
+      "jsonschema-specifications": "2025.9.1",
+      "PyYAML": "6.0.3",
+      "referencing": "0.37.0",
+      "rpds-py": "2026.9.1",
+      "typing-extensions": "4.16.0"
+    },
+    "provider_engines": {
+      "cedar": "4.12.2",
+      "sqlite": "3.50.4"
+    },
+    "source_extraction_method": "fresh git archive in a process-private directory with SHA-256 verification"
+  },
+  "tests": {
+    "executed": 57,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "seeds": {
+    "E3": [
+      101,
+      202,
+      303,
+      404,
+      505
+    ],
+    "E4": [
+      1001,
+      2002,
+      3003,
+      4004,
+      5005
+    ]
+  },
+  "scenario_manifest_sha256": "7fbb5758ccbd681c446d0834fb10b0009904767eed5474994043427391ab3f1e",
+  "result_schema_sha256": "2d29284cac9a00eda89bd20d722abe65ffbb2424072304344bdeabc48211a8e2",
+  "scenario_counts": {
+    "expected": {
+      "formal": 6144,
+      "native": 6144,
+      "e1": 448,
+      "e2": 72,
+      "e3": 30,
+      "e4": 100
+    },
+    "executed": {
+      "formal": 6144,
+      "native": 6144,
+      "e1": 448,
+      "e2": 72,
+      "e3": 30,
+      "e4": 100
+    }
+  },
+  "files_sha256": {
+    "e3_workload.json": "7fbb5758ccbd681c446d0834fb10b0009904767eed5474994043427391ab3f1e",
+    "env_manifest.json": "fbc1f38a2a933e2bf3e705a2a17f473c0d7ed05ca7048e4117a6cd8884b1cdae",
+    "generated/e6_table.tex": "ebebe0a4a1f37031dc2a23a86276513f2f1258a9781286f467aced52e33e7639",
+    "generated/eval_tables.tex": "1947d7f997b921376134ce638fbebcc71ab3b34482ffbaf0fe1c5b61d8a73a60",
+    "results/adversarial_witness_matrix.json": "7bfcb784fb831438378b8b9f0bf5cd01dd454a1dacedbeb03043af160893b4fb",
+    "results/e1_raw.json": "06b180b60db924db63a1c4c3e82fd4dd629138f20942bc127a229e346fd2df22",
+    "results/e2_raw.json": "b9f9ff8fefb9e4c7e8b44d8b7c91da71084d75fba3ec116f66c370eadf6357be",
+    "results/e3_raw.json": "f618a8711bf98b17070567391407a4da53333de8a128cc5bbe0e41f85222e200",
+    "results/e4_raw.json": "9ce6f0204eada7cd2b88e4bb6da02bbdfa6ff1c1beb129f3991c4fe5097fed61",
+    "results/e6_raw.json": "77c3d4cbb4c30086492feb505a7aa7c2f316034237b79af47d1716fa86bbbd9a",
+    "results/llm_harness_validation.json": "d84b45760f4cf84376b44bc7e43006a83c8bddb6ab7ad34aa12c067eae9a1c86",
+    "results/proof_regression_vectors.json": "29c8439821a1af7e3b14f962654dacf3c65328e43c3432a5af522ea2afc4d397",
+    "results/prop3_model_check.json": "04b4ca35152727a5ecd68a69573e3ef9ed2b8abec935e6e5bb4b6379783888e2",
+    "results/protected_restart_raw.json": "f291ba77b47c02c52b04e87e0a29a8acb2e0b7414e6d6c85daaebf12258827a0",
+    "results/refinement_raw.json": "a2caeb5264bd387d01b487214ef021b0048605aefd9ef44ceebcc275dc9da892",
+    "results/summary.json": "100fe17fbbf9b94b84f1cfdf05222ed9991e7f16eb2afc92d0835d9691afac41"
+  }
+}

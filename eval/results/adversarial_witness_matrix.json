@@ -1,0 +1,348 @@
+{
+  "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+  "evaluated_version": "0.8.0a4",
+  "total_negative_cases": 28,
+  "passed_cases": 28,
+  "cases": [
+    {
+      "case_id": 1,
+      "name": "omitted_trusted_issuer_registry",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "MISSING_TRUSTED_ISSUERS_POLICY"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 2,
+      "name": "unknown_issuer",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "UNTRUSTED_ISSUER"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 3,
+      "name": "incorrect_signature",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "INVALID_WITNESS_SIGNATURE"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 4,
+      "name": "missing_authenticated_evaluation",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "UNFAVORABLE_OR_UNAUTHENTICATED_EVALUATION:c_auth"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 5,
+      "name": "missing_evidence_integrity_verification",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "EVIDENCE_INTEGRITY_FAILED:c_auth"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 6,
+      "name": "omitted_provider_qualification_registry",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "MISSING_QUALIFIED_PROVIDER_REGISTRY"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 7,
+      "name": "unqualified_provider_version",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "UNQUALIFIED_PROVIDER_LOCAL_SOUNDNESS:c_auth"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 8,
+      "name": "provider_qualified_for_different_clause",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "UNQUALIFIED_PROVIDER_LOCAL_SOUNDNESS:c_auth"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 9,
+      "name": "incorrect_source_rule_identity",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "SOURCE_RULE_MISMATCH:c_auth"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 10,
+      "name": "incorrect_idempotency_scope",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "IDEMPOTENCY_SCOPE_MISMATCH:c_auth"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 11,
+      "name": "replayed_content_digest_new_op_id",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "UNIQUE_OP_ID_MISMATCH:c_auth"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 12,
+      "name": "wrong_resource_incarnation",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "RESOURCE_BINDING_MISMATCH:c_auth"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 13,
+      "name": "old_evaluation_with_current_fence",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "REVOCABLE_AUTHORITY_UNFENCED_AT_COMMIT:c_auth",
+        "VALIDATED_EPOCH_MISMATCH:c_auth"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 14,
+      "name": "stale_local_authority_epoch",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "STALE_OR_UNVERIFIED_AUTHORITY_SOURCE"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 15,
+      "name": "future_dated_evaluation",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "FUTURE_WITNESS_EVAL:c_auth"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 16,
+      "name": "expired_lease",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "LEASE_EXPIRED_WITH_SKEW:c_lease"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 17,
+      "name": "invalid_clock_skew_parameter",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "INVALID_CLOCK_SKEW_BOUND:c_lease"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 18,
+      "name": "incomplete_revalidation",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "NOT_REVALIDATED_AT_ADMISSION:c_reval",
+        "REVALIDATION_INCOMPLETE:c_reval"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 19,
+      "name": "failed_revalidation",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "NOT_REVALIDATED_AT_ADMISSION:c_reval",
+        "REVALIDATION_FAILED:c_reval"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 20,
+      "name": "invalid_validation_index",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "INVALID_VALIDATION_INDEX:c_auth"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 21,
+      "name": "unknown_preservation_class",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "UNKNOWN_PRESERVATION_CLASS:c_auth"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 22,
+      "name": "unknown_revalidation_state",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "UNKNOWN_REVALIDATION_STATE:c_auth"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 23,
+      "name": "conflicting_duplicate_witnesses",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "CONFLICTING_DUPLICATE_WITNESS:c_auth"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 24,
+      "name": "missing_required_witness",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "MISSING_WITNESS:c_resv"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 25,
+      "name": "single_use_without_consumption_mechanism",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "MISSING_SINGLE_USE_STORE:c_auth"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 26,
+      "name": "reused_single_use_after_restart",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "SINGLE_USE_EVIDENCE_ALREADY_CONSUMED:c_auth"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 27,
+      "name": "different_mandatory_semantic_identity",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "MANDATORY_SEMANTIC_MISMATCH:c_auth"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    },
+    {
+      "case_id": 28,
+      "name": "incompatible_commitment_boundaries",
+      "expected_admitted": false,
+      "actual_admitted": false,
+      "passed": true,
+      "diagnostic_codes": [
+        "INCOMPATIBLE_CONSISTENCY_BOUNDARY:c_target",
+        "TARGET_CHECK_OUTSIDE_COMMIT_BOUNDARY:c_target"
+      ],
+      "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+      "evaluated_version": "0.8.0a4"
+    }
+  ]
+}

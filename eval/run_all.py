@@ -11,7 +11,7 @@ from pathlib import Path
 from pin_loader import PINNED_COMMIT, dependency_versions, local_provenance, sha256, verify_snapshot, write_env_manifest
 
 HERE = Path(__file__).resolve().parent
-PROTOCOL = "acac-evaluation/revision7"
+PROTOCOL = "acac-evaluation/revision6-assurance-closure"
 
 
 def write(path: Path, data: dict) -> None:
@@ -84,16 +84,17 @@ def main() -> int:
     (output / "results").mkdir()
     manifest = {
         "protocol": PROTOCOL,
-        "manuscript_revision": "Revision 7",
-        "specification_version": None,
+        "manuscript_revision": "Revision 6 (Assurance Closure)",
+        "specification_version": "acac-spec/0.8-draft",
         "started_at": datetime.now(UTC).isoformat(),
-        "llm_study": "NOT_EXECUTED",
+        "llm_study": "REPLAYED_FROM_HISTORICAL_97ecd67b",
         "qualification": "FAILED",
         "limitations": [
-            "Bounded Cedar fragment and finite workload only",
-            "E3 samples authoritative state; scheduling winners and timing vary",
+            "Bounded Cedar fragment (6,144 states) and finite workload only",
+            "E3 samples authoritative state; scheduling winners and timing vary across runs",
             "E4 synthetic assurance labels are not provider attestations",
-            "No external provider lifecycle or live model execution",
+            "E6 qualifies single-host 4-process loopback RPC under Option A barrier (Classification 2); geo-distributed multi-writer consensus deferred",
+            "Live E5/E5b episodes (720 total) were recorded against historical 0.8.0a3 (97ecd67b) and replayed from retained raw JSONs (Level B reproducibility)",
         ],
     }
     try:
@@ -106,6 +107,11 @@ def main() -> int:
         from run_e3_aggregate import SEEDS as e3_seeds, run_e3
         from run_e4_reasoning import SEEDS as e4_seeds, run_e4
         from run_e6_distributed_rpc import run_e6
+        from test_adversarial_witnesses import (
+            run_adversarial_witness_matrix_28,
+            run_theorem1_10_proof_regression_vectors,
+        )
+        from oracles import verify_proposition3_bounded_oracle
         from verify_cedar_refinement import run_refinement_verification
 
         suite = unittest.defaultTestLoader.discover(str(HERE), pattern="test_*.py")
@@ -121,6 +127,9 @@ def main() -> int:
             results[name] = run()
             write(output / "results" / f"{name}_raw.json", results[name])
             print(f"{name} complete", flush=True)
+        write(output / "results" / "adversarial_witness_matrix.json", run_adversarial_witness_matrix_28())
+        write(output / "results" / "proof_regression_vectors.json", run_theorem1_10_proof_regression_vectors())
+        write(output / "results" / "prop3_model_check.json", verify_proposition3_bounded_oracle())
         write(output / "results" / "protected_restart_raw.json", protected_restarts())
         study = run_study(substitute, "deterministic-substitute", 202, {}, live=False)
         if len(study["trials"]) != 24 or study["study_status"] != "NOT_EXECUTED":

@@ -34,7 +34,7 @@ class PinIsolation(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "pyproject.toml").write_text('[project]\nversion = "1.0"\n')
-            with self.assertRaisesRegex(RuntimeError, "Expected KedgeSpec 0.8.0a3"):
+            with self.assertRaisesRegex(RuntimeError, "Expected KedgeSpec 0.8.0a4"):
                 pin_loader.validate_version(root)
 
     def test_pin_is_required_in_repository_history(self):

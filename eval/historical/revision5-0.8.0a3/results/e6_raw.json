@@ -1,0 +1,72 @@
+{
+  "experiment": "E6_multiprocess_cross_plane_rpc",
+  "evaluated_commit": "97ecd67b8e8c44ddf9a9dbe60184259c50113c60",
+  "evaluated_version": "0.8.0a3",
+  "architecture": "4 isolated OS subprocesses over loopback HTTP/JSON-RPC (control, coordinator, target, monitor/NRL)",
+  "distinct_os_pids": 4,
+  "campaigns": {
+    "F1_midflight_revocation": {
+      "trials": 20,
+      "rejected_fail_closed": 20,
+      "unauthorized_commits": 0
+    },
+    "F2_midflight_governance_rollover": {
+      "trials": 20,
+      "rejected_fail_closed": 20,
+      "stale_governance_commits": 0
+    },
+    "F3_concurrent_burst_dropped_acks": {
+      "seeds": 5,
+      "rounds": 20,
+      "requests": 80,
+      "budget": 3,
+      "committed": 30,
+      "violation_rounds": 0,
+      "peak_physical_occupancy": 3,
+      "dropped_acks_injected": 5,
+      "unknowns_reconciled": 5,
+      "duplicate_commits": 0
+    },
+    "F4_late_commit_after_fenced_release": {
+      "trials": 20,
+      "blocked_by_terminal_fence": 20,
+      "ghost_commits": 0
+    },
+    "F5_single_use_races_and_e2e_pipeline": {
+      "single_use_races": 20,
+      "double_admits": 0,
+      "e2e_chains": 20,
+      "o1_duties_timely_fulfilled": 20,
+      "nrl_history_reuse_allowed": 20,
+      "nrl_permission_reuse_blocked": 20
+    }
+  },
+  "rpc_latency_ms": {
+    "control_auth": {
+      "count": 80,
+      "median_ms": 1.214,
+      "p95_ms": 1.754
+    },
+    "coord_reserve": {
+      "count": 80,
+      "median_ms": 0.692,
+      "p95_ms": 1.186
+    },
+    "target_proc1b_commit": {
+      "count": 25,
+      "median_ms": 0.669,
+      "p95_ms": 1.531
+    },
+    "monitor_nrl_ingest": {
+      "count": 25,
+      "median_ms": 1.435,
+      "p95_ms": 2.916
+    },
+    "end_to_end_4proc": {
+      "count": 25,
+      "median_ms": 5.302,
+      "p95_ms": 8.891
+    }
+  },
+  "scope_boundary": "Single-coordinator multi-process loopback RPC proving decoupled epoch/msid/non-commit fencing (E4b); geo-distributed multi-writer consensus remains deferred to Section 14."
+}

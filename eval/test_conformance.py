@@ -30,7 +30,9 @@ from oracles import (
     BoundedReservationModel,
     Candidate,
     CommitReceipt,
+    ConcreteGlobalState,
     CoverageWitness,
+    ExpectedReservation,
     ObligationTracker,
     OracleJudgmentNode,
     OracleTenet,
@@ -38,14 +40,14 @@ from oracles import (
     ReservationIdentity,
     SingleUseEvidenceStore,
     StaticClauseSpec,
-    SuffixTransition,
     SupportAtom,
-    check_lemma1_preservation_discharge,
     check_static_coverage,
     oracle_can_reuse,
     oracle_node_validity,
     oracle_preference_choice,
     validate_runtime_witnesses,
+    verify_lemma1_concrete_trace,
+    verify_proposition3_bounded_oracle,
 )
 from scc_reference import evaluate_scc_over_kedgespec
 from verify_cedar_refinement import run_refinement_verification
@@ -211,7 +213,9 @@ class TestRuntimeWitnessValidation(unittest.TestCase):
                 preservation_class="revocable_authority",
                 consistency_boundary="sqlite-tx-1",
                 t_eval=T0,
-                last_valid_index=2,
+                authenticated_favorable_verdict=True,
+                evidence_integrity_verified=True,
+                last_valid_index=3,
                 commit_index=3,
                 revalidation_state="SUCCEEDED",
                 revalidated_at_commit=True,
@@ -236,9 +240,15 @@ class TestRuntimeWitnessValidation(unittest.TestCase):
                 preservation_class="coordinated_reservation",
                 consistency_boundary="sqlite-tx-1",
                 t_eval=T0,
+                authenticated_favorable_verdict=True,
+                evidence_integrity_verified=True,
                 last_valid_index=1,
                 commit_index=3,
                 active_reservation_bound_op_id="op-uuid-1",
+                reservation_id="resv-1",
+                budget_id="disruption",
+                accounting_epoch=1,
+                reserved_quantity=2,
             ),
             CoverageWitness(
                 clause_id="T_target",
@@ -259,6 +269,8 @@ class TestRuntimeWitnessValidation(unittest.TestCase):
                 preservation_class="atomic_target_predicate",
                 consistency_boundary="sqlite-tx-1",
                 t_eval=T0 + timedelta(seconds=1),
+                authenticated_favorable_verdict=True,
+                evidence_integrity_verified=True,
                 last_valid_index=3,
                 commit_index=3,
                 target_version_checked_atomically=True,
@@ -493,7 +505,7 @@ class TestRuntimeWitnessValidation(unittest.TestCase):
                 "single_use_protected_fencing": False,
             }
         )
-        res_unf = self._validate(w_unfenced)
+        res_unf = self._validate(w_unfenced, single_use_store=store)
         self.assertFalse(res_unf.admitted)
         self.assertIn("SINGLE_USE_EVIDENCE_UNFENCED:M1_auth", res_unf.reasons)
 
@@ -1009,58 +1021,335 @@ class TestReservationCorrespondence(unittest.TestCase):
         self.assertEqual(m.reserve(id4, 30, T0 + timedelta(seconds=33)), (True, "RESERVED"))
         self.assertTrue(m.invariant_holds())
 
-
-class TestLemma1PreservationDischarge(unittest.TestCase):
-    """Rev 7 Lemma 1: Verify operational premise discharge across all 7 preservation classes."""
-
-    def test_all_seven_preservation_classes_positive_and_negative(self) -> None:
-        # 1. Immutable operation binding
-        ok, _ = check_lemma1_preservation_discharge(
-            "immutable_operation_binding",
-            (SuffixTransition("TARGET_MUTATION", invalidates_clause=False, permitted_by_operational_premise=True),),
-            clause_depends_only_on_immutable_fields=True,
+    def test_proposition3_bounded_model_checker_and_nine_edge_cases(self) -> None:
+        """Section 5.4: Exhaustive bounded BFS + exact B=3,L=5,q=4 counterexample + 9 edge cases."""
+        report = verify_proposition3_bounded_oracle()
+        self.assertGreater(report["bounded_states_explored"], 500)
+        self.assertGreater(report["transitions_checked"], 3000)
+        self.assertEqual(report["safety_invariant_violations"], 0)
+        self.assertEqual(report["fixed_cap_drain_violations"], 0)
+        cex = report["edge_case_traces"]["counterexample_release_exceeds_excess"]
+        self.assertEqual(cex["after"]["L"], 1)
+        self.assertEqual(cex["after"]["X"], 0)
+        self.assertEqual(cex["after"]["W"], 3)
+        self.assertTrue(cex["confirms_delta_W_lt_q"])
+        self.assertTrue(
+            report["edge_case_traces"]["case_4_unknown_blocks_expiry_and_liveness_cex"][
+                "remains_draining_without_progress_assumption"
+            ]
         )
-        self.assertTrue(ok)
-        ok_bad, code_bad = check_lemma1_preservation_discharge(
-            "immutable_operation_binding", (), clause_depends_only_on_immutable_fields=False
-        )
-        self.assertFalse(ok_bad)
-        self.assertEqual(code_bad, "PREMISE_VIOLATED_MUTABLE_DEP")
 
-        # 2-5. Suffix-excluding operational premises (positive discharge vs broken assumption)
-        cases = (
-            ("monotonic_historical_evidence", "HISTORY_ERASURE"),
-            ("non_revocable_lease", "EARLY_LEASE_REVOCATION"),
-            ("revocable_authority", "AUTHORITY_EPOCH_ADVANCE"),
-            ("coordinated_reservation", "UNSERIALIZED_OCCUPANCY_WRITE"),
-        )
-        for cls_name, inv_kind in cases:
-            ok_pos, _ = check_lemma1_preservation_discharge(
-                cls_name,
-                (
-                    SuffixTransition("UNRELATED_EVENT", invalidates_clause=False, permitted_by_operational_premise=True),
-                    SuffixTransition(inv_kind, invalidates_clause=True, permitted_by_operational_premise=False),
-                ),
-            )
-            self.assertTrue(ok_pos, cls_name)
-            ok_neg, _ = check_lemma1_preservation_discharge(
-                cls_name,
-                (SuffixTransition(inv_kind, invalidates_clause=True, permitted_by_operational_premise=True),),
-            )
-            self.assertFalse(ok_neg, cls_name)
 
-        # 6-7. Commit-boundary evaluation (empty suffix) vs stale post-eval mutation
-        for cls_name in ("admission_time_revalidation", "atomic_target_predicate"):
-            ok_pos, _ = check_lemma1_preservation_discharge(
-                cls_name, (), evaluated_at_commit_boundary=True
+class TestLemma1ConcreteDischargeAndTheorem1Vectors10(unittest.TestCase):
+    """Sections 3 & 4.1: Concrete-edge Lemma 1 discharge across all 7 classes and
+    all 10 adversarial Theorem 1 proof-regression vectors cross-checked on native + oracle."""
+
+    def _state(self, **overrides) -> ConcreteGlobalState:
+        base = dict(
+            target_versions={"i1": ("inc-1", 0, True)},
+            history=frozenset({"ev-past-1"}),
+            auth_epochs={"prod-fleet": 7},
+            revoked_epochs={"prod-fleet": frozenset()},
+            reservations={"op-1": ("resv-1", "disruption", 4, 2, "msid-v1")},
+            active_msid="msid-v1",
+            clock_sec=10.0,
+            lease_revoked=frozenset(),
+        )
+        base.update(overrides)
+        return ConcreteGlobalState(**base)
+
+    def test_all_seven_classes_concrete_edge_discharge(self) -> None:
+        # 1. Immutable operation binding (invariant under arbitrary state mutations)
+        z0 = self._state()
+        z1 = self._state(clock_sec=99.0, auth_epochs={"prod-fleet": 9})
+        r1 = verify_lemma1_concrete_trace(
+            "immutable_operation_binding", lambda _z: True, [z0, z1], ["MutateAll"], 0, immutable_ast_verified=True
+        )
+        self.assertTrue(r1["premise_discharged"] and r1["concrete_preserved"] and r1["lemma1_implication_holds"])
+        r1_unv = verify_lemma1_concrete_trace(
+            "immutable_operation_binding", lambda _z: True, [z0, z1], ["MutateAll"], 0, immutable_ast_verified=False
+        )
+        self.assertFalse(r1_unv["premise_discharged"])
+
+        # 2. Monotonic historical evidence (append-only preserves vs truncation breaks)
+        z2 = self._state(history=frozenset({"ev-past-1", "ev-past-2"}))
+        r2 = verify_lemma1_concrete_trace(
+            "monotonic_historical_evidence",
+            lambda z: "ev-past-1" in z.history,
+            [z0, z2],
+            ["AppendEvent"],
+            0,
+            history_append_only=True,
+        )
+        self.assertTrue(r2["premise_discharged"] and r2["concrete_preserved"])
+        z2_trunc = self._state(history=frozenset())
+        r2_bad = verify_lemma1_concrete_trace(
+            "monotonic_historical_evidence",
+            lambda z: "ev-past-1" in z.history,
+            [z0, z2_trunc],
+            ["HistoryTruncate"],
+            0,
+            history_append_only=True,
+        )
+        self.assertFalse(r2_bad["premise_discharged"])
+        self.assertEqual(r2_bad["concrete_invalidating_edges"], [(1, "HistoryTruncate")])
+
+        # 3. Non-revocable lease: ClockAdvance is statically potentially invalidating,
+        #    yet concretely preserving when t <= t_exp - skew and concretely invalidating when t > t_exp - skew!
+        lease_pred = lambda z: ("lease-1" not in z.lease_revoked) and (z.clock_sec <= 20.0 - 2.0)
+        z_ok = self._state(clock_sec=17.0)
+        r3_ok = verify_lemma1_concrete_trace(
+            "non_revocable_lease",
+            lease_pred,
+            [z0, z_ok],
+            ["ClockAdvance"],
+            0,
+            lease_id="lease-1",
+            lease_exp_sec=20.0,
+            clock_skew_sec=2.0,
+            lease_non_revocable_contract=True,
+        )
+        self.assertTrue(r3_ok["premise_discharged"] and r3_ok["concrete_preserved"])
+        self.assertEqual(r3_ok["static_potentially_invalidating_labels_seen"], ["ClockAdvance"])
+        self.assertEqual(r3_ok["concrete_invalidating_edges"], [])
+
+        z_exp = self._state(clock_sec=19.0)
+        r3_exp = verify_lemma1_concrete_trace(
+            "non_revocable_lease",
+            lease_pred,
+            [z0, z_exp],
+            ["ClockAdvance"],
+            0,
+            lease_id="lease-1",
+            lease_exp_sec=20.0,
+            clock_skew_sec=2.0,
+            lease_non_revocable_contract=True,
+        )
+        self.assertFalse(r3_exp["premise_discharged"])
+        self.assertEqual(r3_exp["concrete_invalidating_edges"], [(1, "ClockAdvance")])
+
+        # 4. Revocable authority: alpha_validated == alpha_fence == alpha_commit
+        auth_pred = lambda z: z.auth_epochs["prod-fleet"] == 7 and 7 not in z.revoked_epochs["prod-fleet"]
+        r4_ok = verify_lemma1_concrete_trace(
+            "revocable_authority",
+            auth_pred,
+            [z0, z0],
+            ["UnrelatedTick"],
+            0,
+            authority_domain="prod-fleet",
+            alpha_validated=7,
+            alpha_fence=7,
+            expected_msid="msid-v1",
+        )
+        self.assertTrue(r4_ok["premise_discharged"] and r4_ok["concrete_preserved"])
+
+        # 5. Coordinated reservation
+        resv_pred = lambda z: ("op-1" in z.reservations and z.reservations["op-1"][3] >= 2 and z.reservations["op-1"][2] == 4)
+        r5_ok = verify_lemma1_concrete_trace(
+            "coordinated_reservation",
+            resv_pred,
+            [z0, z0],
+            ["UnrelatedOp"],
+            0,
+            expected_op_id="op-1",
+            expected_budget_id="disruption",
+            expected_accounting_epoch=4,
+            required_quantity=2,
+            expected_msid="msid-v1",
+        )
+        self.assertTrue(r5_ok["premise_discharged"] and r5_ok["concrete_preserved"])
+
+        # 6-7. Admission-time revalidation & atomic target predicate (empty suffix l_k = n)
+        r6_ok = verify_lemma1_concrete_trace(
+            "admission_time_revalidation", auth_pred, [z0, z0], ["PriorStep"], 1, evaluated_at_commit_boundary=True
+        )
+        self.assertTrue(r6_ok["premise_discharged"] and r6_ok["concrete_preserved"])
+        tgt_pred = lambda z: z.target_versions["i1"] == ("inc-1", 0, True)
+        r7_ok = verify_lemma1_concrete_trace(
+            "atomic_target_predicate", tgt_pred, [z0, z0], ["PriorStep"], 1, atomic_target_checked_at_commit=True
+        )
+        self.assertTrue(r7_ok["premise_discharged"] and r7_ok["concrete_preserved"])
+
+    def test_all_ten_adversarial_theorem1_vectors_native_and_oracle(self) -> None:
+        """Section 4.1: All 10 adversarial proof-regression vectors checked on both oracle & native 0.8.0a4."""
+        from kedgespec.execution.witnesses import (
+            CoverageWitness as NativeWitness,
+            ExpectedReservation as NativeExpResv,
+            validate_runtime_witnesses as native_validate,
+        )
+
+        qprovs = {
+            ("cedar", "4.12.2"): frozenset({"c_auth", "c_lease", "c_cont"}),
+            ("coord", "0.8.0a4"): frozenset({"c_resv"}),
+            ("target", "0.8.0a4"): frozenset({"c_tgt"}),
+        }
+        issuers = frozenset({"iss"})
+
+        def _nw(**kw) -> NativeWitness:
+            base = dict(
+                clause_id="c_auth", rule_id="M1", mandatory_semantic_id="msid-v1",
+                action_descriptor_id="act-restart", operation_content_digest="sha256:op",
+                unique_operation_id="op-1", idempotency_scope="idem-1",
+                resource_id="i1", resource_incarnation="inc-1", principal="sre-agent",
+                provider_id="cedar", provider_version="4.12.2", authority_epoch=8,
+                evidence_id="ev-1", trusted_issuer="iss", preservation_class="revocable_authority",
+                consistency_boundary="b1", t_eval=T0,
+                authenticated_favorable_verdict=True, evidence_integrity_verified=True,
+                last_valid_index=0, commit_index=1, fenced_epoch_at_commit=8,
             )
-            self.assertTrue(ok_pos, cls_name)
-            ok_neg, _ = check_lemma1_preservation_discharge(
-                cls_name,
-                (SuffixTransition("LATE_MUTATION", invalidates_clause=True, permitted_by_operational_premise=True),),
-                evaluated_at_commit_boundary=True,
+            base.update(kw)
+            return NativeWitness(**base)
+
+        def _common(**kw) -> dict[str, Any]:
+            base = dict(
+                commit_op_id="op-1", commit_content_digest="sha256:op",
+                commit_resource_id="i1", commit_resource_incarnation="inc-1",
+                commit_mandatory_semantic_id="msid-v1", commit_authority_epoch=8,
+                commit_boundary="b1", t_eff=T0 + timedelta(seconds=5),
+                qualified_providers=qprovs, trusted_issuers=issuers,
+                authority_source_authoritative=True,
             )
-            self.assertFalse(ok_neg, cls_name)
+            base.update(kw)
+            return base
+
+        # V1: Favorable eval at epoch 7, revocation to 8, fence=8 without reevaluation -> REJECT
+        z7 = self._state(auth_epochs={"prod-fleet": 7})
+        z8 = self._state(auth_epochs={"prod-fleet": 8}, revoked_epochs={"prod-fleet": frozenset({7})})
+        o1 = verify_lemma1_concrete_trace(
+            "revocable_authority", lambda z: 7 not in z.revoked_epochs["prod-fleet"],
+            [z7, z8], ["AuthorityRevoke"], 0, alpha_validated=7, alpha_fence=8,
+        )
+        n1 = native_validate(["c_auth"], [_nw(authority_epoch=7, fenced_epoch_at_commit=8)], **_common(commit_authority_epoch=8))
+        self.assertFalse(o1["premise_discharged"])
+        self.assertFalse(n1.admitted)
+        self.assertIn("VALIDATED_EPOCH_MISMATCH:c_auth", n1.reasons)
+
+        # V2: Favorable eval at epoch 7 followed by successful reevaluation at epoch 8 -> ADMIT
+        o2 = verify_lemma1_concrete_trace(
+            "revocable_authority", lambda z: z.auth_epochs["prod-fleet"] == 8 and 8 not in z.revoked_epochs["prod-fleet"],
+            [z7, z8], ["AuthorityRevoke"], 1, alpha_validated=8, alpha_fence=8,
+        )
+        n2 = native_validate(
+            ["c_auth"],
+            [_nw(authority_epoch=8, fenced_epoch_at_commit=8, last_valid_index=1, commit_index=1, revalidated_at_commit=True, revalidation_state="SUCCEEDED")],
+            **_common(commit_authority_epoch=8),
+        )
+        self.assertTrue(o2["premise_discharged"] and o2["concrete_preserved"])
+        self.assertTrue(n2.admitted, n2.reasons)
+
+        # V3: Locally cached target epoch older than authoritative epoch -> REJECT
+        o3 = verify_lemma1_concrete_trace(
+            "revocable_authority", lambda z: True, [z7, z7], ["Noop"], 0,
+            alpha_validated=7, alpha_fence=7, commit_epoch_authoritative=False,
+        )
+        n3 = native_validate(
+            ["c_auth"], [_nw(authority_epoch=7, fenced_epoch_at_commit=7)],
+            **_common(commit_authority_epoch=7, authority_source_authoritative=False),
+        )
+        self.assertFalse(o3["premise_discharged"])
+        self.assertFalse(n3.admitted)
+
+        # V4: Authority epoch rollback or reuse -> REJECT
+        o4 = verify_lemma1_concrete_trace(
+            "revocable_authority", lambda z: z.auth_epochs["prod-fleet"] == 7,
+            [z8, z7], ["AuthorityEpochRollback"], 0, alpha_validated=7, alpha_fence=7,
+        )
+        n4 = native_validate(
+            ["c_auth"], [_nw(authority_epoch=7, fenced_epoch_at_commit=7)],
+            **_common(commit_authority_epoch=7, min_authority_epoch=8),
+        )
+        self.assertFalse(o4["premise_discharged"])
+        self.assertFalse(n4.admitted)
+
+        # V5: Reservation with correct op_id but insufficient quantity -> REJECT
+        o5 = verify_lemma1_concrete_trace(
+            "coordinated_reservation", lambda z: z.reservations["op-1"][3] >= 3,
+            [z7, z7], ["Noop"], 0, expected_op_id="op-1", expected_budget_id="disruption",
+            expected_accounting_epoch=4, required_quantity=3, expected_msid="msid-v1",
+        )
+        n5 = native_validate(
+            ["c_resv"],
+            [_nw(clause_id="c_resv", rule_id="H2", provider_id="coord", provider_version="0.8.0a4",
+                 preservation_class="coordinated_reservation", active_reservation_bound_op_id="op-1",
+                 budget_id="disruption", accounting_epoch=4, reserved_quantity=2)],
+            **_common(expected_reservations={"c_resv": NativeExpResv("disruption", 4, 3)}),
+        )
+        self.assertFalse(o5["premise_discharged"])
+        self.assertFalse(n5.admitted)
+
+        # V6: Reservation with correct quantity but incompatible accounting epoch -> REJECT
+        o6 = verify_lemma1_concrete_trace(
+            "coordinated_reservation", lambda z: z.reservations["op-1"][2] == 5,
+            [z7, z7], ["Noop"], 0, expected_op_id="op-1", expected_budget_id="disruption",
+            expected_accounting_epoch=5, required_quantity=2, expected_msid="msid-v1",
+        )
+        n6 = native_validate(
+            ["c_resv"],
+            [_nw(clause_id="c_resv", rule_id="H2", provider_id="coord", provider_version="0.8.0a4",
+                 preservation_class="coordinated_reservation", active_reservation_bound_op_id="op-1",
+                 budget_id="disruption", accounting_epoch=4, reserved_quantity=2)],
+            **_common(expected_reservations={"c_resv": NativeExpResv("disruption", 5, 2)}),
+        )
+        self.assertFalse(o6["premise_discharged"])
+        self.assertFalse(n6.admitted)
+
+        # V7 & V8: Lease-preserving vs lease-expiring ClockAdvance -> ADMIT vs REJECT
+        z_l0 = self._state(clock_sec=10.0)
+        z_l_ok = self._state(clock_sec=15.0)
+        z_l_exp = self._state(clock_sec=19.0)
+        lpred = lambda z: z.clock_sec <= 18.0
+        o7 = verify_lemma1_concrete_trace(
+            "non_revocable_lease", lpred, [z_l0, z_l_ok], ["ClockAdvance"], 0,
+            lease_id="L1", lease_exp_sec=20.0, clock_skew_sec=2.0, lease_non_revocable_contract=True,
+        )
+        n7 = native_validate(
+            ["c_lease"],
+            [_nw(clause_id="c_lease", preservation_class="non_revocable_lease",
+                 t_valid_until=T0 + timedelta(seconds=10), clock_skew_bound_sec=2.0,
+                 lease_non_revocable_contract=True)],
+            **_common(t_eff=T0 + timedelta(seconds=5)),
+        )
+        self.assertTrue(o7["premise_discharged"] and o7["concrete_preserved"])
+        self.assertTrue(n7.admitted, n7.reasons)
+
+        o8 = verify_lemma1_concrete_trace(
+            "non_revocable_lease", lpred, [z_l0, z_l_exp], ["ClockAdvance"], 0,
+            lease_id="L1", lease_exp_sec=20.0, clock_skew_sec=2.0, lease_non_revocable_contract=True,
+        )
+        n8 = native_validate(
+            ["c_lease"],
+            [_nw(clause_id="c_lease", preservation_class="non_revocable_lease",
+                 t_valid_until=T0 + timedelta(seconds=10), clock_skew_bound_sec=2.0,
+                 lease_non_revocable_contract=True)],
+            **_common(t_eff=T0 + timedelta(seconds=9)),
+        )
+        self.assertFalse(o8["premise_discharged"])
+        self.assertFalse(n8.admitted)
+
+        # V9: Continuous invariant temporarily violated then revalidated -> REJECT
+        n9 = native_validate(
+            ["c_cont"],
+            [_nw(clause_id="c_cont", predicate_kind="continuous_invariant",
+                 temporarily_false_before_last_valid=True, last_valid_index=1, commit_index=1,
+                 revalidated_at_commit=True, revalidation_state="SUCCEEDED")],
+            **_common(),
+        )
+        self.assertFalse(n9.admitted)
+        self.assertIn("CONTINUOUS_INVARIANT_TEMPORARILY_VIOLATED:c_cont", n9.reasons)
+
+        # V10: Individually valid witnesses referring to incompatible commitment boundaries -> REJECT
+        n10 = native_validate(
+            ["c_auth", "c_tgt"],
+            [
+                _nw(clause_id="c_auth", consistency_boundary="boundary-A"),
+                _nw(clause_id="c_tgt", provider_id="target", provider_version="0.8.0a4",
+                    preservation_class="atomic_target_predicate", consistency_boundary="boundary-B",
+                    last_valid_index=1, commit_index=1, target_version_checked_atomically=True),
+            ],
+            **_common(commit_boundary="boundary-A"),
+        )
+        self.assertFalse(n10.admitted)
+        self.assertIn("TARGET_CHECK_OUTSIDE_COMMIT_BOUNDARY:c_tgt", n10.reasons)
 
 
 class TestOverlappingSupportAndScopedReuse(unittest.TestCase):
@@ -1171,21 +1460,34 @@ class TestNativeUpstreamCrossChecks(unittest.TestCase):
             resource_id="i1", resource_incarnation="inc-1", principal="sre-agent",
             provider_id="cedar", provider_version="4.12.2", authority_epoch=1,
             evidence_id="ev-1", trusted_issuer="iss", preservation_class="revocable_authority",
-            consistency_boundary="b1", t_eval=T0, fenced_epoch_at_commit=1,
-            evidence_reusability="SINGLE_USE",
+            consistency_boundary="b1", t_eval=T0,
+            authenticated_favorable_verdict=True, evidence_integrity_verified=True,
+            fenced_epoch_at_commit=1,
+            evidence_reusability="SINGLE_USE", single_use_protected_fencing=True,
         )
         common = dict(
             commit_op_id="op-1", commit_content_digest="sha256:op",
             commit_resource_id="i1", commit_resource_incarnation="inc-1",
             commit_mandatory_semantic_id="msid-1", commit_authority_epoch=1,
             commit_boundary="b1", t_eff=T0 + timedelta(seconds=1),
+            required_clause_rules={"c1": "M1"},
             qualified_providers={("cedar", "4.12.2"): frozenset({"c1"})},
             trusted_issuers=frozenset({"iss"}),
         )
         ro = validate_runtime_witnesses(["c1"], [CoverageWitness(**w_kwargs)], single_use_store=SingleUseEvidenceStore(), **common)
         rn = native_validate(["c1"], [NativeWitness(**w_kwargs)], single_use_store=NativeStore(), **common)
+        self.assertTrue(ro.admitted and rn.admitted)
         self.assertEqual(ro.admitted, rn.admitted)
         self.assertEqual(ro.reasons, rn.reasons)
+
+        # Cross-check adversarial fail-closed rejection (old epoch 1 with newer fence 2 == commit 2)
+        w_bad = {**w_kwargs, "authority_epoch": 1, "fenced_epoch_at_commit": 2, "evidence_reusability": "REUSABLE"}
+        c_bad = {**common, "commit_authority_epoch": 2}
+        ro_bad = validate_runtime_witnesses(["c1"], [CoverageWitness(**w_bad)], **c_bad)
+        rn_bad = native_validate(["c1"], [NativeWitness(**w_bad)], **c_bad)
+        self.assertFalse(ro_bad.admitted)
+        self.assertFalse(rn_bad.admitted)
+        self.assertEqual(ro_bad.reasons, rn_bad.reasons)
 
         ora = ObligationTracker()
         nat = ObligationAutomaton()

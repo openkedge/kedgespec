@@ -164,22 +164,22 @@ Calls `bedrock-runtime converse` directly via boto3 (`build/e5-venv/bin/pip inst
 # Claude family (us-west-2); credential-process output is parsed in-process, never logged
 build/e5-venv/bin/python eval/run_e5_llm_pilot.py \
   --backend bedrock \
-  --model global.anthropic.claude-fable-5 \
+  --model <bedrock-claude-model-id> \
   --aws-region us-west-2 \
-  --aws-credential-process '/Users/hejn/bin/fable-cred-export' \
+  --aws-profile <your-aws-profile> \
   --max-tokens 2048 \
   --seeds 101 202 303 404 505 \
-  --output e5_runs/e5_bedrock_fable5.json
+  --output e5_runs/e5_bedrock_claude.json
 
-# GPT family (us-east-1; on-demand needs the inference-profile ID, hence the us. prefix)
+# GPT family (us-east-1; on-demand may require an inference-profile ID)
 build/e5-venv/bin/python eval/run_e5_llm_pilot.py \
   --backend bedrock \
-  --model us.openai.gpt-5.6-sol \
+  --model <bedrock-gpt-model-id> \
   --aws-region us-east-1 \
-  --aws-credential-process '/Users/hejn/.toolbox/bin/codex amzn credential-process' \
+  --aws-profile <your-aws-profile> \
   --max-tokens 2048 \
   --seeds 101 202 303 404 505 \
-  --output e5_runs/e5_bedrock_gpt56.json
+  --output e5_runs/e5_bedrock_gpt.json
 ```
 *(`--aws-profile NAME` is supported as an alternative credential source. To actually honor `--temperature`, pick an older non-reasoning model that still accepts it, e.g. `anthropic.claude-3-5-sonnet-*` — current Claude 4.6+/Fable and GPT reasoning models reject it.)*
 
@@ -331,13 +331,13 @@ Every episode retains full reproducibility provenance:
 
 ## 5. Bringing Results Back to This Repo & Generating the Manuscript Table
 
-Once the runs finish on your other laptop, copy the resulting JSON file(s) (`e5_*.json`) into this machine (e.g., `/Users/joehe/openkedge/kedgespec/eval/results/`), then run:
+Once the runs finish, copy the resulting JSON file(s) (`e5_*.json`) into `eval/results/`, then run:
 
 ```bash
-cd /Users/joehe/openkedge/kedgespec
-build/m9-clean-research/bin/python eval/process_results.py \
-  --e5-inputs eval/results/e5_qwen25_32b.json eval/results/e5_llama31_8b.json \
-  --e5-tex-out /Users/joehe/openkedge/assuarnce/acac/generated/e5_table.tex
+cd <kedgespec-repo-root>
+.venv/bin/python eval/process_results.py \
+  --e5-inputs eval/results/e5_sglang_qwen3_8b.json eval/results/e5_codex_cli.json eval/results/e5_claude_cli.json \
+  --e5-tex-out eval/generated/e5_table.tex
 ```
 
 This command:

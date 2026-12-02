@@ -16,8 +16,10 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-PINNED_COMMIT = "97ecd67b8e8c44ddf9a9dbe60184259c50113c60"
-PINNED_VERSION = "0.8.0a3"
+PINNED_COMMIT = "93329cadafb2705795300fbb3574cafd86c56cc2"
+PINNED_VERSION = "0.8.0a4"
+HISTORICAL_LLM_COMMIT = "97ecd67b8e8c44ddf9a9dbe60184259c50113c60"
+HISTORICAL_LLM_VERSION = "0.8.0a3"
 KEDGESPEC_REPO = Path(__file__).resolve().parent.parent
 _snapshot: tempfile.TemporaryDirectory | None = None
 _tree: dict[str, str] = {}
@@ -116,6 +118,14 @@ def dependency_versions() -> dict[str, str]:
     return installed
 
 
+def _optional_ref(ref: str) -> str | None:
+    proc = subprocess.run(
+        ["git", "-C", str(KEDGESPEC_REPO), "rev-parse", "--verify", ref],
+        capture_output=True, text=True, check=False,
+    )
+    return proc.stdout.strip() if proc.returncode == 0 else None
+
+
 def write_env_manifest(out_path: Path) -> dict:
     root = ensure_pinned_kedgespec()
     import kedgespec.schemas as schemas
@@ -125,13 +135,20 @@ def write_env_manifest(out_path: Path) -> dict:
         if not Path(path).resolve().is_relative_to(root):
             raise RuntimeError(f"Unexpected schema origin: {path}")
     verify_snapshot()
+    dirty_status = bool(git("status", "--porcelain"))
+    local_head = local_provenance(PINNED_COMMIT)
+    origin_main = _optional_ref("origin/main")
     manifest = {
         "evaluated_repo": "https://github.com/openkedge/kedgespec",
         "evaluated_commit": PINNED_COMMIT,
         "evaluated_package_version": PINNED_VERSION,
-        "local_origin_main_commit": local_provenance(PINNED_COMMIT),
-        "public_reachability": "separate check against GitHub; local ancestry is not proof",
+        "historical_llm_commit": HISTORICAL_LLM_COMMIT,
+        "historical_llm_package_version": HISTORICAL_LLM_VERSION,
+        "local_head_commit": local_head,
+        "local_origin_main_commit": origin_main,
+        "public_reachability": "separate check against GitHub; local ancestry is not proof (evaluated commit pending publication authorization)",
         "harness_checkout_commit": git("rev-parse", "HEAD"),
+        "dirty_worktree": dirty_status,
         "harness_source_sha256": {
             p.name: sha256(p) for p in sorted((KEDGESPEC_REPO / "eval").glob("*.py"))
         },

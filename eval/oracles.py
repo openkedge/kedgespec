@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import threading
 from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any, Callable
@@ -506,38 +507,82 @@ def check_static_coverage(
 
 
 # ---------------------------------------------------------------------------
-# Revision 5 Sections 3 & 4.2-4.4: Runtime Witness Validation (Theorem 6)
+# Revision 6: Independent Fail-Closed Runtime Witness Validation Oracle
 # ---------------------------------------------------------------------------
 
-class SingleUseEvidenceStore:
-    """Thread-safe atomic single-use evidence fence (Rev 5 Sec. 4.3).
+VALID_EVIDENCE_REUSABILITY = {"REUSABLE", "SINGLE_USE"}
+VALID_REVALIDATION_STATES = {"NOT_NEEDED", "SUCCEEDED", "REQUESTED_INCOMPLETE", "FAILED"}
 
-    Checking whether single-use evidence is currently unconsumed is insufficient
-    under concurrency; evidence must be atomically reserved/consumed for exactly
-    one logical operation within the protected consistency boundary.
-    """
+
+class SingleUseEvidenceStore:
+    """Thread-safe independent single-use evidence fence (IN_PROCESS_ONLY oracle)."""
+
+    durability_profile = "IN_PROCESS_ONLY"
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._consumed_by: dict[str, str] = {}  # evidence_id -> op_id
+        self._records: dict[str, tuple[str, str]] = {}  # evidence_id -> (state, op_id)
 
-    def atomic_consume(self, evidence_id: str, op_id: str) -> bool:
-        """Atomically consume evidence_id for op_id; returns False if already claimed."""
+    def status_of(self, evidence_id: str) -> tuple[str, str | None]:
         with self._lock:
-            existing = self._consumed_by.get(evidence_id)
-            if existing is not None:
-                return False
-            self._consumed_by[evidence_id] = op_id
-            return True
+            entry = self._records.get(evidence_id)
+            return ("AVAILABLE", None) if entry is None else entry
 
     def consumed_by(self, evidence_id: str) -> str | None:
+        _, owner = self.status_of(evidence_id)
+        return owner
+
+    def reserve_all(self, evidence_ids: tuple[str, ...] | list[str], op_id: str) -> tuple[bool, tuple[str, ...]]:
+        uniq = tuple(dict.fromkeys(evidence_ids))
         with self._lock:
-            return self._consumed_by.get(evidence_id)
+            conflicts = [
+                eid for eid in uniq
+                if eid in self._records and self._records[eid] != ("RESERVED_FOR_OPERATION", op_id)
+            ]
+            if conflicts:
+                return False, tuple(conflicts)
+            for eid in uniq:
+                self._records[eid] = ("RESERVED_FOR_OPERATION", op_id)
+            return True, ()
+
+    def consume_all(self, evidence_ids: tuple[str, ...] | list[str], op_id: str) -> tuple[bool, tuple[str, ...]]:
+        uniq = tuple(dict.fromkeys(evidence_ids))
+        with self._lock:
+            conflicts = [
+                eid for eid in uniq
+                if eid in self._records and self._records[eid] != ("RESERVED_FOR_OPERATION", op_id)
+            ]
+            if conflicts:
+                return False, tuple(conflicts)
+            for eid in uniq:
+                self._records[eid] = ("CONSUMED", op_id)
+            return True, ()
+
+    def release_reserved(self, evidence_ids: tuple[str, ...] | list[str], op_id: str) -> int:
+        cnt = 0
+        with self._lock:
+            for eid in dict.fromkeys(evidence_ids):
+                if self._records.get(eid) == ("RESERVED_FOR_OPERATION", op_id):
+                    del self._records[eid]
+                    cnt += 1
+        return cnt
+
+    def atomic_consume(self, evidence_id: str, op_id: str) -> bool:
+        ok, _ = self.consume_all((evidence_id,), op_id)
+        return ok
+
+
+@dataclass(frozen=True)
+class ExpectedReservation:
+    budget_id: str
+    accounting_epoch: int
+    required_quantity: int
+    reservation_id: str | None = None
 
 
 @dataclass(frozen=True)
 class CoverageWitness:
-    """14-field operational coverage witness with Theorem 6 suffix-validation fields."""
+    """14-field operational coverage witness with fail-closed security defaults (Rev 6)."""
     clause_id: str
     rule_id: str
     mandatory_semantic_id: str
@@ -556,31 +601,39 @@ class CoverageWitness:
     preservation_class: str
     consistency_boundary: str
     t_eval: datetime
-    # C2 local clause soundness & integrity fields (Rev 5 Sec. 4.2)
-    authenticated_favorable_verdict: bool = True
-    evidence_integrity_verified: bool = True
+    # C2 local clause soundness & integrity fields (FAIL CLOSED by default in Rev 6)
+    authenticated_favorable_verdict: bool = False
+    evidence_integrity_verified: bool = False
+    action_descriptor_version: str = "1.0"
     delegated_authority_id: str = "M1"
+    authority_domain: str = "default"
     # Temporal / preservation fields
     t_valid_until: datetime | None = None
     clock_skew_bound_sec: float = 0.0
     requires_immediate_revocation: bool = False
+    lease_non_revocable_contract: bool = False
     is_historical_only: bool = False
     target_requires_current_validity: bool = True
     state_dependencies: tuple[str, ...] = ()
-    # Theorem 6 suffix-induction & revalidation fields (Rev 5 Sec. 3.1-3.5)
-    predicate_kind: str = "boundary_predicate"  # or "continuous_invariant"
+    immutable_dependency_verified: bool = False
+    # Suffix-induction & revalidation fields (C3)
+    predicate_kind: str = "boundary_predicate"
     last_valid_index: int = 0
     commit_index: int = 1
     temporarily_false_before_last_valid: bool = False
     invalidated_after_last_valid: bool = False
-    revalidation_state: str = "NOT_NEEDED"  # NOT_NEEDED | SUCCEEDED | REQUESTED_INCOMPLETE | FAILED
+    revalidation_state: str = "NOT_NEEDED"
     revalidated_at_commit: bool = False
     fenced_epoch_at_commit: int | None = None
     active_reservation_bound_op_id: str | None = None
+    reservation_id: str | None = None
+    budget_id: str | None = None
+    accounting_epoch: int | None = None
+    reserved_quantity: int | None = None
     target_version_checked_atomically: bool = False
-    # Single-use vs reusable authority distinction (Rev 5 Sec. 4.3)
-    evidence_reusability: str = "REUSABLE"  # "REUSABLE" or "SINGLE_USE"
-    single_use_protected_fencing: bool = True
+    # Single-use vs reusable authority distinction (FAIL CLOSED by default in Rev 6)
+    evidence_reusability: str = "REUSABLE"
+    single_use_protected_fencing: bool = False
 
 
 @dataclass(frozen=True)
@@ -588,6 +641,7 @@ class RuntimeWitnessValidationResult:
     admitted: bool
     reasons: tuple[str, ...]
     consumed_single_use_evidence: tuple[str, ...] = ()
+    classification: str = "QUALIFIED_ADMISSION"
 
 
 def validate_runtime_witnesses(
@@ -596,58 +650,104 @@ def validate_runtime_witnesses(
     *,
     commit_op_id: str,
     commit_action_descriptor_id: str = "act-restart",
+    commit_action_descriptor_version: str | None = None,
     commit_content_digest: str,
+    commit_idempotency_scope: str | None = None,
     commit_principal: str = "sre-agent",
+    commit_delegated_authority_id: str | None = None,
+    commit_authority_domain: str | None = None,
     commit_resource_id: str,
     commit_resource_incarnation: str,
     commit_mandatory_semantic_id: str,
     commit_authority_epoch: int,
     commit_boundary: str,
     t_eff: datetime,
+    required_clause_rules: dict[str, str] | None = None,
     qualified_providers: dict[tuple[str, str], frozenset[str]] | None = None,
     trusted_issuers: frozenset[str] | None = None,
     revoked_epochs: set[int] | None = None,
     single_use_store: SingleUseEvidenceStore | None = None,
     used_single_use_evidence: set[str] | None = None,
+    expected_reservations: dict[str, ExpectedReservation] | None = None,
+    authority_source_authoritative: bool = True,
+    min_authority_epoch: int | None = None,
+    qualified_mode: bool = True,
 ) -> RuntimeWitnessValidationResult:
-    """ValidateRuntimeWitnesses(operation, witnesses, commit_context) (Rev 5 Sec. 4.2).
+    """Independent fail-closed ValidateRuntimeWitnesses oracle (Revision 6)."""
+    import math
 
-    Verifies C1 binding alignment, C2 local clause soundness (qualified provider +
-    authenticated favorable verdict), C3 suffix preservation from last successful
-    authoritative validation index l_k through commitment boundary n, atomic
-    single-use evidence consumption, and C4 joint consistency-boundary compatibility.
-
-    Note (Rev 5 Sec. 4.4): Runtime witness validation establishes commitment-boundary
-    admission only; post-state invariant preservation additionally requires the
-    effect transition itself to satisfy its qualified transition contract.
-    """
     revoked = revoked_epochs or set()
     used_ev = used_single_use_evidence or set()
     reasons: list[str] = []
-    by_clause = {w.clause_id: w for w in witnesses}
+
+    if qualified_mode:
+        if not trusted_issuers:
+            reasons.append("MISSING_TRUSTED_ISSUERS_POLICY")
+        if not qualified_providers:
+            reasons.append("MISSING_QUALIFIED_PROVIDER_REGISTRY")
+        if not authority_source_authoritative:
+            reasons.append("STALE_OR_UNVERIFIED_AUTHORITY_SOURCE")
+        if min_authority_epoch is not None and commit_authority_epoch < min_authority_epoch:
+            reasons.append("AUTHORITY_EPOCH_ROLLBACK")
+        if commit_authority_epoch in revoked:
+            reasons.append("COMMIT_AUTHORITY_EPOCH_REVOKED")
+        if not required_clauses:
+            reasons.append("EMPTY_REQUIRED_CLAUSES")
+
+    grouped: dict[str, list[CoverageWitness]] = {}
+    for w in witnesses:
+        grouped.setdefault(w.clause_id, []).append(w)
+
     single_use_to_consume: list[CoverageWitness] = []
 
     for cid in required_clauses:
-        if cid not in by_clause:
+        cands = grouped.get(cid, [])
+        if not cands:
             reasons.append(f"MISSING_WITNESS:{cid}")
             continue
-        w = by_clause[cid]
+        if len(cands) > 1:
+            reasons.append(f"CONFLICTING_DUPLICATE_WITNESS:{cid}")
+            continue
+        w = cands[0]
 
-        # C1: Exact governed-operation, action, principal, resource, and composite semantic binding
+        if w.predicate_kind not in VALID_PREDICATE_KINDS:
+            reasons.append(f"UNKNOWN_PREDICATE_KIND:{cid}")
+        if w.evidence_reusability not in VALID_EVIDENCE_REUSABILITY:
+            reasons.append(f"UNKNOWN_EVIDENCE_REUSABILITY:{cid}")
+        if w.revalidation_state not in VALID_REVALIDATION_STATES:
+            reasons.append(f"UNKNOWN_REVALIDATION_STATE:{cid}")
+        if w.preservation_class not in VALID_PRESERVATION_CLASSES:
+            reasons.append(f"UNKNOWN_PRESERVATION_CLASS:{cid}")
+
+        # C1 binding checks
         if w.action_descriptor_id != commit_action_descriptor_id:
             reasons.append(f"ACTION_DESCRIPTOR_MISMATCH:{cid}")
+        if commit_action_descriptor_version is not None and w.action_descriptor_version != commit_action_descriptor_version:
+            reasons.append(f"ACTION_DESCRIPTOR_VERSION_MISMATCH:{cid}")
         if w.operation_content_digest != commit_content_digest:
             reasons.append(f"CONTENT_DIGEST_MISMATCH:{cid}")
         if w.unique_operation_id != commit_op_id:
             reasons.append(f"UNIQUE_OP_ID_MISMATCH:{cid}")
+        if commit_idempotency_scope is not None and w.idempotency_scope != commit_idempotency_scope:
+            reasons.append(f"IDEMPOTENCY_SCOPE_MISMATCH:{cid}")
         if w.principal != commit_principal:
             reasons.append(f"PRINCIPAL_MISMATCH:{cid}")
+        if commit_delegated_authority_id is not None and w.delegated_authority_id != commit_delegated_authority_id:
+            reasons.append(f"DELEGATED_AUTHORITY_MISMATCH:{cid}")
+        if commit_authority_domain is not None and w.authority_domain != commit_authority_domain:
+            reasons.append(f"AUTHORITY_DOMAIN_MISMATCH:{cid}")
         if w.resource_id != commit_resource_id or w.resource_incarnation != commit_resource_incarnation:
             reasons.append(f"RESOURCE_BINDING_MISMATCH:{cid}")
         if w.mandatory_semantic_id != commit_mandatory_semantic_id:
             reasons.append(f"MANDATORY_SEMANTIC_MISMATCH:{cid}")
+        if required_clause_rules is not None:
+            exp_rule = required_clause_rules.get(cid)
+            if exp_rule is None:
+                reasons.append(f"MISSING_REQUIRED_RULE_MAPPING:{cid}")
+            elif w.rule_id != exp_rule:
+                reasons.append(f"SOURCE_RULE_MISMATCH:{cid}")
 
-        # C2: Local clause soundness via qualified provider contract + authenticated favorable evaluation
+        # C2 local clause soundness
         if not w.evidence_integrity_verified:
             reasons.append(f"EVIDENCE_INTEGRITY_FAILED:{cid}")
         if trusted_issuers is not None and w.trusted_issuer not in trusted_issuers:
@@ -659,110 +759,164 @@ def validate_runtime_witnesses(
         if not w.authenticated_favorable_verdict:
             reasons.append(f"UNFAVORABLE_OR_UNAUTHENTICATED_EVALUATION:{cid}")
 
-        # Single-use evidence pre-check (actual atomic consume occurs only after all checks pass)
+        # Single-use evidence checks
         if w.evidence_reusability == "SINGLE_USE":
+            if w.is_historical_only:
+                reasons.append(f"HISTORICAL_RECEIPT_MARKED_SINGLE_USE:{cid}")
             if not w.single_use_protected_fencing:
                 reasons.append(f"SINGLE_USE_EVIDENCE_UNFENCED:{cid}")
+            if qualified_mode and single_use_store is None:
+                reasons.append(f"MISSING_SINGLE_USE_STORE:{cid}")
             if w.evidence_id in used_ev:
                 reasons.append(f"SINGLE_USE_WITNESS_REUSED:{cid}")
-            if single_use_store is not None and single_use_store.consumed_by(w.evidence_id) is not None:
-                reasons.append(f"SINGLE_USE_EVIDENCE_ALREADY_CONSUMED:{cid}")
+            if single_use_store is not None:
+                st, owner = single_use_store.status_of(w.evidence_id)
+                if st == "CONSUMED":
+                    reasons.append(f"SINGLE_USE_EVIDENCE_ALREADY_CONSUMED:{cid}")
+                elif st == "RESERVED_FOR_OPERATION" and owner != commit_op_id:
+                    reasons.append(f"SINGLE_USE_EVIDENCE_RESERVED_BY_OTHER:{cid}")
             single_use_to_consume.append(w)
-        elif w.evidence_id in used_ev:
+        elif w.evidence_reusability == "REUSABLE" and w.evidence_id in used_ev:
             reasons.append(f"SINGLE_USE_WITNESS_REUSED:{cid}")
 
-        # Theorem 6 suffix-induction & revalidation checks (Rev 5 Sec. 3.1-3.3)
-        if w.last_valid_index > w.commit_index:
+        # Suffix-induction and revalidation checks
+        if w.last_valid_index < 0 or w.commit_index < 0 or w.last_valid_index > w.commit_index:
             reasons.append(f"INVALID_VALIDATION_INDEX:{cid}")
         if w.t_eval > t_eff:
             reasons.append(f"FUTURE_WITNESS_EVAL:{cid}")
-
-        # Continuous safety invariants cannot tolerate temporary violation even if valid at commit
         if w.predicate_kind == "continuous_invariant" and w.temporarily_false_before_last_valid:
             reasons.append(f"CONTINUOUS_INVARIANT_TEMPORARILY_VIOLATED:{cid}")
-
-        # Revalidation must succeed (requested/incomplete or failed never suffices)
         if w.revalidation_state == "REQUESTED_INCOMPLETE":
             reasons.append(f"REVALIDATION_INCOMPLETE:{cid}")
         elif w.revalidation_state == "FAILED":
             reasons.append(f"REVALIDATION_FAILED:{cid}")
         elif w.temporarily_false_before_last_valid and w.revalidation_state != "SUCCEEDED":
             reasons.append(f"REESTABLISHMENT_REQUIRES_SUCCESSFUL_REVALIDATION:{cid}")
-
-        # Suffix preservation: no invalidating transition on [l_k, n]
         if w.invalidated_after_last_valid:
             reasons.append(f"INVALIDATED_AFTER_LAST_SUCCESSFUL_VALIDATION:{cid}")
 
-        # C3: Operational preservation-class proof obligations
-        if w.preservation_class not in VALID_PRESERVATION_CLASSES:
-            reasons.append(f"UNKNOWN_PRESERVATION_CLASS:{cid}")
-            continue
-
         pc = w.preservation_class
+        if pc not in VALID_PRESERVATION_CLASSES:
+            continue
         if pc == "immutable_operation_binding":
             if w.state_dependencies:
                 reasons.append(f"IMMUTABLE_CLAUSE_HAS_MUTABLE_DEPS:{cid}")
+            if not w.immutable_dependency_verified:
+                reasons.append(f"IMMUTABLE_DEPENDENCY_UNVERIFIED:{cid}")
         elif pc == "monotonic_historical_evidence":
-            if w.target_requires_current_validity and w.is_historical_only:
+            if w.target_requires_current_validity:
                 reasons.append(f"HISTORICAL_MISTAKEN_FOR_CURRENT_AUTH:{cid}")
+            if not w.is_historical_only:
+                reasons.append(f"NON_HISTORICAL_CLAIM_IN_MONOTONIC_CLASS:{cid}")
         elif pc == "non_revocable_lease":
             if w.requires_immediate_revocation:
                 reasons.append(f"LEASE_USED_WHERE_IMMEDIATE_REVOCATION_REQUIRED:{cid}")
-            if w.t_valid_until is None:
+            if not w.lease_non_revocable_contract:
+                reasons.append(f"LEASE_MISSING_NON_REVOCABLE_CONTRACT:{cid}")
+            if (
+                not isinstance(w.clock_skew_bound_sec, (int, float))
+                or isinstance(w.clock_skew_bound_sec, bool)
+                or not math.isfinite(w.clock_skew_bound_sec)
+                or w.clock_skew_bound_sec < 0.0
+            ):
+                reasons.append(f"INVALID_CLOCK_SKEW_BOUND:{cid}")
+            elif w.t_valid_until is None:
                 reasons.append(f"LEASE_MISSING_EXPIRY:{cid}")
-            else:
-                skew = timedelta(seconds=w.clock_skew_bound_sec)
-                if t_eff > w.t_valid_until - skew:
-                    reasons.append(f"LEASE_EXPIRED_WITH_SKEW:{cid}")
+            elif w.t_valid_until < w.t_eval:
+                reasons.append(f"LEASE_INVALID_INTERVAL:{cid}")
+            elif t_eff > w.t_valid_until - timedelta(seconds=float(w.clock_skew_bound_sec)):
+                reasons.append(f"LEASE_EXPIRED_WITH_SKEW:{cid}")
         elif pc == "revocable_authority":
             if w.authority_epoch in revoked:
                 reasons.append(f"AUTHORITY_REVOKED:{cid}")
-            if not w.revalidated_at_commit and w.fenced_epoch_at_commit != commit_authority_epoch:
-                reasons.append(f"REVOCABLE_AUTHORITY_UNFENCED_AT_COMMIT:{cid}")
+            if min_authority_epoch is not None and w.authority_epoch < min_authority_epoch:
+                reasons.append(f"AUTHORITY_EPOCH_ROLLBACK:{cid}")
+            if w.authority_epoch != commit_authority_epoch:
+                reasons.append(f"VALIDATED_EPOCH_MISMATCH:{cid}")
+            if w.revalidated_at_commit:
+                if w.revalidation_state != "SUCCEEDED":
+                    reasons.append(f"REVALIDATION_NOT_SUCCEEDED:{cid}")
+                if w.last_valid_index != w.commit_index:
+                    reasons.append(f"REVALIDATION_NOT_AT_COMMIT_INDEX:{cid}")
+            else:
+                if (
+                    w.fenced_epoch_at_commit is None
+                    or w.fenced_epoch_at_commit != commit_authority_epoch
+                    or w.fenced_epoch_at_commit != w.authority_epoch
+                ):
+                    reasons.append(f"REVOCABLE_AUTHORITY_UNFENCED_AT_COMMIT:{cid}")
         elif pc == "coordinated_reservation":
             if w.active_reservation_bound_op_id != commit_op_id:
                 reasons.append(f"RESERVATION_NOT_BOUND_TO_UNIQUE_OP:{cid}")
             if w.consistency_boundary != commit_boundary:
                 reasons.append(f"INCOMPATIBLE_RESERVATION_BOUNDARY:{cid}")
+            if expected_reservations is not None and cid in expected_reservations:
+                exp = expected_reservations[cid]
+                if exp.reservation_id is not None and w.reservation_id != exp.reservation_id:
+                    reasons.append(f"RESERVATION_ID_MISMATCH:{cid}")
+                if w.budget_id != exp.budget_id:
+                    reasons.append(f"RESERVATION_BUDGET_MISMATCH:{cid}")
+                if w.accounting_epoch != exp.accounting_epoch:
+                    reasons.append(f"RESERVATION_ACCOUNTING_EPOCH_MISMATCH:{cid}")
+                if w.reserved_quantity is None or w.reserved_quantity < exp.required_quantity:
+                    reasons.append(f"RESERVATION_QUANTITY_INSUFFICIENT:{cid}")
         elif pc == "admission_time_revalidation":
-            if not w.revalidated_at_commit or w.revalidation_state in ("REQUESTED_INCOMPLETE", "FAILED"):
+            if not w.revalidated_at_commit or w.revalidation_state != "SUCCEEDED":
                 reasons.append(f"NOT_REVALIDATED_AT_ADMISSION:{cid}")
+            if w.last_valid_index != w.commit_index:
+                reasons.append(f"REVALIDATION_NOT_AT_COMMIT_INDEX:{cid}")
             if w.consistency_boundary != commit_boundary:
                 reasons.append(f"REVALIDATION_OUTSIDE_COMMIT_BOUNDARY:{cid}")
         elif pc == "atomic_target_predicate":
             if not w.target_version_checked_atomically:
                 reasons.append(f"NON_ATOMIC_TARGET_CHECK:{cid}")
+            if w.last_valid_index != w.commit_index:
+                reasons.append(f"TARGET_CHECK_NOT_AT_COMMIT_INDEX:{cid}")
             if w.consistency_boundary != commit_boundary:
                 reasons.append(f"TARGET_CHECK_OUTSIDE_COMMIT_BOUNDARY:{cid}")
 
-        # C4: Joint consistency boundary compatibility for all stateful clauses
         if pc not in ("immutable_operation_binding", "monotonic_historical_evidence"):
             if w.consistency_boundary != commit_boundary:
-                if f"INCOMPATIBLE_CONSISTENCY_BOUNDARY:{cid}" not in reasons:
-                    reasons.append(f"INCOMPATIBLE_CONSISTENCY_BOUNDARY:{cid}")
+                tag = f"INCOMPATIBLE_CONSISTENCY_BOUNDARY:{cid}"
+                if tag not in reasons:
+                    reasons.append(tag)
 
+    if not qualified_mode:
+        return RuntimeWitnessValidationResult(
+            admitted=False,
+            reasons=tuple(sorted(set([*reasons, "NON_QUALIFIED_ANALYSIS_MODE"]))),
+            classification="ANALYSIS_ONLY_NON_QUALIFIED",
+        )
     if reasons:
-        return RuntimeWitnessValidationResult(admitted=False, reasons=tuple(sorted(set(reasons))))
+        return RuntimeWitnessValidationResult(
+            admitted=False,
+            reasons=tuple(sorted(set(reasons))),
+            classification="QUALIFIED_REJECTED",
+        )
 
-    # Atomic single-use evidence consumption within the protected boundary (Sec. 4.3)
-    consumed: list[str] = []
-    if single_use_store is not None and single_use_to_consume:
-        for w in single_use_to_consume:
-            if not single_use_store.atomic_consume(w.evidence_id, commit_op_id):
-                reasons.append(f"SINGLE_USE_EVIDENCE_RACE_LOST:{w.clause_id}")
-            else:
-                consumed.append(w.evidence_id)
-        if reasons:
+    consumed: tuple[str, ...] = ()
+    if single_use_to_consume:
+        assert single_use_store is not None
+        ev_ids = tuple(w.evidence_id for w in single_use_to_consume)
+        ok, conflicts = single_use_store.consume_all(ev_ids, commit_op_id)
+        if not ok:
+            cset = set(conflicts)
+            race_reasons = sorted(
+                {f"SINGLE_USE_EVIDENCE_RACE_LOST:{w.clause_id}" for w in single_use_to_consume if w.evidence_id in cset}
+            )
             return RuntimeWitnessValidationResult(
                 admitted=False,
-                reasons=tuple(sorted(set(reasons))),
-                consumed_single_use_evidence=tuple(consumed),
+                reasons=tuple(race_reasons),
+                consumed_single_use_evidence=(),
+                classification="QUALIFIED_REJECTED",
             )
+        consumed = tuple(dict.fromkeys(ev_ids))
 
     return RuntimeWitnessValidationResult(
         admitted=True,
         reasons=(),
-        consumed_single_use_evidence=tuple(consumed),
+        consumed_single_use_evidence=consumed,
+        classification="QUALIFIED_ADMISSION",
     )
 
 
@@ -1081,8 +1235,13 @@ class BoundedReservationModel:
         )
 
     @property
+    def excess_liability(self) -> int:
+        """Explicit excess liability X_t = max(0, L_t - B_t) (Revision 6 Prop. 3)."""
+        return max(0, self.active_liability - self.cap)
+
+    @property
     def effective_bound(self) -> int:
-        """Dynamic high-water bound max(B_t, W_t) from Proposition 3 (Rev 7)."""
+        """Dynamic high-water bound max(B_t, W_t) = max(B_t, L_t) under draining."""
         return max(self.cap, self.drain_watermark)
 
     @property
@@ -1090,7 +1249,7 @@ class BoundedReservationModel:
         return sum(self.committed_effects.values())
 
     def _update_drain_state(self) -> None:
-        """Monotonically tighten drain watermark W_t and exit draining once active_liability <= cap."""
+        """Update watermark W_{t+1} = max(B_t, L_{t+1}) and exit draining iff L_{t+1} <= B_t."""
         if self.draining:
             self.drain_watermark = min(self.drain_watermark, max(self.cap, self.active_liability))
             if self.active_liability <= self.cap:
@@ -1100,10 +1259,18 @@ class BoundedReservationModel:
             self.drain_watermark = self.cap
 
     def invariant_holds(self) -> bool:
-        """Check Proposition 3 dynamic-capacity high-water draining invariant."""
+        """Check Proposition 3 unconditional safety invariant over the full dynamic-capacity model."""
+        if self.cap < 0:
+            return False
+        if self.drain_watermark < self.cap:
+            return False
         if self.active_liability > self.effective_bound:
             return False
+        if self.draining and self.excess_liability <= 0:
+            return False
         if not self.draining and self.active_liability > self.cap:
+            return False
+        if self.draining and self.drain_watermark != max(self.cap, self.active_liability):
             return False
         return True
 
@@ -1131,6 +1298,21 @@ class BoundedReservationModel:
             "committed_receipt": None,
         }
         return True, "RESERVED"
+
+    def release_reserved(self, ident: ReservationIdentity) -> tuple[bool, str]:
+        """Voluntarily release an unused RESERVED hold before effect dispatch."""
+        h = self.holds.get(ident.unique_op_id)
+        if h is None:
+            return False, "UNKNOWN_RESERVATION"
+        if h["ident"] != ident:
+            return False, "CONFLICTING_OP_ID_REUSE"
+        if h["state"] == "RELEASED":
+            return False, "REJECTED_DUPLICATE_RELEASE"
+        if h["state"] != "RESERVED":
+            return False, "INVALID_STATE_FOR_RELEASE"
+        h["state"] = "RELEASED"
+        self._update_drain_state()
+        return True, "RELEASED"
 
     def begin_effect(self, ident: ReservationIdentity, now: datetime) -> tuple[bool, str]:
         h = self.holds.get(ident.unique_op_id)
@@ -1211,24 +1393,63 @@ class BoundedReservationModel:
         self._update_drain_state()
         return True, "RELEASED"
 
-    def contract_capacity(self, new_cap: int, *, mode: str) -> str:
+    def update_capacity(self, new_cap: int, *, mode: str = "drain") -> str:
+        """Complete dynamic-capacity transition handling contraction, repeated contraction,
+        normal expansion, expansion during draining, exit from draining, and rejection."""
         if new_cap < 0:
-            raise ValueError("capacity must be non-negative")
+            return "REJECTED_NEGATIVE_CAPACITY"
+        if new_cap >= self.cap:
+            # Capacity expansion (or no-op)
+            self.cap = new_cap
+            if self.active_liability <= new_cap:
+                was_draining = self.draining
+                self.draining = False
+                self.drain_watermark = new_cap
+                return "EXPANDED_EXITED_DRAINING" if was_draining else "EXPANDED"
+            # Still above expanded capacity: remains draining with reduced excess liability
+            self.draining = True
+            self.drain_watermark = max(new_cap, self.active_liability)
+            return "EXPANDED_STILL_DRAINING"
+        # Capacity contraction (new_cap < self.cap)
         if self.active_liability <= new_cap:
             self.cap = new_cap
             self.draining = False
             self.drain_watermark = new_cap
-            return "APPLIED"
+            return "CONTRACTED_NO_EXCESS"
         if mode == "reject":
             return "REJECTED_EXCEEDS_ACTIVE_LIABILITY"
         if mode == "drain":
+            was_draining = self.draining
             self.cap = new_cap
             self.draining = True
             self.drain_watermark = max(new_cap, self.active_liability)
-            return "DRAINING"
+            return "CONTRACTED_FURTHER_DRAINING" if was_draining else "DRAINING"
         raise ValueError(mode)
 
-    def recover(self, ident: ReservationIdentity, *, verified_recovery_receipt: bool = True) -> tuple[bool, str]:
+    def contract_capacity(self, new_cap: int, *, mode: str) -> str:
+        """Backward-compatible alias mapping update_capacity outcomes."""
+        if new_cap < 0:
+            raise ValueError("capacity must be non-negative")
+        status = self.update_capacity(new_cap, mode=mode)
+        if status == "CONTRACTED_NO_EXCESS":
+            return "APPLIED"
+        if status == "CONTRACTED_FURTHER_DRAINING":
+            return "DRAINING"
+        return status
+
+    def expand_capacity(self, new_cap: int) -> str:
+        """Explicit capacity expansion transition (during normal or draining mode)."""
+        if new_cap < self.cap:
+            return "REJECTED_NOT_AN_EXPANSION"
+        return self.update_capacity(new_cap, mode="drain")
+
+    def recover(
+        self,
+        ident: ReservationIdentity,
+        *,
+        verified_recovery_receipt: bool = True,
+        recovery_credit_quantity: int | None = None,
+    ) -> tuple[bool, str]:
         if not verified_recovery_receipt:
             return False, "UNVERIFIED_RECOVERY"
         h = self.holds.get(ident.unique_op_id)
@@ -1240,71 +1461,381 @@ class BoundedReservationModel:
             return True, "IDEMPOTENT_REPLAY"
         if h["state"] != "COMMITTED":
             return False, "INVALID_STATE_FOR_RECOVERY"
+        if recovery_credit_quantity is not None and recovery_credit_quantity != ident.quantity:
+            return False, "INCORRECT_RECOVERY_CREDIT"
         h["state"] = "RECONCILED"
         self.committed_effects.pop(ident.unique_op_id, None)
         self._update_drain_state()
         return True, "RECONCILED"
 
 
+def verify_proposition3_bounded_oracle() -> dict[str, Any]:
+    """Independent bounded transition-system model checker & counterexample suite (Section 5.4).
+
+    Verifies all 9 required edge cases, the exact Revision 5 watermark counterexample
+    (B=3, L=5, q=4 -> L'=1, X: 2->0, W: 5->3 != 5-4), exhaustive bounded BFS safety,
+    and explicit non-termination trace demonstrating safety vs. liveness separation.
+    """
+    from collections import deque
+
+    t0 = datetime(2026, 11, 30, 12, 0, 0)
+    traces: dict[str, Any] = {}
+
+    def _id(op: str, q: int) -> ReservationIdentity:
+        return ReservationIdentity(
+            f"resv-{op}", op, f"sha256:{op}", "sre-agent", 1, f"r-{op}", "inc-1", "disruption", q, 1
+        )
+
+    # Exact Section 5 counterexample: B=3, L=5, release q=4 -> L: 5->1, X: 2->0, W: 5->3 (delta_W=2 != 4)
+    m_cex = BoundedReservationModel("disruption", cap=5)
+    id_a, id_b = _id("a", 4), _id("b", 1)
+    assert m_cex.reserve(id_a, 30, t0) == (True, "RESERVED")
+    assert m_cex.reserve(id_b, 30, t0) == (True, "RESERVED")
+    assert m_cex.update_capacity(3, mode="drain") == "DRAINING"
+    l0, x0, w0 = m_cex.active_liability, m_cex.excess_liability, m_cex.drain_watermark
+    assert (l0, x0, w0) == (5, 2, 5)
+    assert m_cex.release_reserved(id_a) == (True, "RELEASED")
+    l1, x1, w1 = m_cex.active_liability, m_cex.excess_liability, m_cex.drain_watermark
+    assert (l1, x1, w1) == (1, 0, 3) and not m_cex.draining and m_cex.invariant_holds()
+    traces["counterexample_release_exceeds_excess"] = {
+        "before": {"B": 3, "L": l0, "X": x0, "W": w0},
+        "release_q": 4,
+        "after": {"B": 3, "L": l1, "X": x1, "W": w1, "draining": m_cex.draining},
+        "delta_L": l0 - l1,
+        "delta_X": x0 - x1,
+        "delta_W": w0 - w1,
+        "confirms_delta_W_lt_q": (w0 - w1) < 4,
+    }
+
+    # Case 1: Capacity zero
+    m0 = BoundedReservationModel("disruption", cap=2)
+    i0 = _id("z1", 2)
+    assert m0.reserve(i0, 30, t0) == (True, "RESERVED")
+    assert m0.update_capacity(0, mode="drain") == "DRAINING"
+    assert (m0.cap, m0.active_liability, m0.excess_liability, m0.drain_watermark) == (0, 2, 2, 2)
+    assert m0.reserve(_id("z2", 1), 30, t0) == (False, "CAPACITY_DRAINING")
+    assert m0.release_reserved(i0) == (True, "RELEASED")
+    assert (m0.active_liability, m0.excess_liability, m0.drain_watermark, m0.draining) == (0, 0, 0, False)
+    assert m0.reserve(_id("z2", 1), 30, t0) == (False, "INSUFFICIENT_CAPACITY")
+    traces["case_1_capacity_zero"] = {"passed": True, "final_cap": 0, "final_L": 0, "admit_rejected": True}
+
+    # Case 2 & 3: Duplicate release & incorrect recovery credit
+    m2 = BoundedReservationModel("disruption", cap=4)
+    i2 = _id("d1", 2)
+    assert m2.reserve(i2, 30, t0) == (True, "RESERVED")
+    assert m2.release_reserved(i2) == (True, "RELEASED")
+    dup_res = m2.release_reserved(i2)
+    assert dup_res == (False, "REJECTED_DUPLICATE_RELEASE")
+    i3 = _id("c1", 2)
+    assert m2.reserve(i3, 30, t0) == (True, "RESERVED")
+    assert m2.begin_effect(i3, t0) == (True, "EFFECT_PENDING")
+    assert m2.commit(CommitReceipt("r-c1", "c1", "sha256:c1", "r-c1", "inc-1", 2)) == (True, "COMMITTED")
+    bad_cred = m2.recover(i3, verified_recovery_receipt=True, recovery_credit_quantity=3)
+    assert bad_cred == (False, "INCORRECT_RECOVERY_CREDIT") and m2.active_liability == 2
+    traces["case_2_3_duplicate_release_and_bad_credit"] = {
+        "duplicate_release": dup_res[1],
+        "bad_recovery_credit": bad_cred[1],
+        "L_preserved": m2.active_liability,
+    }
+
+    # Case 4: Unknown outcomes blocking TTL expiration + liveness counterexample
+    m4 = BoundedReservationModel("disruption", cap=2)
+    iu = _id("u1", 2)
+    assert m4.reserve(iu, 10, t0) == (True, "RESERVED")
+    assert m4.begin_effect(iu, t0) == (True, "EFFECT_PENDING")
+    assert m4.mark_unknown("u1") == (True, "OUTCOME_UNKNOWN")
+    assert m4.update_capacity(1, mode="drain") == "DRAINING"
+    exp_cnt = m4.expire_unused(t0 + timedelta(hours=24))
+    assert exp_cnt == 0 and m4.draining and m4.excess_liability == 1
+    traces["case_4_unknown_blocks_expiry_and_liveness_cex"] = {
+        "expired_count_after_24h": exp_cnt,
+        "remains_draining_without_progress_assumption": m4.draining,
+        "excess_liability": m4.excess_liability,
+    }
+
+    # Case 5 & 6: Repeated contractions while draining & expansion during draining (partial + full exit)
+    m5 = BoundedReservationModel("disruption", cap=6)
+    ia, ib = _id("r1", 3), _id("r2", 3)
+    assert m5.reserve(ia, 30, t0) == (True, "RESERVED")
+    assert m5.reserve(ib, 30, t0) == (True, "RESERVED")
+    assert m5.update_capacity(4, mode="drain") == "DRAINING"
+    assert (m5.cap, m5.active_liability, m5.excess_liability, m5.drain_watermark) == (4, 6, 2, 6)
+    assert m5.update_capacity(2, mode="drain") == "CONTRACTED_FURTHER_DRAINING"
+    assert (m5.cap, m5.active_liability, m5.excess_liability, m5.drain_watermark) == (2, 6, 4, 6)
+    # Partial expansion (2 -> 5 while L=6): stays draining, excess drops 4 -> 1
+    assert m5.expand_capacity(5) == "EXPANDED_STILL_DRAINING"
+    assert (m5.cap, m5.active_liability, m5.excess_liability, m5.drain_watermark, m5.draining) == (5, 6, 1, 6, True)
+    assert m5.reserve(_id("r3", 1), 30, t0) == (False, "CAPACITY_DRAINING")
+    # Full expansion (5 -> 7 while L=6): exits draining immediately!
+    assert m5.expand_capacity(7) == "EXPANDED_EXITED_DRAINING"
+    assert (m5.cap, m5.active_liability, m5.excess_liability, m5.drain_watermark, m5.draining) == (7, 6, 0, 7, False)
+    assert m5.reserve(_id("r3", 1), 30, t0) == (True, "RESERVED")
+    traces["case_5_6_repeated_contraction_and_expansion_during_draining"] = {"passed": True}
+
+    # Case 7: Exhaustive bounded state-space BFS over (B, draining, W, multiset of active holds)
+    # States represented canonically as (B, draining, W, sorted_holds_tuple_of_(state, q))
+    # Bounds: B in 0..4, at most 3 concurrent holds, q in {1, 2}
+    init_state = (3, False, 3, ())
+    visited: set[tuple[int, bool, int, tuple[tuple[str, int], ...]]] = {init_state}
+    queue = deque([init_state])
+    transitions_checked = 0
+    invariant_violations = 0
+    fixed_cap_drain_monotonic_checks = 0
+    fixed_cap_drain_violations = 0
+
+    while queue:
+        cap, draining, wm, holds = queue.popleft()
+        L = sum(q for _, q in holds)
+        X = max(0, L - cap)
+        # Check unconditional safety invariant at every reachable state
+        if cap < 0 or wm < cap or L > max(cap, wm) or (not draining and L > cap) or (draining and (X <= 0 or wm != max(cap, L))):
+            invariant_violations += 1
+
+        next_states: list[tuple[str, tuple[int, bool, int, tuple[tuple[str, int], ...]]]] = []
+        # 1. Reserve (only when not draining, len < 3, L + q <= cap)
+        if not draining and len(holds) < 3:
+            for q in (1, 2):
+                if L + q <= cap:
+                    nh = tuple(sorted([*holds, ("R", q)]))
+                    next_states.append(("reserve", (cap, False, cap, nh)))
+        # 2. Per-hold transitions
+        for idx, (st, q) in enumerate(holds):
+            rest = list(holds[:idx] + holds[idx + 1 :])
+            if st == "R":
+                next_states.append(("begin", (cap, draining, wm, tuple(sorted([*rest, ("P", q)])))))
+                nl = L - q
+                nd = draining and (nl > cap)
+                nw = max(cap, nl) if nd else cap
+                next_states.append(("release", (cap, nd, nw, tuple(sorted(rest)))))
+            elif st == "P":
+                next_states.append(("commit", (cap, draining, wm, tuple(sorted([*rest, ("C", q)])))))
+                next_states.append(("unknown", (cap, draining, wm, tuple(sorted([*rest, ("U", q)])))))
+            elif st == "U":
+                next_states.append(("commit", (cap, draining, wm, tuple(sorted([*rest, ("C", q)])))))
+                nl = L - q
+                nd = draining and (nl > cap)
+                nw = max(cap, nl) if nd else cap
+                next_states.append(("release_fenced", (cap, nd, nw, tuple(sorted(rest)))))
+            elif st == "C":
+                nl = L - q
+                nd = draining and (nl > cap)
+                nw = max(cap, nl) if nd else cap
+                next_states.append(("recover", (cap, nd, nw, tuple(sorted(rest)))))
+        # 3. Dynamic capacity updates across B' in 0..4
+        for new_cap in range(0, 5):
+            if new_cap == cap:
+                continue
+            nd = L > new_cap
+            nw = max(new_cap, L)
+            next_states.append(("cap_update", (new_cap, nd, nw, holds)))
+
+        for label, ns in next_states:
+            transitions_checked += 1
+            ncap, ndrain, nwm, nholds = ns
+            nL = sum(q for _, q in nholds)
+            nX = max(0, nL - ncap)
+            if draining and ncap == cap:
+                fixed_cap_drain_monotonic_checks += 1
+                if nL > L or nX > X or nwm > wm:
+                    fixed_cap_drain_violations += 1
+                if label in ("release", "release_fenced", "recover"):
+                    q_rel = L - nL
+                    if nX != max(0, X - q_rel) or nwm != max(cap, nL):
+                        fixed_cap_drain_violations += 1
+            if ns not in visited:
+                visited.add(ns)
+                queue.append(ns)
+
+    return {
+        "bounded_states_explored": len(visited),
+        "transitions_checked": transitions_checked,
+        "safety_invariant_violations": invariant_violations,
+        "fixed_cap_drain_monotonic_checks": fixed_cap_drain_monotonic_checks,
+        "fixed_cap_drain_violations": fixed_cap_drain_violations,
+        "edge_case_traces": traces,
+    }
+
+
 # ---------------------------------------------------------------------------
-# Revision 7 Lemma 1: Operational Preservation-Class Suffix Discharge Oracle
+# Revision 6 Lemma 1 & Theorem 1: Concrete-Edge State-Transition Oracle
 # ---------------------------------------------------------------------------
 
-# Maps each preservation class to the set of invalidating transition kinds that
-# its operational premise R(mu_k, Theta_k) excludes on the suffix (l_k, n].
-PRESERVATION_EXCLUDED_TRANSITIONS: dict[str, frozenset[str]] = {
-    "immutable_operation_binding": frozenset(),  # Inv(phi) = empty (op fields immutable)
-    "monotonic_historical_evidence": frozenset({"HISTORY_ERASURE"}),
-    "non_revocable_lease": frozenset({"EARLY_LEASE_REVOCATION", "CLOCK_EXCEEDS_EXPIRY_MINUS_SKEW"}),
-    "revocable_authority": frozenset({"AUTHORITY_EPOCH_ADVANCE", "UNFENCED_REVOCATION"}),
-    "coordinated_reservation": frozenset({"UNSERIALIZED_OCCUPANCY_WRITE", "PREMATURE_HOLD_RELEASE"}),
-    "admission_time_revalidation": frozenset({"ANY_STATE_MUTATION_AFTER_COMMIT_EVAL"}),
-    "atomic_target_predicate": frozenset({"TARGET_VERSION_OR_INCARNATION_MUTATION"}),
+# Static potentially-invalidating transition classes (compile-time dependency analysis)
+STATIC_POTENTIALLY_INVALIDATING_LABELS: dict[str, frozenset[str]] = {
+    "immutable_operation_binding": frozenset(),
+    "monotonic_historical_evidence": frozenset({"HistoryTruncate"}),
+    "non_revocable_lease": frozenset({"EarlyLeaseRevoke", "ClockAdvance"}),
+    "revocable_authority": frozenset({"AuthorityRevoke", "AuthorityEpochRollback", "GovernanceMandatoryChange"}),
+    "coordinated_reservation": frozenset({"ReservationRelease", "AccountingEpochChange", "GovernanceMandatoryChange"}),
+    "admission_time_revalidation": frozenset({"AnyPostEvalMutation"}),
+    "atomic_target_predicate": frozenset({"TargetMutate", "TargetIncarnationChange"}),
 }
 
 
 @dataclass(frozen=True)
-class SuffixTransition:
-    kind: str
-    invalidates_clause: bool
-    permitted_by_operational_premise: bool
+class ConcreteGlobalState:
+    """Concrete global state tuple z = (sigma, h, alpha_auth, sigma_coord, sigma_gov, Omega, t)."""
+    target_versions: dict[str, tuple[str, int, bool]]  # resource_id -> (incarnation, version, unhealthy)
+    history: frozenset[str]  # append-only historical event IDs
+    auth_epochs: dict[str, int]  # authority_domain -> current authoritative epoch
+    revoked_epochs: dict[str, frozenset[int]]  # authority_domain -> revoked epochs
+    reservations: dict[str, tuple[str, str, int, int, str]]  # op_id -> (resv_id, budget_id, acct_epoch, qty, msid)
+    active_msid: str
+    clock_sec: float
+    lease_revoked: frozenset[str] = frozenset()
 
 
-def check_lemma1_preservation_discharge(
+@dataclass(frozen=True)
+class ConcreteEdge:
+    z_before: ConcreteGlobalState
+    label: str
+    z_after: ConcreteGlobalState
+
+
+def concrete_invalidates(
+    predicate: Callable[[ConcreteGlobalState], bool],
+    edge: ConcreteEdge,
+) -> bool:
+    """Concrete-edge invalidation predicate: Invalidates_phi(z, tr, z') iff phi(z) and not phi(z')."""
+    return bool(predicate(edge.z_before)) and not bool(predicate(edge.z_after))
+
+
+def verify_lemma1_concrete_trace(
     preservation_class: str,
-    suffix_transitions: tuple[SuffixTransition, ...],
+    predicate: Callable[[ConcreteGlobalState], bool],
+    trace: Sequence[ConcreteGlobalState],
+    edge_labels: Sequence[str],
+    last_valid_index: int,
     *,
-    clause_depends_only_on_immutable_fields: bool = False,
+    # Independent operational premise parameters (non-circular)
+    immutable_ast_verified: bool = False,
+    history_append_only: bool = True,
+    lease_id: str | None = None,
+    lease_exp_sec: float | None = None,
+    clock_skew_sec: float = 0.0,
+    lease_non_revocable_contract: bool = False,
+    requires_immediate_revocation: bool = False,
+    authority_domain: str = "prod-fleet",
+    alpha_validated: int | None = None,
+    alpha_fence: int | None = None,
+    commit_epoch_authoritative: bool = True,
+    expected_op_id: str | None = None,
+    expected_budget_id: str | None = None,
+    expected_accounting_epoch: int | None = None,
+    required_quantity: int | None = None,
+    expected_msid: str | None = None,
     evaluated_at_commit_boundary: bool = False,
-) -> tuple[bool, str]:
-    """Executable oracle for Lemma 1 (Preservation-Class Suffix Discharge).
+    atomic_target_checked_at_commit: bool = False,
+) -> dict[str, Any]:
+    """Concrete-edge verifier for Lemma 1 (Operational Preservation-Class Suffix Discharge).
 
-    Verifies that under the operational premise R(mu_k, Theta_k) of `preservation_class`,
-    no transition permitted on the suffix (l_k, n] belongs to Inv(phi_k).
+    Evaluates BOTH:
+      1. Whether the class's independent operational premises hold over the concrete trace.
+      2. Whether any concrete suffix edge (z_{j-1}, tr_j, z_j) for j in (l_k, n] actually
+         satisfies Invalidates_phi(z_{j-1}, tr_j, z_j) = phi(z_{j-1}) AND NOT phi(z_j).
     """
+    n = len(trace) - 1
     if preservation_class not in VALID_PRESERVATION_CLASSES:
-        return False, "UNKNOWN_PRESERVATION_CLASS"
-    if preservation_class == "immutable_operation_binding":
-        if not clause_depends_only_on_immutable_fields:
-            return False, "PREMISE_VIOLATED_MUTABLE_DEP"
-        for tr in suffix_transitions:
-            if tr.invalidates_clause:
-                return False, f"INVALIDATING_TRANSITION_ON_IMMUTABLE:{tr.kind}"
-        return True, "DISCHARGED_IMMUTABLE"
-    if preservation_class in ("admission_time_revalidation", "atomic_target_predicate"):
-        if not evaluated_at_commit_boundary:
-            return False, "PREMISE_VIOLATED_NON_EMPTY_SUFFIX"
-        if suffix_transitions:
-            return False, "PREMISE_VIOLATED_POST_EVAL_TRANSITION"
-        return True, f"DISCHARGED_EMPTY_SUFFIX:{preservation_class}"
+        return {"premise_discharged": False, "concrete_preserved": False, "reason": "UNKNOWN_PRESERVATION_CLASS"}
+    if last_valid_index < 0 or last_valid_index > n or len(edge_labels) != n:
+        return {"premise_discharged": False, "concrete_preserved": False, "reason": "INVALID_TRACE_OR_INDEX"}
 
-    excluded = PRESERVATION_EXCLUDED_TRANSITIONS[preservation_class]
-    for tr in suffix_transitions:
-        if tr.invalidates_clause:
-            # Operational premise R(mu_k, Theta_k) must exclude every invalidating transition on (l_k, n]
-            if tr.permitted_by_operational_premise or tr.kind not in excluded:
-                return False, f"SUFFIX_INVALIDATION_PERMITTED:{tr.kind}"
-    return True, f"DISCHARGED:{preservation_class}"
+    z_l = trace[last_valid_index]
+    z_n = trace[n]
+    holds_at_l = bool(predicate(z_l))
+    holds_at_n = bool(predicate(z_n))
+    suffix_edges = [
+        ConcreteEdge(trace[j - 1], edge_labels[j - 1], trace[j])
+        for j in range(last_valid_index + 1, n + 1)
+    ]
+    concrete_inv_edges = [
+        (last_valid_index + 1 + idx, e.label)
+        for idx, e in enumerate(suffix_edges)
+        if concrete_invalidates(predicate, e)
+    ]
+    static_labels_hit = [
+        e.label
+        for e in suffix_edges
+        if e.label in STATIC_POTENTIALLY_INVALIDATING_LABELS[preservation_class]
+    ]
+
+    # Check independent operational premises R(mu_k, Theta_k) per class
+    premise_ok = True
+    reason = f"DISCHARGED:{preservation_class}"
+    if not holds_at_l:
+        premise_ok, reason = False, "BASE_PREDICATE_FALSE_AT_L_K"
+    elif preservation_class == "immutable_operation_binding":
+        if not immutable_ast_verified:
+            premise_ok, reason = False, "IMMUTABLE_DEPENDENCY_UNVERIFIED"
+    elif preservation_class == "monotonic_historical_evidence":
+        if not history_append_only:
+            premise_ok, reason = False, "HISTORY_NOT_APPEND_ONLY"
+        elif any(not e.z_before.history.issubset(e.z_after.history) for e in suffix_edges):
+            premise_ok, reason = False, "HISTORY_TRUNCATION_DETECTED"
+    elif preservation_class == "non_revocable_lease":
+        if requires_immediate_revocation:
+            premise_ok, reason = False, "LEASE_IMMEDIATE_REVOCATION_REQUIRED"
+        elif not lease_non_revocable_contract:
+            premise_ok, reason = False, "LEASE_MISSING_NON_REVOCABLE_CONTRACT"
+        elif clock_skew_sec < 0.0 or lease_exp_sec is None:
+            premise_ok, reason = False, "INVALID_LEASE_PARAMETERS"
+        elif any(e.z_after.clock_sec < e.z_before.clock_sec for e in suffix_edges):
+            premise_ok, reason = False, "CLOCK_REGRESSION"
+        elif lease_id is not None and any(lease_id in e.z_after.lease_revoked for e in suffix_edges):
+            premise_ok, reason = False, "EARLY_LEASE_REVOCATION_VIOLATED_CONTRACT"
+        elif z_n.clock_sec > lease_exp_sec - clock_skew_sec:
+            premise_ok, reason = False, "LEASE_EXPIRED_WITH_SKEW"
+    elif preservation_class == "revocable_authority":
+        alpha_commit = z_n.auth_epochs.get(authority_domain)
+        if not commit_epoch_authoritative:
+            premise_ok, reason = False, "STALE_LOCAL_AUTHORITY_EPOCH"
+        elif any(
+            e.z_after.auth_epochs.get(authority_domain, 0) < e.z_before.auth_epochs.get(authority_domain, 0)
+            for e in suffix_edges
+        ):
+            premise_ok, reason = False, "AUTHORITY_EPOCH_ROLLBACK"
+        elif alpha_validated is None or alpha_fence is None or alpha_commit is None:
+            premise_ok, reason = False, "MISSING_EPOCH_BINDING"
+        elif not (alpha_validated == alpha_fence == alpha_commit):
+            premise_ok, reason = False, "VALIDATED_FENCE_COMMIT_EPOCH_MISMATCH"
+        elif alpha_validated in z_n.revoked_epochs.get(authority_domain, frozenset()):
+            premise_ok, reason = False, "VALIDATED_EPOCH_REVOKED"
+        elif expected_msid is not None and z_n.active_msid != expected_msid:
+            premise_ok, reason = False, "MANDATORY_SEMANTIC_CHANGED"
+    elif preservation_class == "coordinated_reservation":
+        entry = z_n.reservations.get(expected_op_id or "")
+        if entry is None:
+            premise_ok, reason = False, "RESERVATION_MISSING_OR_RELEASED"
+        else:
+            _rid, b_id, a_ep, qty, r_msid = entry
+            if expected_budget_id is not None and b_id != expected_budget_id:
+                premise_ok, reason = False, "RESERVATION_BUDGET_MISMATCH"
+            elif expected_accounting_epoch is not None and a_ep != expected_accounting_epoch:
+                premise_ok, reason = False, "RESERVATION_ACCOUNTING_EPOCH_MISMATCH"
+            elif required_quantity is not None and qty < required_quantity:
+                premise_ok, reason = False, "RESERVATION_QUANTITY_INSUFFICIENT"
+            elif expected_msid is not None and (r_msid != expected_msid or z_n.active_msid != expected_msid):
+                premise_ok, reason = False, "RESERVATION_MSID_MISMATCH"
+    elif preservation_class == "admission_time_revalidation":
+        if not evaluated_at_commit_boundary or last_valid_index != n:
+            premise_ok, reason = False, "NON_EMPTY_SUFFIX_AFTER_REVAL"
+    elif preservation_class == "atomic_target_predicate":
+        if not atomic_target_checked_at_commit or last_valid_index != n:
+            premise_ok, reason = False, "NON_ATOMIC_OR_NON_EMPTY_SUFFIX"
+
+    # Soundness check of Lemma 1 itself: whenever premise_ok is True, concrete_inv_edges MUST be empty and holds_at_n True!
+    lemma1_sound = (not premise_ok) or (len(concrete_inv_edges) == 0 and holds_at_n)
+    return {
+        "preservation_class": preservation_class,
+        "premise_discharged": premise_ok,
+        "reason": reason,
+        "holds_at_l_k": holds_at_l,
+        "holds_at_commit": holds_at_n,
+        "concrete_invalidating_edges": concrete_inv_edges,
+        "static_potentially_invalidating_labels_seen": static_labels_hit,
+        "concrete_preserved": len(concrete_inv_edges) == 0 and holds_at_l and holds_at_n,
+        "lemma1_implication_holds": lemma1_sound,
+    }
 
 
 # ---------------------------------------------------------------------------

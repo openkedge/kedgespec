@@ -1,46 +1,60 @@
-# Reproduce the Agent Controls as Code evaluation
+# Reproduce the Agent Controls as Code Evaluation
 
 | Identity | Value |
 |---|---|
-| Current protocol | `acac-evaluation/revision7` |
-| Evaluated implementation | `97ecd67b8e8c44ddf9a9dbe60184259c50113c60` (KedgeSpec `v0.8.0a3`, M1–M7 native) |
-| Evaluation harness | The checkout's Git commit and SHA-256 of the evaluation sources, recorded per run |
-| Manuscript | Revision 7 (`agent_controls_as_code.tex`, `SPEC.md` `0.7-draft`); earlier Revision 4/5 artifacts retained in `historical/` |
-| Reference semantics | [Normative semantics](../spec/normative-semantics.md), `SPEC.md`, and the finite protocols below |
-| Retained results | `eval/results/*.json` (Revision 7), [Revision 4](historical/revision4), [Revision 5 draft](historical/revision5-draft), [corrected runs](runs) |
+| Current protocol | `acac-evaluation/revision6-assurance-closure` |
+| Evaluated deterministic implementation | `93329cadafb2705795300fbb3574cafd86c56cc2` (KedgeSpec `v0.8.0a4`, M1–M7 native hardened) |
+| Retained live-LLM implementation (E5/E5b) | `97ecd67b8e8c44ddf9a9dbe60184259c50113c60` (KedgeSpec `v0.8.0a3`, Level B replay) |
+| Evaluation harness | Checkout Git commit, `dirty_worktree` flag, and SHA-256 of evaluation sources recorded per run |
+| Reference specification | [SPEC.md](../SPEC.md) (`acac-spec/0.8-draft`, implementation-independent) and [normative-semantics.md](../spec/normative-semantics.md) |
+| Historical archives | [Revision 5 / `0.8.0a3`](historical/revision5-0.8.0a3), [Revision 4](historical/revision4), [Revision 5 draft](historical/revision5-draft) |
 
-## Reproduce
+## Reproducibility Levels
 
-Use a full Git checkout of this repository with `origin/main` available, CPython 3.13 and Git. A shallow checkout can fetch history with `git fetch --unshallow origin`. The local run used macOS arm64. The dedicated Linux workflow is defined in the repository.
+### Level A — Deterministic End-to-End Re-execution (Zero External APIs)
+
+Requires Git, Python 3.13+, and dependencies from `eval/requirements.lock`. Runs offline against pinned immutable commit `93329cadafb2705795300fbb3574cafd86c56cc2` extracted via `git archive`:
 
 ```sh
 python3.13 -m venv build/research-venv
 build/research-venv/bin/python -m pip install -r eval/requirements.lock
+# 1. Native KedgeSpec test suite (165 tests: 163 OK + 2 optional external-engine skips)
+build/research-venv/bin/python -m pip install -e . --no-deps
+build/research-venv/bin/python -m unittest discover -s tests
+# 2. Full pinned deterministic evaluation (57 oracle/conformance tests, refinement, E1-E4, E6)
 build/research-venv/bin/python eval/run_all.py --output build/research-run
 ```
 
-The output directory must be new and outside `eval/`. The harness checks the fixed historical pin, extracts its source and schemas into a fresh private directory, and verifies module origins and content hashes. The environment manifest records locally fetched ancestry. Public ancestry was checked separately by comparing the historical implementation to the reviewed public revision. [GitHub comparison](https://github.com/openkedge/kedgespec/compare/71354dcd9dbb02baf83ca2a380659f16d7b926f8...f56f561ce08b548b8b091e971df9fbe70504a5c3)
+The output directory must be new and outside `eval/`. `eval/run_all.py` extracts commit `93329cad` into a private directory, verifies module origins and SHA-256 hashes, runs all deterministic suites and independent verification oracles, and emits `manifest.json`, `env_manifest.json`, raw JSONs, `summary.json`, `generated/eval_tables.tex`, and `generated/e6_table.tex`. Exact latency timings vary with hardware load; all semantic counts, violation totals, and model-checker counts are deterministic.
 
-The output includes raw JSON, checksums, scope and counts, seeded workload, native engine and package versions, the LaTeX tables, and subprocess restart evidence. Run `python eval/process_results.py --output build/research-run` to regenerate the summary and tables from that run. Use an environment without an imported current KedgeSpec. Research exercises Cedar and SQLite and requires no external providers, accounts, model API, or existing product install.
+### Level B — Retained Live-LLM Replay (Zero API Calls)
 
-## Experimental protocol
+Regenerates `e5_table.tex` and `e5b_table.tex` verbatim from the 720 retained historical `0.8.0a3` (`97ecd67b`) live-LLM episode logs (`eval/results/e5_*.json`, `eval/results/e5b_*.json`) after strict JSON-schema validation:
 
-| Experiment | Comparison and scope |
+```sh
+build/research-venv/bin/python eval/process_results.py \
+  --e5-inputs eval/results/e5_sglang_qwen3_8b.json eval/results/e5_codex_cli.json eval/results/e5_claude_cli.json \
+  --e5-model-labels e5_codex_cli.json=GPT-5.6 e5_claude_cli.json=claude-fable-5 \
+  --e5-table-label tab:e5-results \
+  --e5-suite-title "Experiment E5 — Core Suite S1--S6" \
+  --e5-tex-out build/research-run/generated/e5_table.tex
+
+./eval/run_e5b_package.sh --render
+```
+
+### Level C — Optional New Live-LLM Execution
+
+See [llm_study_protocol.md](llm_study_protocol.md) and [E5_LLM_EXECUTION_GUIDE.md](E5_LLM_EXECUTION_GUIDE.md). Validate fixtures with zero LLM calls via `./eval/run_e5b_package.sh --dry-run`. New live runs depend on external/local model serving availability and hosted provider sampling.
+
+## Experimental Protocol
+
+| Experiment | Scope and Assurance Qualification |
 |---|---|
-| E1 | Five authoring and adoption configurations across seven revisions and 64 candidates per revision. Compiled-Delayed isolates delayed adoption. Independent-Incomplete misses the cap tightening, prohibition and evidence changes by design. The synchronized independent baseline retains equivalent intended mandatory semantics. Actual local drift is separately tested by tampering with an installed Cedar artifact. |
-| E2 | Separated finite oracle, compiled Cedar and harness, hand-authored Python decision procedure, and hardened-tenet fault control. Direct comparison uses native preferences. SCC condensation uses a companion adapter. |
-| E3 | A single workload fixes seed, principals, resource identities, quantities, expiry probes, designated acknowledgment losses and a conditional recovery rule across four configurations: `Coordinated-ACaC` (warm SHA-256 cache + cold reload), `Independent-Coordinated` (SQLite `BEGIN IMMEDIATE` busy-wait), `Independent-Coordinated-Flock` (lock-matched POSIX `flock` + SQLite), and `Uncoordinated-Snapshot`. Per-concurrency ($N \in \{2,4,6\}$) latency distributions diagnose the `sqliteDefaultBusyCallback` tail anomaly. |
-| E4 | Five typed-reasoning ablations over 100 synthetic graphs. A separate protected-operation fixture uses a real SQLite reservation, effect journal, duty, and scoped ledger checks. Assurance labels in synthetic graphs are declared fixtures. |
-| E5 / E5b | 720-episode live LLM-in-the-loop study (`eval/run_e5_llm_pilot.py`, `eval/run_e5b_package.sh`) across `C1`–`C4` with disaggregated static policy denials vs. dynamic contention probes across `Qwen/Qwen3-8B`, `GPT-5.6`, and `claude-fable-5`: core suite `E5` (`S1`–`S6`, 360 primary + 120 sampling-control episodes in `results/e5_*.json`) and hard frontier suite `E5b` (`S7`–`S10`, 240 live episodes in `results/e5b_*.json`, `0/720` safety violations, `C4` reaching `90/90` on E5 and `60/60` on E5b vs. `11/60` for `C1`). |
-| E6 | Four-process loopback HTTP/JSON-RPC cross-plane benchmark (`eval/run_e6_distributed_rpc.py`) decoupling Control (`CedarAdapter`), Coordinator (SQLite daemon), Target Proxy (native Procedure 1b + `SingleUseEvidenceStore`), and Monitor/NRL (`ObligationAutomaton` + M7 `Ledger`) across five fault classes (`F1`–`F5`). |
-| Refinement & Conformance | Exhaustive 6,144-state native `cedarpy 4.12.2` bounded refinement + 5 mutation checks, plus 52 conformance, pin-loader, Lemma 1 seven-class preservation discharge, and Proposition 3 dynamic draining watermark tests (`eval/test_conformance.py`, `eval/test_pin_loader.py`). |
-
-The E3 harness observes authoritative transaction snapshots at explicit points and checks known uncertainty against the exact operation's hold and committed receipt. It also measures physical target state from the resource and recovery tables. Comparing `Independent-Coordinated` against `Independent-Coordinated-Flock` isolates SQLite busy-wait tail amplification from steady-state governance overhead.
-
-For live study design, adapter setup, and running `E5b` on a model workstation, see [llm_study_protocol.md](llm_study_protocol.md) and [E5_LLM_EXECUTION_GUIDE.md](E5_LLM_EXECUTION_GUIDE.md). Validate the `E5b` package locally with zero LLM calls via `./eval/run_e5b_package.sh --dry-run`.
-
-## Historical replay and supplemental performance
-
-After installing the research dependencies, replay the unchanged Revision 4 harness in a disposable full-history checkout with `python eval/replay_revision4.py --output build/revision4-replay`. The wrapper materializes the pinned schema resources in the original harness's expected source layout. It writes only inside the new checkout and preserves the retained Revision 4 artifacts. Timings and scheduled winners can vary.
-
-Run `python eval/coordination_benchmark.py --output build/matched-coordination.json` for a separate paired SQLite coordination-only benchmark and native end-to-end distribution. The release qualification records [its retained measurements](../docs/qualification/matched-coordination.json).
+| Conformance & Formal Oracles | `57` tests in `eval/test_adversarial_witnesses.py`, `eval/test_conformance.py`, and `eval/test_pin_loader.py`: `28/28` adversarial negative witness cases (native + independent oracle), `10/10` Theorem 1 proof-regression vectors over concrete-edge `Invalidates_phi(z, tr, z')`, and Proposition 3 exhaustive bounded BFS (`525` states, `4,460` transitions, `0` safety violations, explicit `B=3,L=5,q=4` watermark counterexample + non-termination liveness witness). |
+| Refinement | Exhaustive `6,144`-state native `cedarpy 4.12.2` bounded refinement (`0/6,144` mismatches) + `5/5` mutation detections. |
+| E1 | Cross-plane governance evolution across 7 revisions $\times$ 64 cases = 448 evaluations per configuration, plus 1 unsupported-transition gate and 1 local tamper-drift check. |
+| E2 | Modality preservation across 12 complete worlds $\times$ 5 candidates + 12 partial worlds, comparing separated oracle, compiled ACaC, independent equivalent, and hardened-preference negative control. |
+| E3 | Dynamic capacity coordination over 30 trials (150 concurrent burst rounds, 600 paired requests, 90 scheduled ack drops) across `Coordinated-ACaC` (hardened read-once cache + high-water anti-rollback + pre-commit revalidation; warm and cold timings), `Independent-Coordinated` (SQLite busy-wait), `Independent-Coordinated-Flock` (lock-matched POSIX `flock`), and `Uncoordinated-Snapshot`. |
+| E4 | Five-way typed reasoning and revalidation ablation across 100 synthetic graphs (600 core nodes, 500 cross-agent reuse checks) plus real SQLite protected-operation fixture (`M7` revalidation latency). |
+| E5 / E5b (Level B) | `720` retained live LLM episodes recorded on `97ecd67b` (`0.8.0a3`) across `C1`–`C4` (cumulative combined configurations) for `Qwen/Qwen3-8B` (320 eps incl. `notemp` control), `GPT-5.6` via Codex CLI (200 eps), and `claude-fable-5` via Claude CLI (200 eps). Separates `S5` normative escalation from action completion, distinguishes Behavioral Autonomy Loss (BAL) from formal $\mathrm{DL}$, and discloses treatment asymmetries, sandbox outlier (`seed=505`), and within-interface token accounting. |
+| E6 (Classification 2) | Bounded process-separated cross-plane qualification across 4 OS subprocesses over loopback HTTP/JSON-RPC using **Option A: Acknowledged Revocation Barrier**, fail-closed `TrustedWitnessVerifier` + `admit_verified_witnesses`, durable `SQLiteSingleUseEvidenceStore`, durable `(op, res, inc)` terminal fencing, atomic `committed_ops + receipt_outbox`, durable Monitor deduplication, and `SIGKILL` crash-restart fault campaigns (`F1`–`F6`). |

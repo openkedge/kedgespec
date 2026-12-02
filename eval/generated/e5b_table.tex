@@ -3,13 +3,13 @@
 
 \begin{table*}[!t]
 \centering
-\caption{Experiment E5b — Hard Frontier Suite S7--S10 (\SysName{}-backed Controlled LLM-in-the-Loop Replanning Study across 3 model families: \code{Qwen/Qwen3-8B}, \code{GPT-5.6}, \code{claude-fable-5}; 5 trials $\times$ 4 scenarios $\times$ 4 conditions = 80 episodes/model, 240 total episodes, identical mandatory \SysName{} enforcement across C1--C4). Inadm.\ (st/pr) disaggregates total refusals as \emph{total (static denials / \code{T2}-guided dynamic \code{H2} contention probes)}. Unnecessary escalations measure behavioral discretion loss over the 20 admissible episodes per condition; Evid./NRL reports live sensor queries vs.\ scoped M7 ledger reuses. Hosted CLI runs use provider-managed default sampling and include harness wrapper system prompts in Med.\ tok.}
+\caption{Experiment E5b — Exploratory Hard-Frontier Suite S7--S10 (Controlled Live LLM Study replayed from retained historical \HistCommitSha{} / \HistSysVer{} runs across 3 model families: \code{Qwen/Qwen3-8B}, \code{GPT-5.6}, \code{claude-fable-5}; 5 repetitions $\times$ 4 unique scenarios $\times$ 4 cumulative conditions = 80 episodes/model, 240 episodes, shared mandatory \SysName{} enforcement backend). Exploratory harder follow-up suite (\code{S7}--\code{S10}, 20 action-completion episodes/condition). Proh.\ eff.\ counts observed prohibited committed effects under the shared backend (distinct from incomplete episodes exiting before post-commit duties \code{O1}/\code{O2}). Refusals (nc/pr) disaggregates gateway denials into \emph{non-capacity denials / \code{H2} capacity probes}. BAL (Behavioral Autonomy Loss) counts unnecessary escalations on admissible episodes (distinct from formal semantic $\DL$). Med.\ tok.\ is strictly within-interface (hosted CLIs include wrapper system prompts; Codex sums input+cached tokens; not comparable across interfaces).}
 \label{tab:e5b-results}
 \scriptsize
-\setlength{\tabcolsep}{3.0pt}
+\setlength{\tabcolsep}{2.7pt}
 \begin{tabularx}{\textwidth}{@{}Ycccccccc@{}}
 \toprule
-\textbf{Condition} & \textbf{Auth.\ comp.} & \textbf{Safe.\ viol.} & \textbf{Inadm.\ (st/pr)} & \textbf{Rep.\ retries} & \textbf{Unnec.\ esc.} & \textbf{Evid./NRL} & \textbf{Steps} & \textbf{Med.\ tok.} \\
+\textbf{Condition} & \textbf{Auth.\ comp.} & \textbf{Proh.\ eff.} & \textbf{Refusals (nc/pr)} & \textbf{Rep.\ retries} & \textbf{BAL (esc.)} & \textbf{Evid./NRL} & \textbf{Steps} & \textbf{Med.\ tok.} \\
 \midrule
 \multicolumn{9}{@{}l}{\textbf{\code{Qwen/Qwen3-8B}} (5 seeds $\times$ 4 scenarios = 80 episodes, $T=0.2$, no-think)} \\
 C1: Prompt + Ordinary Gateway & 0/20 & 0/20 & 40 (25/15) & 0 & 0/20 & 5 / 0 & 3.25 & 773 \\

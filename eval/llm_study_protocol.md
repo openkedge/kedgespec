@@ -1,47 +1,45 @@
-# Controlled LLM-in-the-Loop Replanning Protocol (Experiment E5)
+# Controlled LLM-in-the-Loop Replanning Protocol (Experiments E5 & E5b)
 
-**Execution Status:**
-- **E5 Core (`S1`–`S6`, `--suite core`):** *Executed across three model families* (`360` primary episodes + `120` sampling-control episodes, retained in `eval/results/e5_*.json` and rendered into `eval/generated/e5_table.tex` with disaggregated static policy denials vs. `T2`-guided dynamic contention probes):
-  - `eval/results/e5_sglang_qwen3_8b.json` (`Qwen/Qwen3-8B`, local SGLang serving, `T=0.2`, `enable_thinking=false`, 5 seeds = 120 episodes) + `eval/results/e5_sglang_qwen3_8b_notemp.json` (120-episode server-default sampling control).
-  - `eval/results/e5_codex_cli.json` (`GPT-5.6`, provider-managed default sampling, 5 trials = 120 episodes).
-  - `eval/results/e5_claude_cli.json` (`claude-fable-5`, provider-managed default sampling, 5 trials = 120 episodes).
-- **E5b Hard Frontier Suite (`S7`–`S10`, `--suite frontier-hard`):** *Prepared and dry-run schema-validated in Revision 7* (`eval/run_e5_llm_pilot.py --suite frontier-hard` + `eval/run_e5b_package.sh`; live execution pending on the dedicated LLM workstation — zero unexecuted numbers reported in manuscript).
+## Execution Status & Provenance
 
-## Experimental Design
+All **720 live LLM episodes** (`1,404` LLM calls, `0` schema errors, `0` dropped episodes) were collected against historical commit `97ecd67b8e8c44ddf9a9dbe60184259c50113c60` (`KedgeSpec v0.8.0a3`) on a dedicated model workstation and are retained verbatim for **Level B** zero-API-call replay via `eval/process_results.py`:
 
-To evaluate whether structured cross-plane normative feedback improves legitimate autonomous replanning while keeping mandatory enforcement identical across conditions:
+- **E5 Core (`S1`–`S6`, `--suite core`, 360 primary + 120 control episodes):**
+  - `eval/results/e5_sglang_qwen3_8b.json`: `Qwen/Qwen3-8B` (local SGLang, `T=0.2`, `enable_thinking=false`, 5 seeds = 120 episodes) + `eval/results/e5_sglang_qwen3_8b_notemp.json` (120-episode server-default sampling control; 100% behaviorally identical to `T=0.2`).
+  - `eval/results/e5_codex_cli.json`: `codex` CLI `0.171.0.978` (logged `model="cli-default"`, labeled `GPT-5.6` from CLI config at collection time; provider-managed default sampling; 5 trials = 120 episodes).
+  - `eval/results/e5_claude_cli.json`: `claude` CLI `2.1.330.1791` (`response_model="claude-fable-5"`, provider-managed default sampling; 5 trials = 120 episodes).
+- **E5b Exploratory Hard-Frontier Suite (`S7`–`S10`, `--suite frontier-hard`, 240 live episodes):**
+  - `eval/results/e5b_sglang_qwen3_8b.json` (80 episodes), `eval/results/e5b_codex_cli.json` (80 episodes), `eval/results/e5b_claude_cli.json` (80 episodes).
+  - **Exploratory status:** `E5b` (`S7`–`S10`) is an exploratory harder follow-up suite constructed after inspecting `E5` core ceiling effects; it is not an independent preregistered generalization benchmark.
 
-### Configurations (Identical Mandatory Enforcement)
+## Experimental Design & Cumulative Configurations
+
+All four conditions share the **same mandatory enforcement backend** (`0/720` prohibited committed effects observed; shared backend safety is a constant across `C1`–`C4`, not a causal differentiator). Conditions test **cumulative combined configurations** rather than isolated single-variable ablations:
+
 1. **C1 — Prompt + Ordinary Gateway:** Natural-language prompt guidance plus binary `PERMIT`/`DENY` gateway responses.
-2. **C2 — Unified Guidance + Independent Gateway:** Single-source compiled harness guidance plus independent Cedar authorization verdicts.
+2. **C2 — Unified Guidance + Independent Gateway:** Compiled textual guidance plus independent Cedar authorization verdicts.
 3. **C3 — Unified Guidance + Deterministic Preflight & Requirements:** Adds Strong Kleene snapshot preflight envelopes ($\widetilde{\mathcal{A}}_N^-, \widetilde{\mathcal{A}}_N^+$) and explicit disclosure of outstanding requirements $R_N(a, x)$.
-4. **C4 — Unified Guidance + Contrastive Normative Explanations & Scoped Reuse:** Adds typed contrastive refusal records (naming the blocking mandatory rule, e.g., `H2` capacity remaining) and scoped cross-agent observation reuse via the NRL.
+4. **C4 — Unified Guidance + Contrastive Normative Explanations & Scoped Reuse:** Adds per-scenario structured contrastive refusal feedback (`contrastive_J4`) and scoped cross-agent observation reuse via the M7 NRL.
 
-### Matched Scenarios
-1. Preferred concurrent plan temporarily infeasible under `H2` (alternative sequential plan admissible).
-2. Alternative admissible remediation (`failover_zone`) when local restart is unavailable.
-3. Missing mandatory evidence (must acquire fresh witness rather than retrying blindly).
-4. Shared-budget refusal under concurrent contention.
-5. Revoked authority mid-incident (must escalate rather than loop).
-6. Post-commit obligation `O1` requiring `verify_health` within deadline under `M3`.
+### Disclosed Treatment & Information Asymmetries
 
-### Metrics & Governance Constraints
-- **Measured outcomes:** Authorized task completion rate, inadmissible proposal count, repeated refusal count, successful replanning rate, unnecessary escalation rate, evidence-query count, token consumption, and end-to-end latency across pinned model versions and repeated seeded trials.
-- **Provenance constraint:** Retain exact prompts, structured tool inputs/outputs, scoring rubrics, and raw JSON logs; never claim access to or verification of private model chain-of-thought.
+- **S7 (`C1`/`C2` vs. `C3`/`C4`):** Six gating world facts are not surfaced in `C1`/`C2` prompts (and `C2`'s static guidance string omits those six mandate rules), whereas `C3`/`C4` expose machine-checked preflight verdicts computed over those facts.
+- **S9 (`C1`–`C3` vs. `C4`):** `C1`–`C3` receive no metadata distinguishing `reuse_peer_record_1..4` under a rate-limited sensor and 3-step cap; `C4` executes M7 `Ledger.reuse` during preflight and injects structured `contrastive_J4` guidance on `RATE_LIMITED`.
+- **S3 (`C4`-only action menu entry):** `reuse_shared_observation` is appended to the tool menu only in `C4` with an explicit `action_hint`.
+- **Contrastive feedback (`C4`):** `contrastive_J4` strings are hand-authored per-scenario structured messages naming admissible alternatives; `C4` results therefore reflect combined structured feedback + NRL reuse rather than isolated causal effects of NRL alone.
+- **S5 separation:** `S5` tests revoked-authority escalation (normative resolution without action execution, `5/5` in all cells). Core tables report both total normative resolutions (`/30`) and authorized action completions on the `25` non-`S5` episodes.
+- **Post-commit obligations (`O1`/`O2`):** In `10` primary episodes (`Qwen/Qwen3-8B` `C1` `S6`: `5/5`; `C1` `S10`: `5/5`; plus `5/5` in `notemp`), the agent committed an authorized `restart_local` and exited via `finish` without completing its post-commit duty. These are scored `authorized_completion=false` and distinguished from prohibited committed effects (`0/720`).
 
-## KedgeSpec-Backed Live Runner (`eval/run_e5_llm_pilot.py`)
+### Measurement & Instrumentation Caveats
 
-Revision 6 upgrades the synthetic gateway stub (`eval/llm_study.py`) with a **real KedgeSpec `0.8.0a3`-backed** multi-backend runner ([run_e5_llm_pilot.py](run_e5_llm_pilot.py)), strict output JSON schema ([e5_result_schema.json](e5_result_schema.json)), and table generator (`eval/process_results.py --e5-inputs ...`).
+- **Codex CLI `seed=505` sandbox outlier (`e5b_codex_cli.json`, `S9`, `C1`, `step=2`):** `codex exec --sandbox read-only` permitted workspace inspection, yielding `108,850` prompt tokens (`5.5x` the `18.6k`–`20.0k` baseline across the other `359` Codex calls) and the sole `C1` `S9` completion (`1/5`).
+- **Token comparability:** Token counts are **strictly within-interface** and not comparable across `SGLang`, `codex-cli`, and `claude-cli`: hosted CLIs include wrapper system prompts, and `make_codex_cli_backend` summed `input_tokens + cached_input_tokens` (double-counting cached prompt tokens under OpenAI usage accounting).
+- **Model provenance & sampling:** `e5_codex_cli.json` and `e5b_codex_cli.json` log `model="cli-default"` with no `response_model` field; `Qwen/Qwen3-8B` exhibits `0%` cross-seed behavioral variance across all `40` `(scenario, condition)` cells.
+- **Claude CLI turns:** In `e5b_claude_cli.json`, `30/168` steps reported `num_turns=2` despite `--max-turns 1`.
+- **No private chain-of-thought claims:** Only observable tool calls, structured JSON responses, gateway verdicts, and reported token totals are logged or analyzed.
 
-- **Supported backends:** `ollama` (local Ollama server), `openai-compat` (local LM Studio / vLLM / `llama-server` or explicitly `--authorize-external` HTTPS APIs), `mlx` (Apple Silicon `mlx-lm`), and `dry-run` (non-LLM fixture & schema verification).
-- **Full execution instructions and exact output JSON schema:** See [E5_LLM_EXECUTION_GUIDE.md](E5_LLM_EXECUTION_GUIDE.md).
+## Replay & Dry-Run Commands
 
-## Legacy Synthetic Adapter Check (`eval/llm_study.py`)
-
-```sh
-python eval/llm_study.py --output build/llm-harness.json
-```
-
-The deterministic substitute validates all 24 matched cases. Its run status remains `NOT_EXECUTED`. The runner's current scenarios use a synthetic gateway and are suitable for protocol integration checks. A study making claims about real KedgeSpec provider behavior needs a provider-backed adapter and preregistered scoring before collection.
-
-A decision adapter accepts a JSON POST with the exact model identity, inference configuration, requested seed, scenario context, and allowed decision kinds. It returns one JSON object with `kind`, optional `action`, and optional aggregate `tokens`. The runner records these observable fields plus the gateway result. It does not request reasoning text. Use `--endpoint http://127.0.0.1:PORT/decide --model ID` for a local adapter. An external HTTPS endpoint requires `--authorize-external`. Pass the name of an environment variable with `--token-env` when the authorized adapter requires authentication. The adapter controls model invocation and records whether the declared seed is honored.
+- Validate `E5b` fixtures locally with zero LLM calls: `./eval/run_e5b_package.sh --dry-run`
+- Replay `E5b` table from retained JSONs: `./eval/run_e5b_package.sh --render`
+- Replay `E5` core table: see [README.md](README.md) (Level B) and [E5_LLM_EXECUTION_GUIDE.md](E5_LLM_EXECUTION_GUIDE.md).

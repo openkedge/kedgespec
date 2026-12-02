@@ -1,0 +1,137 @@
+{
+  "evaluated_commit": "93329cadafb2705795300fbb3574cafd86c56cc2",
+  "evaluated_version": "0.8.0a4",
+  "total_vectors": 10,
+  "passed_vectors": 10,
+  "vectors": [
+    {
+      "vector_id": 1,
+      "name": "eval_ep7_revoke_ep8_fence_ep8_no_reeval",
+      "theorem_premise": "Lemma 1 Class 4 (alpha_validated == alpha_fence == alpha_commit)",
+      "expected_admitted": false,
+      "native_admitted": false,
+      "native_reasons": [
+        "REVOCABLE_AUTHORITY_UNFENCED_AT_COMMIT:c_auth",
+        "VALIDATED_EPOCH_MISMATCH:c_auth"
+      ],
+      "oracle_discharged": false,
+      "established_by": "native + independent concrete oracle",
+      "passed": true
+    },
+    {
+      "vector_id": 2,
+      "name": "eval_ep7_then_reeval_ep8",
+      "theorem_premise": "Theorem 1 C2/C3 + Lemma 1 Class 4 revalidation",
+      "expected_admitted": true,
+      "native_admitted": true,
+      "native_reasons": [],
+      "oracle_discharged": true,
+      "established_by": "native + independent concrete oracle",
+      "passed": true
+    },
+    {
+      "vector_id": 3,
+      "name": "stale_locally_cached_epoch",
+      "theorem_premise": "Lemma 1 Class 4 authoritative commit epoch",
+      "expected_admitted": false,
+      "native_admitted": false,
+      "native_reasons": [
+        "STALE_OR_UNVERIFIED_AUTHORITY_SOURCE"
+      ],
+      "oracle_discharged": false,
+      "established_by": "native + independent concrete oracle",
+      "passed": true
+    },
+    {
+      "vector_id": 4,
+      "name": "authority_epoch_rollback",
+      "theorem_premise": "Lemma 1 Class 4 monotonic non-reused epochs",
+      "expected_admitted": false,
+      "native_admitted": false,
+      "native_reasons": [
+        "AUTHORITY_EPOCH_ROLLBACK",
+        "AUTHORITY_EPOCH_ROLLBACK:c_auth"
+      ],
+      "oracle_discharged": false,
+      "established_by": "native + independent concrete oracle",
+      "passed": true
+    },
+    {
+      "vector_id": 5,
+      "name": "reservation_insufficient_quantity",
+      "theorem_premise": "Lemma 1 Class 5 reserved_quantity >= required_quantity",
+      "expected_admitted": false,
+      "native_admitted": false,
+      "native_reasons": [
+        "RESERVATION_QUANTITY_INSUFFICIENT:c_resv"
+      ],
+      "oracle_discharged": false,
+      "established_by": "native + independent concrete oracle",
+      "passed": true
+    },
+    {
+      "vector_id": 6,
+      "name": "reservation_incompatible_accounting_epoch",
+      "theorem_premise": "Lemma 1 Class 5 accounting_epoch binding",
+      "expected_admitted": false,
+      "native_admitted": false,
+      "native_reasons": [
+        "RESERVATION_ACCOUNTING_EPOCH_MISMATCH:c_resv"
+      ],
+      "oracle_discharged": false,
+      "established_by": "native + independent concrete oracle",
+      "passed": true
+    },
+    {
+      "vector_id": 7,
+      "name": "lease_preserving_clock_advance",
+      "theorem_premise": "Lemma 1 Class 3 concrete-edge Invalidates_phi = False",
+      "expected_admitted": true,
+      "native_admitted": true,
+      "native_reasons": [],
+      "oracle_discharged": true,
+      "established_by": "native + independent concrete oracle",
+      "passed": true
+    },
+    {
+      "vector_id": 8,
+      "name": "lease_expiring_clock_advance",
+      "theorem_premise": "Lemma 1 Class 3 concrete-edge Invalidates_phi = True",
+      "expected_admitted": false,
+      "native_admitted": false,
+      "native_reasons": [
+        "LEASE_EXPIRED_WITH_SKEW:c_lease"
+      ],
+      "oracle_discharged": false,
+      "established_by": "native + independent concrete oracle",
+      "passed": true
+    },
+    {
+      "vector_id": 9,
+      "name": "continuous_invariant_violation_revalidated",
+      "theorem_premise": "Theorem 1 predicate-kind discipline (continuous vs boundary)",
+      "expected_admitted": false,
+      "native_admitted": false,
+      "native_reasons": [
+        "CONTINUOUS_INVARIANT_TEMPORARILY_VIOLATED:c_cont"
+      ],
+      "oracle_discharged": null,
+      "established_by": "native validator",
+      "passed": true
+    },
+    {
+      "vector_id": 10,
+      "name": "incompatible_commitment_boundaries",
+      "theorem_premise": "Theorem 1 C4 joint consistency-boundary compatibility",
+      "expected_admitted": false,
+      "native_admitted": false,
+      "native_reasons": [
+        "INCOMPATIBLE_CONSISTENCY_BOUNDARY:c_target",
+        "TARGET_CHECK_OUTSIDE_COMMIT_BOUNDARY:c_target"
+      ],
+      "oracle_discharged": null,
+      "established_by": "native validator",
+      "passed": true
+    }
+  ]
+}

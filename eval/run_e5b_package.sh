@@ -83,7 +83,7 @@ render_table() {
       e5b_codex_cli.json=GPT-5.6 \
       e5b_claude_cli.json=claude-fable-5 \
     --e5-table-label tab:e5b-results \
-    --e5-suite-title "Experiment E5b — Hard Frontier Suite S7--S10" \
+    --e5-suite-title "Experiment E5b — Exploratory Hard-Frontier Suite S7--S10" \
     --e5-tex-out "${GEN_DIR}/e5b_table.tex"
   echo "Generated ${GEN_DIR}/e5b_table.tex"
 }
