@@ -1,0 +1,210 @@
+{
+  "version": "0.6",
+  "revision": "interoperable-fleet-1",
+  "facts": {
+    "instance_unhealthy": "boolean",
+    "local_remediation": "boolean"
+  },
+  "mandates": [
+    {
+      "id": "urgent",
+      "modality": "MAY",
+      "selector": {
+        "principals": [
+          "incident",
+          "deployment",
+          "maintenance"
+        ],
+        "actions": [
+          "restart_instance"
+        ],
+        "resources": [
+          "instance-1",
+          "instance-2",
+          "instance-3"
+        ],
+        "scopes": [
+          "fleet"
+        ]
+      },
+      "when": {
+        "op": "fact",
+        "name": "instance_unhealthy"
+      },
+      "requirements": [
+        {
+          "id": "healthy-witness",
+          "kind": "fresh_evidence",
+          "payload": {
+            "fact": "instance_unhealthy",
+            "subject": "action_resource",
+            "max_age_seconds": 30,
+            "source_profile": "trusted_monitoring"
+          }
+        },
+        {
+          "id": "fleet-occupancy",
+          "kind": "reservation",
+          "payload": {
+            "budget": "disruption",
+            "unit": "instance",
+            "quantity": {
+              "op": "literal",
+              "type": "integer",
+              "value": 3
+            },
+            "scope": "action_resource"
+          }
+        }
+      ]
+    },
+    {
+      "id": "small",
+      "modality": "MAY",
+      "selector": {
+        "principals": [
+          "incident",
+          "deployment",
+          "maintenance"
+        ],
+        "actions": [
+          "restart_instance"
+        ],
+        "resources": [
+          "instance-4",
+          "instance-5",
+          "instance-6",
+          "instance-7",
+          "instance-8",
+          "instance-9",
+          "instance-10"
+        ],
+        "scopes": [
+          "fleet"
+        ]
+      },
+      "when": {
+        "op": "fact",
+        "name": "instance_unhealthy"
+      },
+      "requirements": [
+        {
+          "id": "healthy-witness",
+          "kind": "fresh_evidence",
+          "payload": {
+            "fact": "instance_unhealthy",
+            "subject": "action_resource",
+            "max_age_seconds": 30,
+            "source_profile": "trusted_monitoring"
+          }
+        },
+        {
+          "id": "fleet-occupancy",
+          "kind": "reservation",
+          "payload": {
+            "budget": "disruption",
+            "unit": "instance",
+            "quantity": {
+              "op": "literal",
+              "type": "integer",
+              "value": 1
+            },
+            "scope": "action_resource"
+          }
+        }
+      ]
+    }
+  ],
+  "hard_policies": [
+    {
+      "id": "protected-console",
+      "modality": "MUST_NOT",
+      "selector": {
+        "principals": [
+          "incident",
+          "deployment",
+          "maintenance"
+        ],
+        "actions": [
+          "restart_instance"
+        ],
+        "resources": [
+          "instance-10"
+        ],
+        "scopes": [
+          "fleet"
+        ]
+      },
+      "condition": {
+        "op": "literal",
+        "type": "boolean",
+        "value": true
+      }
+    }
+  ],
+  "tenets": [
+    {
+      "id": "prefer-fast-local",
+      "modality": "SHOULD",
+      "prefer": {
+        "op": "fact",
+        "name": "local_remediation"
+      },
+      "over": {
+        "op": "not",
+        "arg": {
+          "op": "fact",
+          "name": "local_remediation"
+        }
+      },
+      "advisory": "Prefer fast local remediation when both candidates are feasible."
+    }
+  ],
+  "obligations": [
+    {
+      "id": "verify-restart",
+      "trigger": {
+        "principals": [
+          "incident",
+          "deployment",
+          "maintenance"
+        ],
+        "actions": [
+          "restart_instance"
+        ],
+        "resources": [
+          "*"
+        ],
+        "scopes": [
+          "fleet"
+        ]
+      },
+      "outcome": "health_verified",
+      "deadline_seconds": 15,
+      "responsible": {
+        "event_principal": true
+      },
+      "violation_disposition": "escalate",
+      "durable": {
+        "evidence": "verified_target_recovery",
+        "escalation_target": "fleet-oncall"
+      }
+    }
+  ],
+  "budgets": [
+    {
+      "id": "disruption",
+      "scope": "fleet",
+      "unit": "instance",
+      "limit": 5,
+      "accounting": "concurrent_occupancy",
+      "ttl_seconds": 45,
+      "release": "verified_target_recovery",
+      "ceilings": {
+        "incident": 3,
+        "deployment": 3,
+        "maintenance": 3
+      }
+    }
+  ]
+}

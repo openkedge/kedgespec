@@ -105,22 +105,22 @@ class LocalRestart:
         self.monitor = duties.Monitor(self.target, self.clock)
         self._cache_active_policy = cache_active_policy
         self._cache_lock = threading.Lock()
-        self._cached_entry: tuple[
-            str, bytes, Path, tuple[tuple[str, bytes], ...], int, ActivePolicy
-        ] | None = None
+        self._cached_entry: (
+            tuple[str, bytes, Path, tuple[tuple[str, bytes], ...], int, ActivePolicy]
+            | None
+        ) = None
         self._high_water_generation: int = -1
         self._high_water_policy_epoch: int = -1
 
     @staticmethod
     def _read_release_snapshot(directory: Path) -> dict[str, bytes]:
         entries = sorted(p for p in directory.rglob("*") if p.is_file())
-        return {
-            p.relative_to(directory).as_posix(): p.read_bytes()
-            for p in entries
-        }
+        return {p.relative_to(directory).as_posix(): p.read_bytes() for p in entries}
 
     @staticmethod
-    def _hashes_from_snapshot(snapshot: dict[str, bytes]) -> tuple[tuple[str, bytes], ...]:
+    def _hashes_from_snapshot(
+        snapshot: dict[str, bytes],
+    ) -> tuple[tuple[str, bytes], ...]:
         return tuple(
             (name, hashlib.sha256(data).digest())
             for name, data in sorted(snapshot.items())
@@ -131,7 +131,10 @@ class LocalRestart:
         try:
             entries = sorted(p for p in directory.rglob("*") if p.is_file())
             return tuple(
-                (p.relative_to(directory).as_posix(), hashlib.sha256(p.read_bytes()).digest())
+                (
+                    p.relative_to(directory).as_posix(),
+                    hashlib.sha256(p.read_bytes()).digest(),
+                )
                 for p in entries
             )
         except OSError:
@@ -151,7 +154,11 @@ class LocalRestart:
         except OSError:
             raw_pointer = None
 
-        if self._cache_active_policy and raw_state is not None and raw_pointer is not None:
+        if (
+            self._cache_active_policy
+            and raw_state is not None
+            and raw_pointer is not None
+        ):
             with self._cache_lock:
                 entry = self._cached_entry
             if entry is not None and entry[0] == raw_state and entry[1] == raw_pointer:
@@ -172,11 +179,15 @@ class LocalRestart:
                 "governance-state", state, state.get("version", LIFECYCLE_VERSION)
             )
             if state["workspace"] != self.workspace.id:
-                raise ValidationError("the state backend belongs to a different workspace")
+                raise ValidationError(
+                    "the state backend belongs to a different workspace"
+                )
             pointer = json.loads(raw_pointer)
             validate_structure("active-generation", pointer, LIFECYCLE_VERSION)
             if pointer["workspace"] != self.workspace.id:
-                raise ValidationError("active generation belongs to a different workspace")
+                raise ValidationError(
+                    "active generation belongs to a different workspace"
+                )
         except (ValueError, UnicodeError, ValidationError) as exc:
             with self._cache_lock:
                 self._cached_entry = None
@@ -423,7 +434,14 @@ class LocalRestart:
                         "OPERATION_SUBSTITUTION",
                         "the identifier already binds different operation content",
                     )
-                return _result("BOUND", [], binding=row["binding"])
+                phase = None
+                if row["uncertain"]:
+                    phase = "RECONCILIATION_REQUIRED"
+                elif row["receipt"] is not None:
+                    phase = "COMMITTED"
+                return _result(
+                    "BOUND", [], binding=row["binding"], operation_state=phase
+                )
             if (
                 operation.document["contract"] != contract["id"]
                 or operation.document["audience"] != contract["audience"]

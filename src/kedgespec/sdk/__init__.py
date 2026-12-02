@@ -90,6 +90,16 @@ class Harness:
         result["preflight"] = self.preflight(context.action, context.snapshot).to_dict()
         return result
 
+    def guidance(self) -> dict:
+        """Return the rule classes in a verified full-disclosure agent bundle."""
+        return {
+            "governance": self.capabilities(),
+            "delegation": deepcopy(self._source["mandates"]),
+            "mandatory_boundaries": deepcopy(self._source["hard_policies"]),
+            "tenets": deepcopy(self._source["tenets"]),
+            "follow_up": deepcopy(self._source["obligations"]),
+        }
+
     def budgets(self, context: Proposal, *, observed: dict | None = None) -> list[dict]:
         """Expose declared budget limits and explicitly cache any prior provider observation."""
         observed = observed or {}

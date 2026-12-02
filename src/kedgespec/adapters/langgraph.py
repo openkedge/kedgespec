@@ -6,12 +6,12 @@ from collections.abc import Callable, Mapping
 from importlib.metadata import PackageNotFoundError, version
 from typing import NotRequired, TypedDict
 
-from ..case import Proposal, Snapshot
+from ..case import Snapshot
 from ..execution.admission import AdmissionError, LocalRestart
 from ..execution.operations import Operation
-from ..lifecycle.runtime import active_harness
 from ..provider_kit import Manifest
 from ..serialization import ValidationError
+from .governed import inspect_candidate, invoke_candidate
 
 VERSION = "1.2.24"
 MANIFEST = Manifest(
@@ -40,6 +40,7 @@ MANIFEST = Manifest(
 
 class State(TypedDict):
     choice: str
+    advisory: NotRequired[list[dict]]
     discovery: NotRequired[dict]
     preference: NotRequired[dict]
     requirements: NotRequired[dict]
@@ -78,63 +79,22 @@ def build_graph(
             ) from exc
 
     def discover(state: State) -> dict:
-        operation, snapshot = get(state)
-        harness, _ = active_harness(provider.workspace)
-        discovery = harness.capabilities(Proposal(operation.action, snapshot))
+        get(state)
         try:
-            available = provider.budget_status(operation, credential)
+            return inspect_candidate(provider, candidates, state["choice"], credential)
         except AdmissionError as exc:
             return {"result": {"status": "REFUSED", "code": exc.code}}
-        return {
-            "discovery": discovery,
-            "preference": harness.compare_candidates(
-                {
-                    label: Proposal(op.action, observation)
-                    for label, (op, observation) in candidates.items()
-                }
-            ),
-            "requirements": harness.requirements(operation.action, snapshot).to_dict(),
-            "budget": available,
-        }
 
     def invoke(state: State) -> dict:
         operation, _ = get(state)
-        try:
-            binding = provider.prepare(operation, credential)["binding"]
-            if state["budget"]["budgets"]:
-                reservation = provider.reserve(operation, binding, credential)
-                if reservation["status"] != "RESERVED":
-                    if publish and reservation.get("judgment"):
-                        publish(reservation["judgment"])
-                    return {
-                        "result": {"status": "REFUSED", "code": reservation["code"]},
-                        "records": [reservation["judgment"]["id"]]
-                        if reservation.get("judgment")
-                        else [],
-                    }
-            result = provider.execute(
-                operation, binding, credential, evidence_for(operation)
-            )
-        except AdmissionError as exc:
-            return {"result": {"status": "REFUSED", "code": exc.code}, "records": []}
-        records = result.pop("records", [])
-        duties = [
-            row
-            for row in provider.aggregate_records()
-            if row["kind"] == "DUTY_CREATED"
-            and row["definition"]["operation"] == operation.digest
-        ]
-        if publish:
-            for row in (*records, *duties):
-                publish(row)
-        return {
-            "result": result,
-            "records": [row["id"] for row in (*records, *duties)],
-            "obligations": [
-                {"id": row["duty"], "deadline": row["definition"]["deadline"]}
-                for row in duties
-            ],
-        }
+        return invoke_candidate(
+            provider,
+            operation,
+            state,
+            credential=credential,
+            evidence_for=evidence_for,
+            publish=publish,
+        )
 
     return (
         StateGraph(State)
