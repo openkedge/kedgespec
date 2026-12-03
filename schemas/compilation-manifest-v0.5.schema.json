@@ -80,6 +80,7 @@
               "harness.bundle.json",
               "harness.guidance.txt",
               "execution.contract.json",
+              "execution.composition.json",
               "action.descriptor.json",
               "provider.binding.json",
               "kedgeflow.policy.cedar",
@@ -123,6 +124,7 @@
               "harness.bundle.json",
               "harness.guidance.txt",
               "execution.contract.json",
+              "execution.composition.json",
               "action.descriptor.json",
               "provider.binding.json",
               "kedgeflow.policy.cedar",
@@ -404,6 +406,12 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 9007199254740991
+            },
+            "target_audience": {
+              "type": "string",
+              "format": "uri",
+              "maxLength": 512,
+              "pattern": "^https://[^/#?]+(?:/[^#]*)?$"
             },
             "revocation": {
               "enum": [

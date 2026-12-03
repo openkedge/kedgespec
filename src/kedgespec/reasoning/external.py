@@ -10,8 +10,12 @@ from binascii import Error as Base64Error
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from ..adapters.kedgeflow import COMMIT, _envelope, proposal_digest, wire_digest
-from ..adapters.kedgeflow.reservation import REGISTRATION, stage_proposal
+from ..adapters.kedgeflow import _envelope, proposal_digest, wire_digest
+from ..adapters.kedgeflow.reservation import (
+    DISTRIBUTED_PROFILE,
+    REGISTRATION,
+    stage_proposal,
+)
 from ..compiler.pipeline import Compilation
 from ..execution.portable_operations import validate_operation
 from ..execution.profiles import VERSION, identity
@@ -313,7 +317,7 @@ def verify_history(
     add(
         "historical_lineage_verification",
         bundle_pin,
-        COMMIT,
+        registration["upstream_commit"],
         "VERIFIED_NATIVE_LINEAGE_WITH_GAPS",
         [prior],
         detail=report,
@@ -338,6 +342,20 @@ def verify_history(
         "snapshot_judgments": [row.to_dict() for row in snapshots],
         "judgments": entries,
     }
+    if registration["profile"] == DISTRIBUTED_PROFILE:
+        graph["native_execution"] = {
+            "upstream_commit": registration["upstream_commit"],
+            "proposal": report["proposal_digest"],
+            "grant": report["grant_digest"],
+            "root": grant["payload"]["root_id"],
+            "attempt": report["attempt_id"],
+            "witnesses": [
+                entry["native_id"]
+                for entry in entries
+                if entry["kind"] == "external_authenticated_evidence"
+            ],
+            "status": report["reported_status"],
+        }
     graph["id"] = identity("external-judgment-graph", graph)
     archive.mkdir(mode=0o700, parents=True, exist_ok=True)
     _archive_record(archive, trust_pin, trust_data)

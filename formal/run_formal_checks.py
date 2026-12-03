@@ -36,6 +36,8 @@ MUTANTS = {
     "AtomicRequirementComposition_Mutant_StaleEvidence": "AllMandatoryAtCommit",
     "AtomicRequirementComposition_Mutant_PrematureRelease": "LiabilityPreserved",
     "AtomicRequirementComposition_Mutant_NonAtomicConsumption": "AtomicOutcome",
+    "ExternalEffectDelivery_Mutant_EarlyAck": "AckRequiresDuty",
+    "ExternalEffectDelivery_Mutant_ObservationDeadline": "EventTimeDeadline",
     "ReservationDraining_Mutant_AdmitWhileDraining": "AdmitSafety",
     "ReservationDraining_Mutant_UnverifiedRecovery": "DrainingModeBound",
     "ReservationDraining_Mutant_UnfencedRelease": "UnknownReleaseRequiresFence",

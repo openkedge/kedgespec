@@ -114,3 +114,15 @@ epochs and freshness and abstracts the native Cedar and database engines.
 The native composition tests check the actual transaction, clocks, receipt
 and independently observed target state. The existing bounded split-store
 models and Z3 refinement checks retain their original scopes.
+
+## External effect delivery
+
+`ExternalEffectDelivery` models two native outbox events and one subscriber.
+Effect publication and its time sample occur together. Reading the next
+position and losing a connection leave durable state intact. KedgeSpec
+persists the trigger before acknowledging the position. TLC checks cursor
+and duty invariants and catches early acknowledgement and observation-time
+deadline mutants. The model assumes ordered native delivery and an
+authenticated original outcome. The PostgreSQL and consumer fault campaigns
+exercise those boundaries. The existing split-store models still represent
+consumption and reissue contracts that the external provider cannot refine.

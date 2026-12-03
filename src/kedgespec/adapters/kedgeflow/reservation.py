@@ -12,6 +12,8 @@ from ...serialization import ValidationError, canonical_json
 from . import COMMIT, canonical, wire_digest
 
 PROFILE = "KF-POSTGRES-LEAF-0.1-draft"
+DISTRIBUTED_PROFILE = "KF-POSTGRES-ACK-AUTHORITY-0.1-draft"
+DISTRIBUTED_COMMIT = "493989c606a0e51b81c2d0af36b86a26ade47e6f"
 CEDAR_PROFILE = "KF-CEDAR-LEAF-0.1-draft"
 POLICY = "kedgeflow.policy.cedar"
 REGISTRATION = "kedgeflow.registration.json"
@@ -57,7 +59,15 @@ def evidence_definition(config: dict, max_age_ms: int) -> dict:
     }
 
 
-def project(spec, config: dict, profile: ActionProfile, descriptor: dict, gap) -> tuple:
+def project(
+    spec,
+    config: dict,
+    profile: ActionProfile,
+    descriptor: dict,
+    gap,
+    *,
+    composition=None,
+) -> tuple:
     """Lower only rules decidable from this scope and a globally required verified fact."""
     action = scoped_action(config)
     covered = set()
@@ -131,11 +141,13 @@ def project(spec, config: dict, profile: ActionProfile, descriptor: dict, gap) -
             policies[rule.id] = True
 
     for rule in spec.obligations:
-        if rule.trigger.matches(action):
+        if rule.trigger.matches(action) and (composition is None or rule.durable):
             gap(
                 rule.id,
                 "UNSUPPORTED_DURABLE_DUTY",
-                "This leaf does not discharge post-effect duties.",
+                "The selected profile has no verified fulfillment or escalation adapter for this duty."
+                if rule.durable
+                else "This leaf does not discharge post-effect duties.",
             )
     if spec.facts.get(profile.fact) != "boolean" or not has_permit or len(ages) != 1:
         gap(
@@ -143,7 +155,9 @@ def project(spec, config: dict, profile: ActionProfile, descriptor: dict, gap) -
             "INCOMPATIBLE_DISCHARGE",
             "SQL readiness requires an applicable mandate and one exact Boolean fact and freshness limit.",
         )
-    if config["revocation"] != "before_protected_dispatch":
+    if config["revocation"] != (
+        "at_target_commit" if composition else "before_protected_dispatch"
+    ):
         gap(
             "$provider",
             "REVOCATION_BOUNDARY_UNSUPPORTED",
@@ -220,6 +234,9 @@ def project(spec, config: dict, profile: ActionProfile, descriptor: dict, gap) -
             f'@id("{annotation}")\n{keyword}({scope}) when {{\n    {matches}\n}};\n'
         )
     policy = "\n".join(statements)
+    if composition:
+        # KedgeFlow hashes the exact Cedar text in its policy definition.
+        policy = f"// KedgeSpec scoped mandatory semantics {composition['mandatory_digest']}\n{policy}"
     try:
         validation = validate_policies(
             policy, Schema.from_json_str(canonical_json(schema))
@@ -243,8 +260,8 @@ def project(spec, config: dict, profile: ActionProfile, descriptor: dict, gap) -
         "policy", {"profile": CEDAR_PROFILE, "definition": definition, "schema": schema}
     )
     registration = {
-        "upstream_commit": COMMIT,
-        "profile": PROFILE,
+        "upstream_commit": DISTRIBUTED_COMMIT if composition else COMMIT,
+        "profile": DISTRIBUTED_PROFILE if composition else PROFILE,
         "policy_definition": definition,
         "policy": {
             "id": config["policy_id"],

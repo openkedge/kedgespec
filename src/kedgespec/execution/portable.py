@@ -6,7 +6,7 @@ from copy import deepcopy
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from ..adapters.kedgeflow import COMMIT, reservation
+from ..adapters.kedgeflow import reservation
 from ..compiler.analysis import MandatoryRule
 from ..expressions import expression_data
 from ..nir import HardPolicy, requirement_payload_data
@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
 DESCRIPTOR = "action.descriptor.json"
 BINDING = "provider.binding.json"
+COMPOSITION = "execution.composition.json"
 
 
 def _mandatory(rule: MandatoryRule) -> dict:
@@ -58,9 +59,6 @@ def extend(compiled: Compilation, config: dict, unit: str) -> Compilation:
             "TYPED_REQUIREMENTS_REQUIRED",
             "Portable execution requires typed NIR v0.2.",
         )
-    policy, registration, source_map, covered = reservation.project(
-        spec, config, profile, descriptor, gap
-    )
     action = reservation.scoped_action(config)
     mandatory_rules: tuple[MandatoryRule, ...] = (*spec.mandates, *spec.hard_policies)
     rules = sorted(
@@ -80,7 +78,24 @@ def extend(compiled: Compilation, config: dict, unit: str) -> Compilation:
         for value in sorted(rule.requirements, key=lambda item: item.id)
     ]
     duties = sorted(
-        rule.id for rule in spec.obligations if rule.trigger.matches(action)
+        (rule for rule in spec.obligations if rule.trigger.matches(action)),
+        key=lambda rule: rule.id,
+    )
+    duty_ids = [rule.id for rule in duties]
+    distributed = "target_audience" in config
+    triggers = (
+        [
+            {
+                "rule": rule.id,
+                "responsible": rule.responsible_principal or action["principal"],
+                "outcome": rule.outcome,
+                "deadline_seconds": rule.deadline_seconds,
+                "violation_disposition": rule.violation_disposition,
+            }
+            for rule in duties
+        ]
+        if distributed
+        else None
     )
     mandatory = identity(
         "mandatory-semantics",
@@ -88,8 +103,15 @@ def extend(compiled: Compilation, config: dict, unit: str) -> Compilation:
             "action": action,
             "rules": [_mandatory(rule) for rule in rules],
             "requirements": requirements,
-            "obligations": duties,
+            "obligations": triggers if distributed else duty_ids,
+            **({"target_audience": config["target_audience"]} if distributed else {}),
         },
+    )
+    composition = (
+        {"mandatory_digest": mandatory, "triggers": triggers} if distributed else None
+    )
+    policy, registration, source_map, covered = reservation.project(
+        spec, config, profile, descriptor, gap, composition=composition
     )
     body = {
         "version": VERSION,
@@ -102,7 +124,7 @@ def extend(compiled: Compilation, config: dict, unit: str) -> Compilation:
         },
         "rules": [rule.id for rule in rules],
         "requirements": requirements,
-        "obligations": duties,
+        "obligations": duty_ids,
         "required_capabilities": descriptor["required_capabilities"],
         "effect_boundary": profile.boundary,
         "reconciliation": profile.outcome,
@@ -120,13 +142,15 @@ def extend(compiled: Compilation, config: dict, unit: str) -> Compilation:
     )
     binding_body = {
         "version": VERSION,
-        "profile": reservation.PROFILE,
-        "upstream_commit": COMMIT,
+        "profile": registration["profile"],
+        "upstream_commit": registration["upstream_commit"],
         "action_descriptor": descriptor["id"],
         "configuration": config,
         "authority": "native_control_admission_issuance_gateway_and_broker",
         "effect_boundary": "fenced_conditional_postgresql_transaction",
-        "revocation": "current_control_before_protected_dispatch",
+        "revocation": "acknowledged_target_commit"
+        if distributed
+        else "current_control_before_protected_dispatch",
         "idempotency": "native_attempt_identity_and_per_resource_fence",
         "recovery": "authenticated_original_attempt_outcome_query",
         "qualification": "UNQUALIFIED",
@@ -141,6 +165,24 @@ def extend(compiled: Compilation, config: dict, unit: str) -> Compilation:
         EC_ARTIFACT: _json_bytes(contract),
         BINDING: _json_bytes(binding),
     }
+    if composition is not None:
+        emitted[COMPOSITION] = _json_bytes(
+            {
+                "profile": "external-postgres-composition/0.1",
+                "governance": body["governance"],
+                "contract": contract["id"],
+                "coverage": {
+                    "admission": "native scoped Cedar and signed evidence current at admission",
+                    "effect": "exact enrolled target; authority, resource mutation, receipt and event share a transaction",
+                    "delivery": "at-least-once provider cursor and durable downstream trigger creation",
+                    "reconciliation": "original attempt only; missing receipt keeps liability unknown",
+                    "shared_consumption": "unsupported",
+                    "shared_accounting": "unsupported",
+                    "terminal_noncommit_and_reissue": "unsupported",
+                },
+                **composition,
+            }
+        )
     if not unsupported:
         emitted.update(
             {
@@ -160,7 +202,12 @@ def extend(compiled: Compilation, config: dict, unit: str) -> Compilation:
     manifest["artifacts"].sort(key=lambda item: item["name"])
     manifest["rule_mappings"].extend(
         {"rule": item, "artifact": EC_ARTIFACT, "target": item}
-        for item in (*body["rules"], *duties)
+        for item in (*body["rules"], *duty_ids)
+    )
+    manifest["rule_mappings"].extend(
+        {"rule": rule, "artifact": COMPOSITION, "target": rule}
+        for rule in duty_ids
+        if distributed and not unsupported
     )
     if not unsupported:
         manifest["rule_mappings"].extend(
@@ -178,12 +225,14 @@ def extend(compiled: Compilation, config: dict, unit: str) -> Compilation:
     manifest["rule_mappings"].sort(
         key=lambda row: (row["rule"], row["artifact"], row["target"])
     )
-    mandatory_ids = set(body["rules"]) | set(duties)
+    mandatory_ids = set(body["rules"]) | set(duty_ids)
     for row in manifest["assignments"]:
         if row["rule"] in mandatory_ids and not unsupported:
             row.update(
                 provider=config["id"],
-                boundary="native_kedgeflow_control",
+                boundary="durable_effect_consumer"
+                if distributed and row["rule"] in duty_ids
+                else "native_kedgeflow_control",
                 assumptions=[
                     "Exact registered tenant, actor, workload, resource and CTD scope."
                 ],

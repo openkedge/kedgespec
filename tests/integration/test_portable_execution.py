@@ -12,13 +12,15 @@ from time import time_ns
 from cedarpy import Decision, Schema, is_authorized
 
 from kedgespec.adapters.kedgeflow import canonical, proposal_digest, wire_digest
+from kedgespec.adapters.kedgeflow.composition import EffectJournal
 from kedgespec.adapters.kedgeflow.reservation import (
+    DISTRIBUTED_COMMIT,
     POLICY,
     REGISTRATION,
     stage_proposal,
 )
 from kedgespec.compiler.pipeline import compile_governance, read_compilation
-from kedgespec.execution.portable import BINDING, DESCRIPTOR
+from kedgespec.execution.portable import BINDING, COMPOSITION, DESCRIPTOR
 from kedgespec.execution.portable_operations import operation, validate_operation
 from kedgespec.execution.profiles import RESTART_PROFILE, identity, pinned_schema
 from kedgespec.lifecycle.external import (
@@ -128,6 +130,114 @@ class PortableExecution(unittest.TestCase):
             schema=Schema.from_json_str(json.dumps(pinned_schema("cedar-leaf"))),
         )
         return decision.decision
+
+    def distributed_source(self):
+        source = deepcopy(self.source)
+        source["obligations"] = [
+            {
+                "id": "review-commit",
+                "trigger": source["mandates"][0]["selector"],
+                "outcome": "reviewed",
+                "deadline_seconds": 10,
+                "responsible": {"event_principal": True},
+                "violation_disposition": "operator_review",
+            }
+        ]
+        return source
+
+    def distributed_config(self):
+        return {
+            **self.config,
+            "revocation": "at_target_commit",
+            "target_audience": "https://sql.test/dispatch",
+        }
+
+    def test_distributed_policy_binds_exact_duty_semantics(self):
+        source, config = self.distributed_source(), self.distributed_config()
+        compiled = self.compile(source, config)
+        self.assertTrue(compiled.external_compatible)
+        self.assertEqual(self.authorize(compiled), Decision.Allow)
+        binding = json.loads(compiled.artifacts[BINDING])
+        self.assertEqual(binding["upstream_commit"], DISTRIBUTED_COMMIT)
+        self.assertEqual(binding["revocation"], "acknowledged_target_commit")
+        self.assertNotIn(COMPOSITION, self.compiled.artifacts)
+        changed = deepcopy(source)
+        changed["obligations"][0]["deadline_seconds"] = 11
+        other = self.compile(changed, config)
+        self.assertNotEqual(compiled.artifacts[POLICY], other.artifacts[POLICY])
+        self.assertNotEqual(
+            json.loads(compiled.artifacts[REGISTRATION])["policy"],
+            json.loads(other.artifacts[REGISTRATION])["policy"],
+        )
+        with TemporaryDirectory() as directory:
+            compiled.write(Path(directory))
+            self.assertEqual(
+                read_compilation(Path(directory)).artifacts[COMPOSITION],
+                compiled.artifacts[COMPOSITION],
+            )
+
+    def test_distributed_compiler_refuses_unsupported_authority_and_evidence(self):
+        config = self.distributed_config()
+        source = self.distributed_source()
+        source["mandates"][0]["requirements"].extend(
+            [
+                {
+                    "id": "operator-signoff",
+                    "kind": "approval",
+                    "payload": {
+                        "approval_type": "reserve",
+                        "authority": "reservation-owner",
+                        "binding": "exact_action",
+                    },
+                },
+                {
+                    "id": "independent-check",
+                    "kind": "fresh_evidence",
+                    "payload": {
+                        "fact": "capacity_available",
+                        "subject": "action_resource",
+                        "max_age_seconds": 5,
+                        "source_profile": "unregistered-sensor",
+                    },
+                },
+            ]
+        )
+        result = self.compile(source, config)
+        self.assertFalse(result.external_compatible)
+        self.assertNotIn(POLICY, result.artifacts)
+        self.assertEqual(
+            sum(
+                gap["code"] == "EXECUTION_REQUIREMENT_UNSUPPORTED"
+                for gap in result.manifest["unsupported"]
+            ),
+            2,
+        )
+        mismatched = self.compile(
+            self.distributed_source(),
+            {**config, "revocation": "before_protected_dispatch"},
+        )
+        self.assertFalse(mismatched.external_compatible)
+
+    def test_external_liability_survives_restart_and_blocks_reissue(self):
+        compiled = self.compile(self.distributed_source(), self.distributed_config())
+        proposed = operation(
+            compiled, id="original", expected_version=241, parameters=self.parameters
+        )
+        replacement = operation(
+            compiled, id="retry", expected_version=241, parameters=self.parameters
+        )
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "journal.sqlite"
+            EffectJournal(path).retain(compiled, proposed, "1" * 64, "2" * 64)
+            reopened = EffectJournal(path)
+            self.assertEqual(
+                reopened.status(proposed["digest"])["state"],
+                "UNKNOWN_LIABILITY_RETAINED",
+            )
+            self.assertEqual(reopened.duties(proposed["digest"]), [])
+            reopened.retain(compiled, proposed, "1" * 64, "2" * 64)
+            with self.assertRaisesRegex(ValidationError, "already bound"):
+                reopened.retain(compiled, replacement, "3" * 64, "4" * 64)
 
     def test_profiles_separate_local_adoption_and_native_policy(self):
         compiled = self.compiled

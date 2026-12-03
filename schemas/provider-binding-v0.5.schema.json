@@ -10,7 +10,7 @@
       "const": "0.5"
     },
     "profile": {
-      "const": "KF-POSTGRES-LEAF-0.1-draft"
+      "enum": ["KF-POSTGRES-LEAF-0.1-draft", "KF-POSTGRES-ACK-AUTHORITY-0.1-draft"]
     },
     "upstream_commit": {
       "type": "string",
@@ -144,6 +144,12 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 9007199254740991
+        },
+        "target_audience": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 512,
+          "pattern": "^https://[^/#?]+(?:/[^#]*)?$"
         },
         "revocation": {
           "enum": [

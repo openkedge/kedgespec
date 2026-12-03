@@ -56,3 +56,29 @@ boundary. Effect-to-duty delivery would require a durable outbox or equivalent
 cursor and a deduplicating consumer. See the
 [provider compatibility matrix](compatibility.md) and
 [upstream contract gaps](../qualification/15-upstream-contract-gaps.md).
+
+## External PostgreSQL forward reservation
+
+In the existing version `0.5` KedgeFlow execution configuration, supply
+`target_audience` for the enrolled PostgreSQL target and set `revocation`
+to `at_target_commit`. The existing `audience` still identifies the gateway.
+The compiler emits `execution.composition.json` with the selected provider
+boundary and duty triggers. The canonical NIR and the local restart profile
+keep their existing semantics. Static compatibility leaves deployment
+qualification to the provider and environment evidence.
+
+The verified native evidence is fresh at Cedar admission. The native grant
+then binds the exact operation, descriptor, resource incarnation, policy and
+ownership epochs. The target serializes acknowledged authority installation
+with expiry, fencing and the protected write. PostgreSQL commits the effect,
+original receipt and outbox event together. The consumer uses the authenticated
+event, original query and verified lineage before creating duties in a
+separate transaction. It acknowledges after persisting the duties, which
+retain the provider event's time even after delayed delivery.
+
+The consumer journal preserves uncertainty for the original operation. The
+provider supplies neither a shared consumable witness transaction nor a
+terminal fence for an absent original attempt. Shared approvals, reservation
+budgets, recovery-dependent fulfillment or escalation, and safe reissuance
+remain outside this profile. The [M19B qualification report](../milestones/19-distributed-composition.md)
+records the native qualification and its assumptions.
