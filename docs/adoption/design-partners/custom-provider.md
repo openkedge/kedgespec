@@ -27,6 +27,13 @@ boundary, or document the blocking requirement.
 
 ## Independent action exercise
 
+Use the [standalone allocation exercise](../../../examples/independent-provider-trial/README.md)
+as the starting application. It supplies disposable resources, an explicit
+registration review and a feedback template. The
+[M18B report](../../milestones/18b-independent-provider-trial.md) records the
+maintainer run. Preserve independent participant observations in a separate
+consented session.
+
 Start with the publicly released provider kit and a clean virtual
 environment. Follow the SDK quickstart to create a distinct action, for
 example writing a review flag on a local test record. Give it its own

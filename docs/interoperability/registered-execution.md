@@ -43,3 +43,68 @@ developed within the project. It checks record compatibility and the
 abstract approval transition contract. Native testing exercises enrollment,
 approval verification, SQLite target state and durable duty independently.
 The suite grants no operational certification.
+
+## Integrating a separate application
+
+Use the [qualified wheel or source archive](../guides/adoption/README.md)
+and the bundled provider, descriptor and qualification schemas. Start
+with the [registered quickstart](../../examples/extensible-governed-execution/README.md)
+for the public function names and the
+[standalone allocation trial](../../examples/independent-provider-trial/README.md)
+for a separate consumer.
+
+1. Build the descriptor using `kedgespec.execution.extension.descriptor`.
+   Use closed required scalar parameters and typed facts. Hash the
+   separately installed implementation bytes with SHA-256. Use
+   `kedgespec.serialization.digest` for the canonical manifest identity
+   in the qualification. Match the action ID and version in all three
+   records. Compute the proposed pin with `registration_pin`.
+2. Supply the operator's reviewed pin set to `Registry` and call
+   `register_descriptor` and `register_provider`. Qualification scope,
+   principals and resources must be concrete. Facts use
+   `target_transaction`. In 0.9.0a2 the exact contracts are
+   `bound_authority: local_credential_epoch`, `accounting: none`,
+   `receipt: same_transaction`, and
+   `approval: local_operation_single_use`. Pin digests attribute
+   qualification inputs. Operational verification still depends on
+   evidence from the actual implementation and boundary.
+3. Compile with `Registry.compile(provider, unit, declaration, projections)`.
+   Pass normalized governance and a native Cedar projection provider.
+   `RegisteredAction.compatibility()` reports the static fit. To evaluate
+   agent-side discovery and preference, supply a harness provider as
+   well. Call `registered.compilation.write(directory)` and load the
+   generated `harness.bundle.json` with
+   `kedgespec.sdk.Harness.from_file`. `Harness.capabilities` reports
+   matching delegations and `Harness.compare_candidates` reports advice.
+4. Construct the exact request with `RegisteredAction.operation`.
+   Retain the operation document and its original registration and
+   policy identity. `validate_operation` validates shape and identity.
+   The provider compares the document's `mandatory` digest with
+   `RegisteredAction.enforcement` before mutation and verifies the
+   enrolled principal, workload and authority epoch at the effect boundary.
+5. Use `Observation`, `Snapshot` and `Proposal` from `kedgespec.case`.
+   Build the admission proposal from
+   observations verified by the provider. Call `RegisteredAction.authorize`
+   for native Cedar and inspect `Judgment.to_dict()` for the verdict and
+   determining policy. Its requirement list includes selector matches.
+   For conditional applicability, evaluate `Harness.requirements` using
+   the same verified snapshot and require the returned requirements to
+   match the provider's supported contract. Native authorization and
+   fulfillment of outstanding requirements are separate admission checks.
+6. Implement the effect, approval consumption, receipt, duty and recovery
+   within the declared provider boundary. After a lost response, use the
+   same operation ID and digest. The trial reconstructs the request via
+   `RegisteredAction.operation` under the original registered
+   compilation and checks the digest before asking for the receipt.
+   Preserve the original receipt after recovery. A receipt lookup
+   without a result does not certify non-commit or authorize reissue.
+
+The 0.9.0a2 qualification schema accepts typed `approval` requirements.
+A declared budget fails registration-aware compilation. A typed
+`fresh_evidence` requirement fails coverage under this provider, even
+when the application signs its observations. The trial enforces its
+physical limit and verifies observations inside the application-owned
+transaction. Those checks are outside the registered normative
+requirement set. Use the
+[compatibility matrix](compatibility.md) for the built-in local composition
+and the external PostgreSQL leaf.

@@ -1,0 +1,19 @@
+{
+  "version": "0.2",
+  "providers": [
+    {
+      "id": "allocation-cedar",
+      "adapter": "cedar",
+      "version": "4.12.2",
+      "boundary": "control_pre_admission",
+      "bindings": "kedgespec.snapshot/v0.2"
+    },
+    {
+      "id": "allocation-harness",
+      "adapter": "harness",
+      "version": "0.2",
+      "boundary": "agent_deliberation",
+      "bindings": "kedgespec.nir/v0.1+v0.2"
+    }
+  ]
+}

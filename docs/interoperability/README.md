@@ -43,4 +43,7 @@ and compatibility questions.
 
 For an executable custom provider, use the
 [registered configuration example](../../examples/extensible-governed-execution/README.md)
-and [registered conformance profile](registered-execution.md).
+and [registered conformance profile](registered-execution.md). The
+[standalone capacity trial](../../examples/independent-provider-trial/README.md)
+starts with the qualified package and exercises registration and
+recovery in a separate application.

@@ -1,11 +1,12 @@
 # Register a governed configuration action
 
-Run from the repository root in a virtual environment.
+Run from the extracted examples bundle in a virtual environment after
+installing the [qualified wheel](../../docs/guides/adoption/README.md).
+Set `KEDGESPEC_WHEEL` to its absolute path.
 
 ```sh
-python -m pip install .
 python examples/extensible-governed-execution/demo.py
-python -m pip install '.[agents,langgraph]'
+python -m pip install "$KEDGESPEC_WHEEL[agents,langgraph]"
 python examples/extensible-governed-execution/demo.py --frameworks --out build/configuration-provider
 kedgespec explain build/configuration-provider/configuration-reasoning.json
 ```
@@ -49,6 +50,13 @@ An operator assembles four independent identities.
    where the profile requires it. Native effect and reconciliation are
    provider responsibilities.
 
+For a provider in your own codebase, use the
+[registered SDK integration notes](../../docs/interoperability/registered-execution.md#integrating-a-separate-application).
+They show how to load a harness bundle and distinguish native Cedar
+authorization, applicable requirements and provider-owned runtime
+checks. The [independent capacity trial](../independent-provider-trial/README.md)
+uses these interfaces from the released package.
+
 The fixture's operator approves its locally constructed installation
 pin after explicitly selecting the [bounded qualification](qualification.json).
 In a managed deployment the approved pin must be supplied independently
@@ -70,10 +78,9 @@ transaction. The local operator may deny a pending request or revoke
 an unused grant. Changing the approver enrollment epoch invalidates
 outstanding grants.
 
-This provider supports no reservation model. The existing restart
-provider uses separately qualified occupancy accounting and currently
-has no operation-approval coverage. A future combination needs a new
-qualified binding. Collecting a human approval before reservation and
-rechecking it at protected admission would avoid holding space while
-waiting for approval. Cross-store approvals, arbitrary effects and
-privileged direct writers are outside this fixture.
+The registered action profile uses `accounting: none`. The built-in
+[local restart composition](../compositional-governance/README.md)
+qualifies approval plus occupancy for that exact provider boundary.
+Registered custom actions need a separate qualification contract for
+shared accounting, evidence and recovery. Cross-store approvals,
+arbitrary effects and privileged direct writers are outside this fixture.

@@ -1,0 +1,29 @@
+{
+  "profile": "registered/0.1 disposable local consumer trial",
+  "boundary": "one application SQLite writer for approval, effect, receipt and duty",
+  "authority": "locally enrolled actor/workload epochs and separate operator, observer and recovery credentials",
+  "coverage": [
+    "native Cedar projection",
+    "exact conditional approval",
+    "protected allocation",
+    "original receipt",
+    "durable recovery duty"
+  ],
+  "application_controls": [
+    "shared physical capacity",
+    "signed live observations",
+    "proof of job completion"
+  ],
+  "unsupported": [
+    "normative shared reservations",
+    "registered freshness witnesses",
+    "cross-store effects"
+  ],
+  "required_observations": [
+    "native denial",
+    "advisory preference and independently admissible alternative",
+    "parallel capacity refusal",
+    "lost acknowledgment",
+    "verified release"
+  ]
+}

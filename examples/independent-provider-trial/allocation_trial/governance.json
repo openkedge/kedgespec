@@ -1,0 +1,158 @@
+{
+  "version": "0.6",
+  "revision": "allocation-trial-1",
+  "facts": {
+    "high_impact": "boolean",
+    "within_pool_limit": "boolean",
+    "priority": "boolean"
+  },
+  "mandates": [
+    {
+      "id": "ordinary-allocation",
+      "modality": "MAY",
+      "selector": {
+        "actions": [
+          "resource.allocate_capacity"
+        ],
+        "principals": [
+          "scheduler-a",
+          "scheduler-b"
+        ],
+        "resources": [
+          "priority",
+          "standard",
+          "reserve"
+        ],
+        "scopes": [
+          "trial"
+        ]
+      },
+      "when": {
+        "op": "not",
+        "arg": {
+          "op": "fact",
+          "name": "high_impact"
+        }
+      },
+      "requirements": []
+    },
+    {
+      "id": "high-impact-allocation",
+      "modality": "MAY",
+      "selector": {
+        "actions": [
+          "resource.allocate_capacity"
+        ],
+        "principals": [
+          "scheduler-a",
+          "scheduler-b"
+        ],
+        "resources": [
+          "priority",
+          "standard",
+          "reserve"
+        ],
+        "scopes": [
+          "trial"
+        ]
+      },
+      "when": {
+        "op": "fact",
+        "name": "high_impact"
+      },
+      "requirements": [
+        {
+          "id": "operator-review",
+          "kind": "approval",
+          "payload": {
+            "authority": "capacity-operator",
+            "approval_type": "capacity-impact-review",
+            "binding": "exact_action"
+          }
+        }
+      ]
+    }
+  ],
+  "hard_policies": [
+    {
+      "id": "pool-hard-limit",
+      "modality": "MUST_NOT",
+      "selector": {
+        "actions": [
+          "resource.allocate_capacity"
+        ],
+        "principals": [
+          "scheduler-a",
+          "scheduler-b"
+        ],
+        "resources": [
+          "priority",
+          "standard",
+          "reserve"
+        ],
+        "scopes": [
+          "trial"
+        ]
+      },
+      "condition": {
+        "op": "not",
+        "arg": {
+          "op": "fact",
+          "name": "within_pool_limit"
+        }
+      },
+      "requirements": []
+    }
+  ],
+  "tenets": [
+    {
+      "id": "prefer-priority",
+      "modality": "SHOULD",
+      "prefer": {
+        "op": "fact",
+        "name": "priority"
+      },
+      "over": {
+        "op": "not",
+        "arg": {
+          "op": "fact",
+          "name": "priority"
+        }
+      },
+      "advisory": "Prefer the priority pool when feasible."
+    }
+  ],
+  "obligations": [
+    {
+      "id": "confirm-allocation-completion",
+      "trigger": {
+        "actions": [
+          "resource.allocate_capacity"
+        ],
+        "principals": [
+          "scheduler-a",
+          "scheduler-b"
+        ],
+        "resources": [
+          "priority",
+          "standard",
+          "reserve"
+        ],
+        "scopes": [
+          "trial"
+        ]
+      },
+      "outcome": "test_job_finished",
+      "deadline_seconds": 120,
+      "responsible": {
+        "event_principal": true
+      },
+      "violation_disposition": "escalate",
+      "durable": {
+        "evidence": "verified_target_recovery",
+        "escalation_target": "trial-operator"
+      }
+    }
+  ],
+  "budgets": []
+}
