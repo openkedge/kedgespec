@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="652" viewBox="0 0 1160 652" role="img" aria-labelledby="title desc">
+  <title id="title">KedgeSpec cross-plane controls</title>
+  <desc id="desc">One versioned declaration holds hard policies, mandates, tenets, and obligations. Planning and compilation produce provider-specific outputs and surface coverage gaps. Agent reasoning gets guidance, authorization gets native policy, coordination handles approvals and capacity when supported, and protected execution produces an original receipt. Decisions, receipts, and duties are linked as evidence.</desc>
+  <defs>
+    <linearGradient id="background" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#0c182a"/>
+      <stop offset="1" stop-color="#101d30"/>
+    </linearGradient>
+    <linearGradient id="source" x2="1" y2="0" gradientUnits="objectBoundingBox">
+      <stop stop-color="#173344"/>
+      <stop offset="1" stop-color="#17283f"/>
+    </linearGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 H 0 V 24" fill="none" stroke="#7890ab" stroke-opacity=".09"/>
+    </pattern>
+    <clipPath id="rounded"><rect width="1160" height="652" rx="24"/></clipPath>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 2 1 L 8 5 L 2 9" fill="none" stroke="#82aac3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <style>
+      text { font-family: system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; }
+      .heading { fill: #f2f7ff; font-weight: 700; }
+      .secondary { fill: #bbccdf; font-weight: 500; }
+      .card { fill: #16253a; stroke: #354b66; stroke-width: 1.4; }
+      .icon { fill: none; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+      .connector { fill: none; stroke: #82aac3; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+
+  <g clip-path="url(#rounded)">
+    <rect width="1160" height="652" fill="url(#background)"/>
+    <rect width="1160" height="652" fill="url(#grid)"/>
+  </g>
+  <rect x=".75" y=".75" width="1158.5" height="650.5" rx="23.25" fill="none" stroke="#314660" stroke-width="1.5"/>
+
+  <g>
+    <rect x="44" y="34" width="1072" height="128" rx="16" fill="url(#source)" stroke="#3e7180" stroke-width="1.5"/>
+    <rect x="70" y="63" width="64" height="70" rx="12" fill="#1c4851" stroke="#50888f"/>
+    <path class="icon" stroke="#97ecdc" d="M 91 80 H 104 L 113 89 V 116 H 91 Z M 104 80 V 89 H 113 M 97 97 H 107 M 97 104 H 107 M 97 111 H 104"/>
+    <text class="heading" x="156" y="91" font-size="35">One versioned control declaration</text>
+    <text class="secondary" x="157" y="128" font-size="22">Hard policies  ·  Mandates  ·  Tenets  ·  Obligations</text>
+  </g>
+
+  <path class="connector" d="M 580 162 V 186" marker-end="url(#arrow)"/>
+  <g>
+    <rect x="284" y="190" width="592" height="92" rx="15" fill="#1b3048" stroke="#547c97" stroke-width="1.5"/>
+    <text class="heading" x="580" y="229" text-anchor="middle" font-size="29">Plan &amp; compile</text>
+    <text class="secondary" x="580" y="258" text-anchor="middle" font-size="19">Provider-specific outputs  ·  Coverage gaps surfaced</text>
+  </g>
+
+  <g class="connector">
+    <path d="M 580 282 V 310 M 172 310 H 988"/>
+    <path d="M 172 310 V 340" marker-end="url(#arrow)"/>
+    <path d="M 444 310 V 340" marker-end="url(#arrow)"/>
+    <path d="M 716 310 V 340" marker-end="url(#arrow)"/>
+    <path d="M 988 310 V 340" marker-end="url(#arrow)"/>
+  </g>
+  <circle cx="580" cy="310" r="3.5" fill="#82aac3"/>
+
+  <g>
+    <rect class="card" x="44" y="344" width="256" height="179" rx="15"/>
+    <rect x="65" y="364" width="42" height="42" rx="10" fill="#263f66"/>
+    <path class="icon" stroke="#add0ff" d="M 75 393 V 374 H 97 V 389 H 84 Z M 81 381 H 91 M 81 385 H 88"/>
+    <text class="heading" x="65" y="446" font-size="25">Agent reasoning</text>
+    <text class="secondary" x="65" y="477" font-size="20"><tspan>Candidate guidance</tspan><tspan x="65" dy="24">and preferences</tspan></text>
+  </g>
+  <g>
+    <rect class="card" x="316" y="344" width="256" height="179" rx="15"/>
+    <rect x="337" y="364" width="42" height="42" rx="10" fill="#1a4a50"/>
+    <path class="icon" stroke="#97ecdc" d="M 358 373 L 368 378 V 386 C 367 392 363 395 358 398 C 353 395 349 392 348 386 V 378 Z M 353 385 L 357 389 L 363 382"/>
+    <text class="heading" x="337" y="446" font-size="25">Authorization</text>
+    <text class="secondary" x="337" y="477" font-size="20"><tspan>Native policy</tspan><tspan x="337" dy="24">permits and denials</tspan></text>
+  </g>
+  <g>
+    <rect class="card" x="588" y="344" width="256" height="179" rx="15"/>
+    <rect x="609" y="364" width="42" height="42" rx="10" fill="#4a3b61"/>
+    <path class="icon" stroke="#ddc7ff" d="M 620 377 H 640 M 620 385 H 640 M 620 393 H 640 M 625 374 V 380 M 634 382 V 388 M 627 390 V 396"/>
+    <text class="heading" x="609" y="446" font-size="25">Coordination</text>
+    <text class="secondary" x="609" y="477" font-size="20"><tspan>Scoped approvals</tspan><tspan x="609" dy="24">and capacity</tspan></text>
+  </g>
+  <g>
+    <rect class="card" x="860" y="344" width="256" height="179" rx="15"/>
+    <rect x="881" y="364" width="42" height="42" rx="10" fill="#4a3c31"/>
+    <path class="icon" stroke="#ffe0a5" d="M 891 379 L 902 373 L 913 379 V 392 L 902 398 L 891 392 Z M 891 379 L 902 385 L 913 379 M 902 385 V 398"/>
+    <text class="heading" x="881" y="446" font-size="25">Execution</text>
+    <text class="secondary" x="881" y="477" font-size="20"><tspan>Protected effect</tspan><tspan x="881" dy="24">and original receipt</tspan></text>
+  </g>
+
+  <path class="connector" d="M 444 523 V 547 H 988 V 523 M 580 547 V 569" stroke-dasharray="4 5"/>
+  <g>
+    <rect x="44" y="571" width="1072" height="55" rx="13" fill="#142d3b" stroke="#356473" stroke-width="1.4"/>
+    <path class="icon" stroke="#97ecdc" d="M 73 598 L 79 604 L 89 593 M 96 593 H 106 M 96 602 H 106"/>
+    <text class="heading" x="126" y="608" font-size="23">Traceable evidence</text>
+    <text class="secondary" x="1090" y="607" text-anchor="end" font-size="21">Decisions  ·  Receipts  ·  Duties</text>
+  </g>
+</svg>
