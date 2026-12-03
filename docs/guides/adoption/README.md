@@ -3,12 +3,32 @@
 KedgeSpec is the reference implementation of Agent Controls as Code.
 The developer prerelease was tested with CPython 3.11, 3.12 and 3.13.
 Use a platform with a wheel for the pinned native Cedar dependency.
-The commands below use a POSIX shell and downloaded release artifacts.
+The commands below use a POSIX shell.
 
 ## Install
 
-Download your choice of package distribution, the examples bundle, and
-`SHA256SUMS` from the [KedgeSpec releases page](https://github.com/openkedge/kedgespec/releases).
+Use the [one-line quickstart](../../../README.md#quickstart) to install the
+standalone CLI. If uv reports that its bin directory is missing from `PATH`,
+run `uv tool update-shell` and open a new shell.
+
+### Run the examples from source
+
+Use a checkout and its Python environment to run the examples in this guide.
+
+```sh
+work=$(mktemp -d)
+git clone https://github.com/openkedge/kedgespec.git "$work/kedgespec"
+python3 -m venv "$work/venv"
+. "$work/venv/bin/activate"
+cd "$work/kedgespec"
+python -m pip install .
+kedgespec doctor
+```
+
+### Install from release artifacts
+
+For a published release, download your choice of package distribution, the
+examples bundle, and `SHA256SUMS` from the [KedgeSpec releases page](https://github.com/openkedge/kedgespec/releases).
 Set `package` to the source archive if you want to build the package locally.
 
 ```sh

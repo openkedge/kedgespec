@@ -33,24 +33,26 @@ approve the exact plan, apply it, and check which artifacts are active.
 
 ## Quickstart
 
-Use CPython 3.11–3.13 on a platform with a native Cedar wheel. The
-`0.9.0a2` developer prerelease includes local examples with fixture data,
-no model calls, and no production credentials. [Installation guide](docs/guides/adoption/README.md) · [Migration guide](docs/guides/upgrade-0.9.md)
+Install the `0.9.0a2` CLI with uv. This builds a pinned GitHub revision in
+an isolated Python 3.13 environment. [Install uv](https://docs.astral.sh/uv/getting-started/installation/)
 
 ```sh
-git clone https://github.com/openkedge/kedgespec.git
-cd kedgespec
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install .
-
-python examples/cross-plane-sre/demo.py --out build/cross-plane-sre
-kedgespec explain build/cross-plane-sre/reasoning.json
+uv tool install --python 3.13 "kedgespec @ https://github.com/openkedge/kedgespec/archive/999458332fe0af330d4d258a235d06e0de65c8c6.tar.gz"
 ```
 
-The harness prefers a local restart. Cedar permits an admissible zone
-failover (`CEDAR_AUTHORIZED`) and denies customer-data deletion (`CEDAR_DENIED`).
-Change only the preference and the Cedar policy stays the same. [Cross-plane example](examples/cross-plane-sre/README.md)
+In a scratch directory, check the installation and plan a starter workspace.
+
+```sh
+kedgespec --version
+kedgespec doctor
+kedgespec init --workspace ./kedgespec-demo
+kedgespec plan --workspace ./kedgespec-demo --out ./kedgespec-demo.plan.json
+```
+
+Expect `kedgespec 0.9.0a2` and `READY` from `doctor`. Open the plan to see the
+proposed Cedar and agent-harness artifacts and the local approval requirement.
+For a worked SRE example with fixture data, use the source checkout.
+[Installation and examples](docs/guides/adoption/README.md) · [Cross-plane SRE walkthrough](examples/cross-plane-sre/README.md) · [Migration guide](docs/guides/upgrade-0.9.md)
 
 ## What belongs in the declaration?
 
