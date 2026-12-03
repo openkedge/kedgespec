@@ -1,67 +1,137 @@
-# Get started with KedgeSpec
+# Install KedgeSpec 0.9.0a2
 
-| Your work | Quickstart | First useful result |
-| --- | --- | --- |
-| Security or governance review | [A · Observe](observe.md) | A replayable discrepancy between exposed tools and native gateway decisions |
-| Platform engineering | [B · Compile](compile.md) | Native authorization and harness projections plus a machine-readable change review |
-| Agent development | [C · Assure](assure.md) | A governed native tool call, an actual local effect, and a durable duty |
+KedgeSpec is the reference implementation of Agent Controls as Code.
+The developer prerelease was tested with CPython 3.11, 3.12 and 3.13.
+Use a platform with a wheel for the pinned native Cedar dependency.
+The commands below use a POSIX shell and downloaded release artifacts.
 
 ## Install
 
-Use a KedgeSpec source checkout or an unpacked source distribution with
-the examples. Run the commands in a shell from its root. The product CI
-matrix targets CPython 3.11–3.13. A supported OS and architecture need a
-wheel for the pinned native Cedar dependency. The quickstarts use a
-POSIX shell and disposable directories.
+Download your choice of package distribution, the examples bundle, and
+`SHA256SUMS` from the [KedgeSpec releases page](https://github.com/openkedge/kedgespec/releases).
+Set `package` to the source archive if you want to build the package locally.
 
 ```sh
-python3 --version
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install .
+cd /path/to/downloaded/release-assets
+release=$(pwd)
+package=kedgespec-0.9.0a2-py3-none-any.whl
+# package=kedgespec-0.9.0a2.tar.gz
+examples=kedgespec-examples-0.9.0a2.tar.gz
+python3 - "$package" "$examples" <<'PY'
+import hashlib
+import sys
+from pathlib import Path
+
+expected = dict((name, digest) for digest, name in (
+    line.split(maxsplit=1) for line in Path("SHA256SUMS").read_text().splitlines()
+))
+for name in sys.argv[1:]:
+    actual = hashlib.sha256(Path(name).read_bytes()).hexdigest()
+    if actual != expected[name]:
+        raise SystemExit(f"Checksum mismatch for {name}")
+    print(f"{name} verified")
+PY
+
+work=$(mktemp -d)
+python3 -m venv "$work/venv"
+. "$work/venv/bin/activate"
+python -m pip install "$release/$package"
+python -m pip check
 kedgespec --version
 kedgespec doctor
+tar -xf "$release/$examples" -C "$work"
+cd "$work"
 ```
 
-The core installation includes PyYAML, jsonschema, and native
-`cedarpy==4.12.2`. Cedar is required for the supported gateway and compile
-paths. Install only the extra for the framework you use. The Assure
-quickstart exercises both.
+Expect `kedgespec 0.9.0a2` and ready checks for PyYAML, jsonschema,
+native Cedar and the bundled authoring schema. Pip resolves public runtime
+dependencies and the source archive's build dependencies. Work through the
+examples from the extracted bundle. A source checkout, paid inference and
+production credentials are unnecessary.
 
-| Integration | Setup |
+## Choose an adoption path
+
+| Path | First useful result |
 | --- | --- |
-| OpenAI Agents SDK 0.26.2 | `python -m pip install '.[agents]'` |
-| LangGraph 1.2.24 | `python -m pip install '.[langgraph]'` |
-| OPA 1.23.0 | Provision the matching native executable and check it with `kedgespec doctor --opa-binary /absolute/path/to/opa` |
-| Telemetry | `python -m pip install '.[telemetry]'` if your app exports telemetry |
+| [Observe existing governance](https://github.com/openkedge/kedgespec/blob/main/docs/guides/adoption/observe.md) | `AUTHORITY_DRIFT` for a visible restart tool whose native Cedar decision is `DENY` |
+| [Compile one normative declaration](https://github.com/openkedge/kedgespec/blob/main/docs/guides/adoption/compile.md) | `READY_FOR_EFFECT_ADMISSION` and a `WITNESSED` contraction after the prohibition expands |
+| [Assure protected execution](https://github.com/openkedge/kedgespec/blob/main/docs/guides/adoption/assure.md) | A refused proposal, a committed alternative, and a durable duty in each optional native framework fixture |
 
-`kedgespec doctor` reports platform, installed versions, bundled editor
-schema availability, and selected optional runtimes. Use
-`kedgespec doctor --integration agents --integration langgraph` after adding
-the framework extras. OPA is optional for these tasks.
+### Observe and Compile
 
-## Installation or authoring problems
+```sh
+review=$(mktemp -d)
+sample=examples/brownfield-adoption
+existing=examples/governance-lifecycle
+kedgespec import cedar "$existing/existing.cedar" --bindings "$existing/bindings.yaml" > "$review/policy.json"
+kedgespec import harness "$sample/existing-tools.yaml" > "$review/tools.json"
+kedgespec analyze "$review/policy.json" "$review/tools.json" --inventory "$sample/inventory.json" --format text
 
-- **Python or command unavailable.** Check the interpreter version before
-  creating the virtual environment. Activate the environment and retry
-  with `python -m kedgespec doctor` if the console command is off PATH.
-- **The installer cannot resolve Cedar or load its extension.** Check your
-  interpreter, OS, and CPU architecture. Use CPython 3.11–3.13 on a
-  platform with the pinned native wheel and reinstall. Run
-  `python -m pip check` in the same environment to inspect dependencies.
-- **A framework or OPA is missing.** Run the relevant doctor check.
-  Select the documented extra or pass the version-pinned executable.
-- **Editor completion is missing.** The example YAML references the bundled
-  schema. For a copied declaration, run
-  `kedgespec schema authoring > authoring.schema.json` and point the editor's
-  YAML schema setting at that local file. `kedgespec validate FILE` checks
-  rules, expressions, and module inputs.
-- **A module import fails.** Check the import location and the module's
-  declared input names and types. Review changed dependencies before
-  running `kedgespec lock FILE --providers CONFIG` with the matching
-  execution configuration if one is in use.
+kedgespec compile examples/developer-adoption/governance.yaml \
+  --providers examples/cross-plane-sre/providers.yaml \
+  --execution examples/governed-execution/provider.yaml --unit restart-adoption \
+  --out "$review/compiled" > "$review/compile.json"
+python -c 'import json,sys; print(json.load(open(sys.argv[1]))["deployment_status"])' "$review/compile.json"
+```
 
-For a real deployment, start with its
-[qualified capabilities](../../interoperability/compatibility.md).
-[Design-partner packages](../../adoption/design-partners/README.md) provide
-tasks and exit criteria for existing installations.
+Observe includes `AUTHORITY_DRIFT`. Compile prints
+`READY_FOR_EFFECT_ADMISSION` and writes the Cedar policies, harness
+bundle and execution contract.
+
+### Assure and register a provider
+
+The core examples need no framework dependencies.
+
+```sh
+python examples/extensible-governed-execution/demo.py > "$work/provider.json"
+python examples/compositional-governance/demo.py > "$work/composition.json"
+python - "$work" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+work = Path(sys.argv[1])
+provider = json.loads((work / "provider.json").read_text())
+print(provider["missing_approval"], provider["reconciled"]["phase"], provider["resource"]["version"])
+profile = json.loads((work / "composition.json").read_text())
+print(profile["composition"]["status"], profile["alternative"], profile["revoked"])
+PY
+```
+
+Expect `REQUIREMENT_OUTSTANDING HISTORICAL_RESULT 1` from the registered
+provider and `QUALIFIED_ATOMIC_COMPOSITION EFFECT_COMMITTED APPROVAL_REVOKED`
+from the composed restart. The reports include receipts, duties and
+independently observed target state.
+
+To exercise both optional native framework paths, download the wheel
+alongside the other assets. The Assure fixture uses a deterministic local
+model substitute.
+
+```sh
+KEDGESPEC_WHEEL="$release/kedgespec-0.9.0a2-py3-none-any.whl"
+python -m pip install "$KEDGESPEC_WHEEL[agents,langgraph]"
+kedgespec doctor --integration agents --integration langgraph
+python examples/interoperable-agent-governance/demo.py --out "$work/assure" > "$work/assure.json"
+kedgespec obligations --workspace "$work/assure/sdk" list --status pending
+```
+
+The Assure JSON reports `RESERVATION_INELIGIBLE` for the denied action,
+a `COMMITTED` alternative, and one observed restart for each framework.
+The SDK workspace shows one pending `health_verified` duty.
+
+The framework extras are independently selectable as `[agents]` and
+`[langgraph]`. Telemetry is available as `[telemetry]`. For the separate
+OPA snapshot profile, provision OPA 1.23.0 and run
+`kedgespec doctor --opa-binary /absolute/path/to/opa`.
+
+## Installation and migration
+
+If import fails, run `python -m pip check` and `kedgespec doctor` in the
+active virtual environment. Check the Python version, platform, and Cedar
+wheel availability. Export the bundled editor schema with
+`kedgespec schema authoring > authoring.schema.json`.
+
+Review the [0.9 migration guide](https://github.com/openkedge/kedgespec/blob/main/docs/guides/upgrade-0.9.md)
+before opening an existing workspace. See the
+[provider compatibility matrix](https://github.com/openkedge/kedgespec/blob/main/docs/interoperability/compatibility.md)
+for qualified deployment boundaries.

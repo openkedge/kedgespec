@@ -1,10 +1,11 @@
 # Changelog
 
-## 0.9.0a2
+## 0.9.0a2 — Developer prerelease
 
 - Qualify exact-operation approval, authenticated evidence, shared capacity and commit-triggered duties together for the opt-in local SQLite restart profile.
 - Report individual compatibility, joint compatibility and atomic qualification in compiler and lifecycle output. Decline deployment for uncovered combinations.
 - Add the compositional governance walkthrough, native recovery tests and bounded formal controls for release and independent evaluation.
+- Prepare checksummed public distributions and an artifact-first installation guide for the reviewed release source. Record exact-revision CI in the [release report](docs/milestones/18a-public-release.md).
 
 ## 0.9.0a1
 

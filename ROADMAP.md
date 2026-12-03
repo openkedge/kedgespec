@@ -63,3 +63,20 @@ operation approval on one host, and provides scoped deployment, budget
 and recovery commands. The developer candidate has a separate portable
 profile and packaging gate. The next step is an authorized independent
 trial of the provider and operational paths. [Release report](docs/milestones/16-release-and-independent-qualification.md)
+
+## Milestone 17 — Compositional execution assurance
+
+The opt-in local restart profile composes delegated authority, native Cedar,
+authenticated evidence, exact approval and shared capacity with the effect,
+receipt and duty in one SQLite transaction. The pinned KedgeFlow PostgreSQL
+reservation leaf has separate disposable external-provider qualification.
+Split-store composition is unsupported. Independent adoption is pending.
+Cross-host qualification remains `BLOCKED_REMOTE_ENVIRONMENT`.
+[M17 qualification](docs/milestones/17-compositional-execution.md)
+
+## Milestone 18A — First public developer prerelease
+
+The `0.9.0a2` release baseline binds the artifact checksums and installation
+evidence to one source revision. Observe, Compile and Assure start from
+public artifacts. Maintainers review the staged candidate before publication.
+[M18A release report](docs/milestones/18a-public-release.md)

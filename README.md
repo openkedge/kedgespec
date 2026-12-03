@@ -2,19 +2,30 @@
 
 **Declare once. Reason consistently. Enforce everywhere.**
 
-KedgeSpec gives teams one place to define what autonomous agents may do, where they must stop, what they should prefer, and what they must follow up on. When teams maintain prompts and gateway policies separately, a change in one can leave the other enforcing yesterday's rules. Versioned declarations give agents, reviewers, and enforcement systems a common governance source.
+An agent can see a restart tool that its gateway denies. A policy change can
+update a gateway while the agent still follows yesterday's guidance. A tool
+call can time out after the target has already changed. KedgeSpec helps teams
+compare existing controls, review one versioned governance declaration, and
+recover the actual effect of a protected operation.
 
-Agent Controls as Code is the practice of declaring delegated permissions, mandatory controls, discretionary guidance, and follow-up duties in versioned source, then projecting them to the components that reason about or enforce them.
+Agent Controls as Code puts delegated permissions, mandatory safeguards,
+preferences and follow-up duties in versioned source. For example, you can
+delegate a restart of an unhealthy instance, cap concurrent disruptions,
+prefer a local restart and require a health check after commitment.
 
-Hard rules protect boundaries such as customer data and disruption budgets. Preferences guide decisions within those boundaries, such as choosing a local restart before a zone failover. An agent can exercise discretion and still meet its obligations.
+## Choose an adoption path
 
-## Choose a starting point
-
-| Audience | Start here |
+| Path | What you can do |
 | --- | --- |
-| Developers | [Choose a quickstart](docs/guides/adoption/README.md), [run a governed agent](docs/guides/adoption/assure.md), [language](spec/language-reference.md), [provider kit](docs/interoperability/README.md) |
-| Researchers | [Publication freeze](docs/milestones/09d-publication-freeze.md), [reference specification](SPEC.md), [portable conformance](conformance/README.md), [current profile](docs/milestones/12a-portable-conformance.md), [reproduction](eval/README.md), [claims and evidence](research/claims.md) |
-| Platform teams | [Compile and review](docs/guides/adoption/compile.md), [observe existing governance](docs/guides/adoption/observe.md), [lifecycle](spec/governance-lifecycle.md), [deployment boundaries](SECURITY.md), [design-partner guide](docs/guides/design-partner-evaluation.md), [external qualification plan](docs/qualification/external-execution-plan.md) |
+| [Observe existing governance](docs/guides/adoption/observe.md) | Compare tools exposed to an agent with decisions made by native Cedar and inspect the evidence for a discrepancy. |
+| [Compile one normative declaration](docs/guides/adoption/compile.md) | Generate Cedar authorization and harness guidance, review rule changes, and identify unsupported requirements before deployment. |
+| [Assure protected execution](docs/guides/adoption/assure.md) | Run a governed tool call, enforce current requirements at the target, and retrieve the original receipt and duty after a lost response. |
+
+Start with the [artifact installation guide](docs/guides/adoption/README.md).
+The `0.9.0a2` developer prerelease targets CPython 3.11–3.13. Core examples
+run locally without a model or production credentials. OpenAI Agents SDK
+and LangGraph are optional. The [compatibility matrix](docs/interoperability/compatibility.md)
+identifies each qualified enforcement boundary.
 
 ## Registered actions and operations
 
@@ -27,13 +38,12 @@ exercises operator approval and shared capacity in one local restart.
 See the [0.9.0a2 migration notes](docs/guides/upgrade-0.9.md) and
 [provider compatibility matrix](docs/interoperability/compatibility.md).
 
-## Try it
+## Inspect a snapshot decision
+
+After installing the package and extracting the [examples bundle](docs/guides/adoption/README.md#install),
+run these commands from the bundle root.
 
 ```sh
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -e .
-
 kedgespec validate examples/autonomous-sre/governance.yaml
 kedgespec normalize examples/autonomous-sre/governance.yaml > normalized.json
 kedgespec evaluate examples/autonomous-sre/governance.yaml examples/autonomous-sre/restart.yaml > judgments.json
@@ -79,7 +89,13 @@ The report also identifies the governance revision and digest, observation statu
 
 ## Reference semantics
 
-The authoring format validates into a typed Normative Intermediate Representation (NIR). The reference evaluator uses the same NIR to derive feasibility, authorization, preference, obligation, evidence validity, and execution requirements judgments. Use `validate`, `normalize`, `evaluate`, and `explain` to inspect the reference semantics.
+The authoring format validates into a typed Normative Intermediate Representation
+(NIR). The reference evaluator derives feasibility, authorization, preference,
+obligation, evidence validity, and execution requirements judgments. A Normative
+Execution Contract (NEC) binds a protected action to its inputs and provider
+requirements. The normative reasoning layer (NRL) uses a ledger to record
+judgments, dependencies and historical outcomes. Use `validate`, `normalize`, `evaluate`,
+and `explain` to inspect the results.
 
 - Mandates (`MAY`) delegate scoped actions. Hard policies (`MUST`, `MUST_NOT`) apply default denial and give applicable prohibitions precedence.
 - Tenets (`SHOULD`, `SHOULD_NOT`) express conditional pairwise preferences, exceptions, and optional advisory guidance. Conflicting tenets produce a conflict judgment.
@@ -158,17 +174,13 @@ python examples/shared-normative-reasoning/demo.py --out build/shared-reasoning
 
 [Reasoning contract](spec/shared-reasoning.md) · [M7 verification](docs/milestones/07-shared-reasoning.md)
 
-## Developer preview
+## Release and research
 
-The `0.8.0a2` preview includes concise YAML, local module locks, restricted OPA snapshot authorization, LangGraph orchestration, and operator commands for inspecting decisions, capacity, and duties.
-
-```sh
-python examples/agent-controls-as-code/demo.py --out build/preview
-kedgespec budget --workspace build/preview/workspace inspect disruption
-kedgespec obligations --workspace build/preview/workspace list --status pending
-```
-
-[Developer guide](docs/guides/developer-preview.md) · [Language reference](spec/language-reference.md) · [Release qualification](docs/milestones/09c-preview-qualification.md)
+See the [0.9.0a2 release notes](docs/releases/0.9.0a2.md) and
+[release qualification](docs/milestones/18a-public-release.md).
+The [reference specification](SPEC.md) and [portable conformance kits](conformance/README.md)
+describe the implemented profiles. The [publication freeze](docs/milestones/09d-publication-freeze.md)
+identifies separate historical implementations, experiments and replay evidence.
 
 ## Repository guide
 

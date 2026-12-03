@@ -1,0 +1,167 @@
+name: Prepare public developer prerelease
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Reviewed package version
+        required: true
+        default: '0.9.0a2'
+      source_commit:
+        description: Full SHA of the reviewed release source
+        required: true
+        default: 'b3d184e55c4417fe653f55357850a78f2870b612'
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  RELEASE_VERSION: ${{ inputs.version }}
+  RELEASE_SOURCE: ${{ inputs.source_commit }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require reviewed release identity
+        run: |
+          test "$RELEASE_VERSION" = 0.9.0a2
+          test "$RELEASE_SOURCE" = b3d184e55c4417fe653f55357850a78f2870b612
+      - uses: actions/checkout@v4
+        with:
+          path: control
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_commit }}
+          path: product
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_commit }}
+          path: repeat
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.9'
+      - name: Verify all eight workflows on the release source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/evidence"
+          python control/tools/verify_public_release.py ci --commit "$RELEASE_SOURCE" \
+            --output "$RUNNER_TEMP/evidence/ci-gates.json"
+      - name: Pin the build toolchain and reproduce the exact source
+        run: |
+          python -m venv "$RUNNER_TEMP/builder"
+          builder="$RUNNER_TEMP/builder/bin/python"
+          "$builder" -m pip install pip==26.3 build==1.6.1 packaging==26.4 pyproject-hooks==1.3.3 setuptools==84.1.0 wheel==0.48.0
+          for checkout in product repeat; do
+            test "$(git -C "$checkout" rev-parse HEAD)" = "$RELEASE_SOURCE"
+            actual=$(python -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1],"rb"))["project"]["version"])' "$checkout/pyproject.toml")
+            test "$actual" = "$RELEASE_VERSION"
+            (cd "$checkout" && "$builder" tools/prepare_release.py --no-isolation --output "$RUNNER_TEMP/$checkout-artifacts")
+          done
+          python control/tools/verify_public_release.py distribution --commit "$RELEASE_SOURCE" \
+            --version "$RELEASE_VERSION" --source product --directory "$RUNNER_TEMP/product-artifacts" \
+            --rebuild "$RUNNER_TEMP/repeat-artifacts" --output "$RUNNER_TEMP/evidence/distribution-audit.json"
+          (cd product && python tools/verify_research_references.py --output "$RUNNER_TEMP/evidence/research.json")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-source-build
+          path: ${{ runner.temp }}/product-artifacts/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-evidence
+          path: ${{ runner.temp }}/evidence/
+          if-no-files-found: error
+
+  install:
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12', '3.13']
+        distribution: [wheel, sdist]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: exact-source-build
+          path: ${{ runner.temp }}/release
+      - name: Verify a public artifact in an isolated environment
+        env:
+          DISTRIBUTION: ${{ matrix.distribution }}
+          PYTHON_MINOR: ${{ matrix.python }}
+        run: |
+          release="$RUNNER_TEMP/release"
+          (cd "$release" && sha256sum --check SHA256SUMS)
+          python -m venv "$RUNNER_TEMP/installed"
+          installed="$RUNNER_TEMP/installed/bin/python"
+          artifact="$release/kedgespec-$RELEASE_VERSION-py3-none-any.whl"
+          if [ "$DISTRIBUTION" = sdist ]; then artifact="$release/kedgespec-$RELEASE_VERSION.tar.gz"; fi
+          "$installed" -m pip install "$artifact"
+          "$installed" -m pip check
+          mkdir "$RUNNER_TEMP/examples" "$RUNNER_TEMP/install-evidence"
+          tar -xf "$release/kedgespec-examples-$RELEASE_VERSION.tar.gz" -C "$RUNNER_TEMP/examples"
+          "$installed" tools/smoke_public_release.py --examples "$RUNNER_TEMP/examples" \
+            --distribution "$DISTRIBUTION" --version "$RELEASE_VERSION" \
+            --output "$RUNNER_TEMP/install-evidence/install-$DISTRIBUTION-$PYTHON_MINOR.json"
+          if [ "$DISTRIBUTION-$PYTHON_MINOR" = wheel-3.13 ]; then
+            "$installed" -m pip install "$artifact[agents,langgraph]"
+            "$installed" -m pip check
+            "$installed" tools/smoke_public_release.py --examples "$RUNNER_TEMP/examples" \
+              --distribution wheel --version "$RELEASE_VERSION" --frameworks \
+              --output "$RUNNER_TEMP/install-evidence/install-frameworks-3.13.json"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: install-${{ matrix.distribution }}-${{ matrix.python }}
+          path: ${{ runner.temp }}/install-evidence/
+          if-no-files-found: error
+
+  candidate:
+    needs: [build, install]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.9'
+      - uses: actions/download-artifact@v4
+        with:
+          name: exact-source-build
+          path: ${{ runner.temp }}/release
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-evidence
+          path: ${{ runner.temp }}/evidence
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: 'install-*'
+          path: ${{ runner.temp }}/evidence
+          merge-multiple: true
+      - name: Assemble and verify the publication candidate
+        run: |
+          python tools/assemble_public_release.py --commit "$RELEASE_SOURCE" --control-commit "$GITHUB_SHA" \
+            --version "$RELEASE_VERSION" --directory "$RUNNER_TEMP/release" --evidence "$RUNNER_TEMP/evidence"
+          (cd "$RUNNER_TEMP/release" && sha256sum --check PUBLIC-SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-prerelease-${{ inputs.version }}
+          path: ${{ runner.temp }}/release/
+          if-no-files-found: error
+      - name: Record the manual publication gate
+        run: |
+          echo 'Candidate prepared. Maintainers must explicitly approve and publish using docs/releases/publishing.md.' >> "$GITHUB_STEP_SUMMARY"

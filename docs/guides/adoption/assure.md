@@ -3,12 +3,13 @@
 **For agent developers.** Use the native SDK and LangGraph fixture with
 independent Cedar authorization and a protected local SQLite target.
 
-Start from the checkout root after the [core installation](README.md#install).
+Start from the extracted examples bundle after the [core installation](README.md#install).
+Set `KEDGESPEC_WHEEL` to the absolute path of the downloaded wheel.
 The framework extras use pinned versions. The SDK fixture uses a
 deterministic local model substitute and disables tracing.
 
 ```sh
-python -m pip install '.[agents,langgraph]'
+python -m pip install "$KEDGESPEC_WHEEL[agents,langgraph]"
 kedgespec doctor --integration agents --integration langgraph
 run=$(mktemp -d)
 python examples/interoperable-agent-governance/demo.py --out "$run" > "$run/results.json"

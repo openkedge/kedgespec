@@ -4,6 +4,13 @@ Each entry is scoped to the pinned implementation profile and evidence
 in the [inventory](integrations.json). A dash marks a phase outside the
 component's role in this composition.
 
+For the `0.9.0a2` developer prerelease, CPython 3.11–3.13 passed core wheel
+and source installation. Native Cedar 4.12.2 ships as a required dependency.
+OpenAI Agents SDK 0.26.2, LangGraph 1.2.24 and telemetry are optional
+extras. OPA 1.23.0 requires an external executable for its restricted
+snapshot profile. See the [installation guide](../guides/adoption/README.md)
+and [release qualification](../milestones/18a-public-release.md).
+
 | Component | Observe | Compile | Authorize | Coordinate | Admit | Reconcile | Monitor obligations | Explain | Deploy and inspect adoption |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Cedar | — | Generated policy, schema, mappings | Native snapshot decision | — | — | — | — | Native decision references | Local staged lifecycle |
