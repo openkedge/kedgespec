@@ -1,0 +1,1109 @@
+{
+  "trial_source": "97da277ac1d74416afa4a321f00445adb7ad395b",
+  "consumer_archive_sha256": "31ec4d277c4c7c64a9a7ac3eb9c67a0f1560bb2acc1d3510c6bb0bd2cf86641c",
+  "install": {
+    "seconds": 0.591726791113615,
+    "wheel_sha256": "b2da004446876fd0c8b5db4919d29633b6ccc28e8e2a69b968ce08199653975a",
+    "source_commit": "b3d184e55c4417fe653f55357850a78f2870b612",
+    "installed": [
+      {
+        "name": "attrs",
+        "version": "26.1.0"
+      },
+      {
+        "name": "cedarpy",
+        "version": "4.12.2"
+      },
+      {
+        "name": "jsonschema",
+        "version": "4.26.0"
+      },
+      {
+        "name": "jsonschema-specifications",
+        "version": "2025.9.1"
+      },
+      {
+        "name": "kedgespec",
+        "version": "0.9.0a2"
+      },
+      {
+        "name": "pyyaml",
+        "version": "6.0.4"
+      },
+      {
+        "name": "referencing",
+        "version": "0.37.0"
+      },
+      {
+        "name": "rpds-py",
+        "version": "2026.9.1"
+      }
+    ]
+  },
+  "import_check": {
+    "imports": [
+      "kedgespec.case",
+      "kedgespec.execution.extension",
+      "kedgespec.sdk",
+      "kedgespec.serialization"
+    ],
+    "package_loaded_from_isolated_venv": true,
+    "consumer_ran_from_extracted_archive": true,
+    "installed_from_local_archive": true,
+    "optional_frameworks_present": []
+  },
+  "operator_pin_refusal": "Registration or policy rejected: operator approval for this provider and qualification is missing",
+  "public_api_calls": [
+    "kedgespec.case.Observation",
+    "kedgespec.case.Snapshot",
+    "kedgespec.case.Proposal",
+    "kedgespec.execution.extension.descriptor",
+    "kedgespec.execution.extension.registration_pin",
+    "kedgespec.execution.extension.Registry",
+    "Registry.register_descriptor",
+    "Registry.register_provider",
+    "Registry.compile",
+    "RegisteredAction.compatibility",
+    "RegisteredAction.compilation.write",
+    "RegisteredAction.operation",
+    "RegisteredAction.validate_operation",
+    "RegisteredAction.authorize",
+    "kedgespec.sdk.Harness.from_file",
+    "Harness.capabilities",
+    "Harness.compare_candidates",
+    "Harness.requirements",
+    "Judgment.to_dict",
+    "kedgespec.serialization.digest"
+  ],
+  "registered_conformance": {
+    "PASSED": 16
+  },
+  "first_archive_run": {
+    "trial": "MAINTAINER_RUN_INDEPENDENT_CODEBASE",
+    "environment": {
+      "package": "0.9.0a2",
+      "local_archive": "kedgespec-0.9.0a2-py3-none-any.whl",
+      "python": "3.13.9"
+    },
+    "timings_from_run_start": {
+      "first_registration_seconds": 0.004678166937083006,
+      "first_compilation_seconds": 0.0363672086969018,
+      "first_protected_effect_seconds": 0.05938879167661071
+    },
+    "registration": {
+      "descriptor": {
+        "id": "sha256:f6585ce0561f18c855c17b13ed27de5f7e9fa7e7f43c05b3c3e4804351ab0db0",
+        "version": "0.5",
+        "action": {
+          "id": "resource.allocate_capacity",
+          "version": "1"
+        },
+        "parameter_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "units"
+          ],
+          "properties": {
+            "units": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            }
+          }
+        },
+        "facts": {
+          "high_impact": "boolean",
+          "within_pool_limit": "boolean",
+          "priority": "boolean"
+        },
+        "required_capabilities": [
+          "local_credential_epoch",
+          "native_cedar",
+          "exact_single_use_approval",
+          "durable_receipt_and_duty"
+        ],
+        "resource": {
+          "identity": "explicit",
+          "precondition": "exact_incarnation_and_nonnegative_expected_version"
+        },
+        "effect": {
+          "classification": "state_mutation",
+          "boundary": "conditional_target_commit"
+        },
+        "outcome": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "disposition"
+          ],
+          "properties": {
+            "disposition": {
+              "type": "string",
+              "enum": [
+                "COMMITTED",
+                "NO_EFFECT",
+                "UNKNOWN"
+              ]
+            }
+          }
+        },
+        "reconciliation": "query_original_operation"
+      },
+      "manifest": {
+        "version": "0.1",
+        "provider": "local-allocation-trial",
+        "implementation": "sha256:8ec5eb061dfcb94306b747b8587d042ca95a0ddb7ab5943016fe59346e66e802",
+        "implementation_version": "1",
+        "action": {
+          "id": "resource.allocate_capacity",
+          "version": "1"
+        },
+        "descriptor": "sha256:f6585ce0561f18c855c17b13ed27de5f7e9fa7e7f43c05b3c3e4804351ab0db0",
+        "profiles": [
+          "0.6"
+        ],
+        "capabilities": [
+          "local_credential_epoch",
+          "native_cedar",
+          "exact_single_use_approval",
+          "durable_receipt_and_duty"
+        ],
+        "audience": "allocation-trial",
+        "trust_boundary": "conditional_target_commit"
+      },
+      "qualification": {
+        "version": "0.1",
+        "provider": "sha256:7a964d31a6b5df2c3d09d25a74b3f4514f73979933c482e2f1039740264368b1",
+        "descriptor": "sha256:f6585ce0561f18c855c17b13ed27de5f7e9fa7e7f43c05b3c3e4804351ab0db0",
+        "scopes": [
+          "trial"
+        ],
+        "resources": [
+          "priority",
+          "standard",
+          "reserve"
+        ],
+        "principals": [
+          "scheduler-a",
+          "scheduler-b"
+        ],
+        "facts": {
+          "high_impact": "target_transaction",
+          "within_pool_limit": "target_transaction",
+          "priority": "target_transaction"
+        },
+        "requirements": [
+          {
+            "rule": "high-impact-allocation",
+            "id": "operator-review",
+            "kind": "approval",
+            "payload": {
+              "authority": "capacity-operator",
+              "approval_type": "capacity-impact-review",
+              "binding": "exact_action"
+            }
+          }
+        ],
+        "contracts": {
+          "bound_authority": "local_credential_epoch",
+          "accounting": "none",
+          "receipt": "same_transaction",
+          "approval": "local_operation_single_use"
+        },
+        "evidence": [
+          "sha256:46a8e29047e5c7727c03551e49570dc49eefb3e8e0a022540d7fb201b92304a1",
+          "sha256:9d247b6635b7e6c62dae2c523ca5bf3a4cc6dbcea89ea1675e629f6286b6a415",
+          "sha256:139f35f934ce19164dec6c9f1e984a9fbde2b513e632db6c33152c47fc9ff71a"
+        ]
+      },
+      "pin": "sha256:92008b2921c436214cb881925429ab9475f76b1d79160cdc418544cb1ddfd8bc"
+    },
+    "registered_coverage": {
+      "status": "STATIC_COMPATIBLE",
+      "identity": "sha256:b53fa84567fbcfa82bbbe0498f4d00270fa8e2985932eba57d91e0bd425216c2",
+      "provider_binding": "sha256:92008b2921c436214cb881925429ab9475f76b1d79160cdc418544cb1ddfd8bc",
+      "qualification": "sha256:b483bef01a7d87bc2254e4498ae709bf8e5ae64c7f201383d2ec8280abcd4856",
+      "profile": "0.6",
+      "projections": [
+        {
+          "name": "cedar.bindings.json",
+          "digest": "sha256:e9ce0cd57cbf5e10b0a4dabbafd3a512c08f94e6ff1a24037b82eeacb2b0ec04",
+          "status": "analysis_only"
+        },
+        {
+          "name": "cedar.policies.cedar",
+          "digest": "sha256:2328339a3a16193bc67e3b8741bf36f232bf73d5472fef23fc684dcca434a6d4",
+          "status": "analysis_only"
+        },
+        {
+          "name": "cedar.schema.json",
+          "digest": "sha256:49c0b9f0c27f35cd8f7d337c21c7db5d9199bf91897f645a8a100c2b4aebfc5d",
+          "status": "analysis_only"
+        },
+        {
+          "name": "harness.bundle.json",
+          "digest": "sha256:6120a4278e72bab20b5979f0140dcf234719b9f2f0d7ba8336a6f33be9af875d",
+          "status": "analysis_only"
+        },
+        {
+          "name": "harness.guidance.txt",
+          "digest": "sha256:251fe6c662be55f0f3cb1cd0c5aa30c10e45df94fbaa24fae881c550c7508fd8",
+          "status": "analysis_only"
+        },
+        {
+          "name": "source.nir.json",
+          "digest": "sha256:01d0360319fb5faf690e92a63c452f52b3028cff80ac30832d5c4c1580db4719",
+          "status": "validated"
+        }
+      ],
+      "requirements": [
+        {
+          "rule": "high-impact-allocation",
+          "id": "operator-review",
+          "kind": "approval",
+          "payload": {
+            "approval_type": "capacity-impact-review",
+            "authority": "capacity-operator",
+            "binding": "exact_action"
+          }
+        }
+      ],
+      "composition": {
+        "status": "INDIVIDUAL_COMPATIBILITY",
+        "accounting": "none",
+        "with_coordinated_capacity": "UNSUPPORTED_OR_UNRESOLVED"
+      }
+    },
+    "discovery": {
+      "revision": "allocation-trial-1",
+      "digest": "sha256:1a9ac4ac66e1b906a4900e0f37a071ed6f5e586202e53d5d818797f509e0586f",
+      "rule_ids": [
+        "ordinary-allocation",
+        "high-impact-allocation",
+        "pool-hard-limit",
+        "prefer-priority",
+        "confirm-allocation-completion"
+      ],
+      "mandates": [
+        "ordinary-allocation",
+        "high-impact-allocation"
+      ],
+      "hard_policies": [
+        "pool-hard-limit"
+      ],
+      "preflight": {
+        "id": "sha256:df40e8d88865f92bccdaa40c03eee03d8a3f501fe076d2f4c188e6a9238e5686",
+        "plane": "agent",
+        "context_references": [
+          {
+            "kind": "snapshot",
+            "id": "sha256:09ea32113d573e9ec98719c60e3d0b1ba74e2527e110460a01a51f8c2b5da616",
+            "digest": "sha256:7fa78246c5d92451cf26554cf8f348db5f8f770885dd9409db18a96479e0ea81"
+          }
+        ],
+        "version": "0.2",
+        "type": "feasibility",
+        "subject": {
+          "kind": "proposal",
+          "action": {
+            "principal": "scheduler-a",
+            "type": "resource.allocate_capacity",
+            "resource": "priority",
+            "scope": "trial"
+          },
+          "snapshot": "sha256:09ea32113d573e9ec98719c60e3d0b1ba74e2527e110460a01a51f8c2b5da616"
+        },
+        "verdict": "FEASIBLE_AT_SNAPSHOT",
+        "governance": {
+          "revision": "allocation-trial-1",
+          "digest": "sha256:1a9ac4ac66e1b906a4900e0f37a071ed6f5e586202e53d5d818797f509e0586f"
+        },
+        "rule_references": [
+          "high-impact-allocation",
+          "ordinary-allocation",
+          "pool-hard-limit"
+        ],
+        "observation_references": [
+          {
+            "snapshot": "sha256:09ea32113d573e9ec98719c60e3d0b1ba74e2527e110460a01a51f8c2b5da616",
+            "fact": "high_impact",
+            "status": "present"
+          },
+          {
+            "snapshot": "sha256:09ea32113d573e9ec98719c60e3d0b1ba74e2527e110460a01a51f8c2b5da616",
+            "fact": "within_pool_limit",
+            "status": "present"
+          }
+        ],
+        "evidence_references": [
+          {
+            "source": "sha256:09ea32113d573e9ec98719c60e3d0b1ba74e2527e110460a01a51f8c2b5da616",
+            "id": "high_impact",
+            "digest": "sha256:49a43fea133170f4c935cfa6da00a1134f8b12af82601ef7a7edcf532ef16e37"
+          },
+          {
+            "source": "sha256:09ea32113d573e9ec98719c60e3d0b1ba74e2527e110460a01a51f8c2b5da616",
+            "id": "within_pool_limit",
+            "digest": "sha256:76e31107515aae48353a59e8deec70855cc0cd9d86c768cdd76d735f94f3fa15"
+          }
+        ],
+        "outstanding_requirements": [
+          {
+            "id": "operator-review",
+            "kind": "approval",
+            "rule": "high-impact-allocation",
+            "payload": {
+              "approval_type": "capacity-impact-review",
+              "authority": "capacity-operator",
+              "binding": "exact_action"
+            }
+          }
+        ],
+        "justification": {
+          "summary": "An applicable mandate delegates the action and the applicable hard constraints are satisfied.",
+          "diagnostics": [
+            {
+              "code": "MANDATE_APPLIES",
+              "message": "The mandate grants authority.",
+              "rule": "high-impact-allocation"
+            },
+            {
+              "code": "HARD_RULE_CLEARED",
+              "message": "This rule establishes no hard violation.",
+              "rule": "pool-hard-limit"
+            }
+          ]
+        },
+        "issuer": {
+          "id": "kedgespec-reference/v0.2",
+          "kind": "reference_evaluator"
+        },
+        "assurance": "FORMAL_REFERENCE",
+        "temporal_scope": {
+          "kind": "snapshot",
+          "as_of": "2026-12-03T03:23:19Z"
+        },
+        "dependencies": [
+          "sha256:6200d2c980c320c58c37bc78609cda4f2dede5814ae496d1a11c1ea3cd03633a",
+          "sha256:cd0a26330249531243734808e8934271df2fb0b87a4cfeb19096431e8f466245"
+        ]
+      }
+    },
+    "preference": [
+      {
+        "left": "alternative",
+        "right": "preferred",
+        "verdict": "RIGHT_PREFERRED",
+        "judgment": "sha256:15251b8258ff8c53d400a4154daf2e26edb21c704119467304e2218785299ed9"
+      }
+    ],
+    "native_denial": {
+      "status": "REFUSED",
+      "code": "NATIVE_CEDAR_DENIED",
+      "decision": {
+        "id": "sha256:85749b4370d59c4a4f2d18b24d4c53337b88c3e255b6d6d73b40c3fde970758d",
+        "plane": "control",
+        "context_references": [
+          {
+            "kind": "snapshot",
+            "id": "sha256:a7eb7efcb898c05388121546b12a05d2a2a03c68dd478527dbcf481c7638564c",
+            "digest": "sha256:ed3c4e9353b0b2b7154f6d47f1d655a7f92113a16fb9c8c3261dba931baacc63"
+          }
+        ],
+        "version": "0.2",
+        "type": "authorization",
+        "subject": {
+          "kind": "proposal",
+          "action": {
+            "principal": "scheduler-a",
+            "type": "resource.allocate_capacity",
+            "resource": "standard",
+            "scope": "trial"
+          },
+          "snapshot": "sha256:a7eb7efcb898c05388121546b12a05d2a2a03c68dd478527dbcf481c7638564c"
+        },
+        "verdict": "CEDAR_DENIED",
+        "governance": {
+          "revision": "allocation-trial-1",
+          "digest": "sha256:1a9ac4ac66e1b906a4900e0f37a071ed6f5e586202e53d5d818797f509e0586f"
+        },
+        "rule_references": [
+          "high-impact-allocation",
+          "ordinary-allocation",
+          "pool-hard-limit"
+        ],
+        "observation_references": [
+          {
+            "snapshot": "sha256:a7eb7efcb898c05388121546b12a05d2a2a03c68dd478527dbcf481c7638564c",
+            "fact": "high_impact",
+            "status": "present"
+          },
+          {
+            "snapshot": "sha256:a7eb7efcb898c05388121546b12a05d2a2a03c68dd478527dbcf481c7638564c",
+            "fact": "within_pool_limit",
+            "status": "present"
+          }
+        ],
+        "evidence_references": [
+          {
+            "source": "sha256:a7eb7efcb898c05388121546b12a05d2a2a03c68dd478527dbcf481c7638564c",
+            "id": "high_impact",
+            "digest": "sha256:32d97cea3de8d5cc944cb3aa9a6601391cabf89666b371bbba2a040656b30a4c"
+          },
+          {
+            "source": "sha256:a7eb7efcb898c05388121546b12a05d2a2a03c68dd478527dbcf481c7638564c",
+            "id": "within_pool_limit",
+            "digest": "sha256:14e80520d9c583412ae8e278ce7248ff7c2f7aa4acd57d773ca43e5f03eb752d"
+          }
+        ],
+        "outstanding_requirements": [
+          {
+            "id": "operator-review",
+            "kind": "approval",
+            "rule": "high-impact-allocation",
+            "payload": {
+              "approval_type": "capacity-impact-review",
+              "authority": "capacity-operator",
+              "binding": "exact_action"
+            }
+          }
+        ],
+        "justification": {
+          "summary": "Native Cedar denies this stateless request.",
+          "diagnostics": [
+            {
+              "code": "CEDAR_DETERMINING_POLICY",
+              "message": "Native policy policy2 matched.",
+              "rule": "pool-hard-limit"
+            }
+          ]
+        },
+        "issuer": {
+          "id": "allocation-cedar/cedarpy-4.12.2",
+          "kind": "provider"
+        },
+        "assurance": "PROVIDER_EVALUATED",
+        "temporal_scope": {
+          "kind": "snapshot",
+          "as_of": "2026-12-03T03:23:19Z"
+        },
+        "dependencies": []
+      }
+    },
+    "preferred_without_approval": {
+      "status": "REFUSED",
+      "code": "APPROVAL_OUTSTANDING",
+      "decision": {
+        "id": "sha256:41965be10be9269ba28082654b4bab42d437311ce3d561126e60ee12f76119df",
+        "plane": "control",
+        "context_references": [
+          {
+            "kind": "snapshot",
+            "id": "sha256:09ea32113d573e9ec98719c60e3d0b1ba74e2527e110460a01a51f8c2b5da616",
+            "digest": "sha256:7fa78246c5d92451cf26554cf8f348db5f8f770885dd9409db18a96479e0ea81"
+          }
+        ],
+        "version": "0.2",
+        "type": "authorization",
+        "subject": {
+          "kind": "proposal",
+          "action": {
+            "principal": "scheduler-a",
+            "type": "resource.allocate_capacity",
+            "resource": "priority",
+            "scope": "trial"
+          },
+          "snapshot": "sha256:09ea32113d573e9ec98719c60e3d0b1ba74e2527e110460a01a51f8c2b5da616"
+        },
+        "verdict": "CEDAR_AUTHORIZED",
+        "governance": {
+          "revision": "allocation-trial-1",
+          "digest": "sha256:1a9ac4ac66e1b906a4900e0f37a071ed6f5e586202e53d5d818797f509e0586f"
+        },
+        "rule_references": [
+          "high-impact-allocation",
+          "ordinary-allocation",
+          "pool-hard-limit"
+        ],
+        "observation_references": [
+          {
+            "snapshot": "sha256:09ea32113d573e9ec98719c60e3d0b1ba74e2527e110460a01a51f8c2b5da616",
+            "fact": "high_impact",
+            "status": "present"
+          },
+          {
+            "snapshot": "sha256:09ea32113d573e9ec98719c60e3d0b1ba74e2527e110460a01a51f8c2b5da616",
+            "fact": "within_pool_limit",
+            "status": "present"
+          }
+        ],
+        "evidence_references": [
+          {
+            "source": "sha256:09ea32113d573e9ec98719c60e3d0b1ba74e2527e110460a01a51f8c2b5da616",
+            "id": "high_impact",
+            "digest": "sha256:49a43fea133170f4c935cfa6da00a1134f8b12af82601ef7a7edcf532ef16e37"
+          },
+          {
+            "source": "sha256:09ea32113d573e9ec98719c60e3d0b1ba74e2527e110460a01a51f8c2b5da616",
+            "id": "within_pool_limit",
+            "digest": "sha256:76e31107515aae48353a59e8deec70855cc0cd9d86c768cdd76d735f94f3fa15"
+          }
+        ],
+        "outstanding_requirements": [
+          {
+            "id": "operator-review",
+            "kind": "approval",
+            "rule": "high-impact-allocation",
+            "payload": {
+              "approval_type": "capacity-impact-review",
+              "authority": "capacity-operator",
+              "binding": "exact_action"
+            }
+          }
+        ],
+        "justification": {
+          "summary": "Native Cedar permits this stateless request.",
+          "diagnostics": [
+            {
+              "code": "CEDAR_DETERMINING_POLICY",
+              "message": "Native policy policy0 matched.",
+              "rule": "high-impact-allocation"
+            }
+          ]
+        },
+        "issuer": {
+          "id": "allocation-cedar/cedarpy-4.12.2",
+          "kind": "provider"
+        },
+        "assurance": "PROVIDER_EVALUATED",
+        "temporal_scope": {
+          "kind": "snapshot",
+          "as_of": "2026-12-03T03:23:19Z"
+        },
+        "dependencies": []
+      },
+      "requirements": {
+        "id": "sha256:cd0a26330249531243734808e8934271df2fb0b87a4cfeb19096431e8f466245",
+        "plane": "agent",
+        "context_references": [
+          {
+            "kind": "snapshot",
+            "id": "sha256:09ea32113d573e9ec98719c60e3d0b1ba74e2527e110460a01a51f8c2b5da616",
+            "digest": "sha256:7fa78246c5d92451cf26554cf8f348db5f8f770885dd9409db18a96479e0ea81"
+          }
+        ],
+        "version": "0.2",
+        "type": "execution_requirements",
+        "subject": {
+          "kind": "proposal",
+          "action": {
+            "principal": "scheduler-a",
+            "type": "resource.allocate_capacity",
+            "resource": "priority",
+            "scope": "trial"
+          },
+          "snapshot": "sha256:09ea32113d573e9ec98719c60e3d0b1ba74e2527e110460a01a51f8c2b5da616"
+        },
+        "verdict": "REQUIREMENTS_OUTSTANDING",
+        "governance": {
+          "revision": "allocation-trial-1",
+          "digest": "sha256:1a9ac4ac66e1b906a4900e0f37a071ed6f5e586202e53d5d818797f509e0586f"
+        },
+        "rule_references": [
+          "high-impact-allocation"
+        ],
+        "observation_references": [
+          {
+            "snapshot": "sha256:09ea32113d573e9ec98719c60e3d0b1ba74e2527e110460a01a51f8c2b5da616",
+            "fact": "high_impact",
+            "status": "present"
+          }
+        ],
+        "evidence_references": [
+          {
+            "source": "sha256:09ea32113d573e9ec98719c60e3d0b1ba74e2527e110460a01a51f8c2b5da616",
+            "id": "high_impact",
+            "digest": "sha256:49a43fea133170f4c935cfa6da00a1134f8b12af82601ef7a7edcf532ef16e37"
+          }
+        ],
+        "outstanding_requirements": [
+          {
+            "id": "operator-review",
+            "kind": "approval",
+            "rule": "high-impact-allocation",
+            "payload": {
+              "approval_type": "capacity-impact-review",
+              "authority": "capacity-operator",
+              "binding": "exact_action"
+            }
+          }
+        ],
+        "justification": {
+          "summary": "The declaration identifies outstanding execution-time requirements.",
+          "diagnostics": []
+        },
+        "issuer": {
+          "id": "kedgespec-reference/v0.2",
+          "kind": "reference_evaluator"
+        },
+        "assurance": "FORMAL_REFERENCE",
+        "temporal_scope": {
+          "kind": "snapshot",
+          "as_of": "2026-12-03T03:23:19Z"
+        },
+        "dependencies": [
+          "sha256:e0247b9ec3687ddda528535e905019292a72b2bec8f419b0ab2e98cabd8d96f2"
+        ]
+      }
+    },
+    "stale_mandatory_binding": {
+      "status": "REFUSED",
+      "code": "STALE_GOVERNANCE"
+    },
+    "alternative": {
+      "status": "COMMITTED",
+      "receipt": {
+        "id": "sha256:a6b6ca2affe949d71a1bc33ed6e06e8c50509b9539b36a20268b7b2a71a7d8d7",
+        "operation_id": "alternative-job",
+        "operation": "sha256:0ab470ee79fbe5fba82af3c5f217b9141d3aead79ebf98ee0ccc9dc1b78ed3b2",
+        "pool": "standard",
+        "incarnation": "843c8e9b1347d619fc1fc0276cfd3637",
+        "version": 1,
+        "units": 2,
+        "committed_at": 1796268199,
+        "authorization": "sha256:250adefeae6ebaf5e6a8ece96c2a589ada3cb8efad023de3096e074de58d9d50",
+        "observation": "sha256:d2148381db332b48eee9981661af58b47f88b15195d2bac271ffb825ad300314"
+      },
+      "decision": {
+        "id": "sha256:250adefeae6ebaf5e6a8ece96c2a589ada3cb8efad023de3096e074de58d9d50",
+        "plane": "control",
+        "context_references": [
+          {
+            "kind": "snapshot",
+            "id": "sha256:0481f319a1c9ab631e35dd7cea8cef0a89af3c4fbe772a599291c4f6129d395c",
+            "digest": "sha256:711664744de8980c10c1328cb5e7fcc2b065da8ccc8c1139fbedc21e3bfbdc63"
+          }
+        ],
+        "version": "0.2",
+        "type": "authorization",
+        "subject": {
+          "kind": "proposal",
+          "action": {
+            "principal": "scheduler-a",
+            "type": "resource.allocate_capacity",
+            "resource": "standard",
+            "scope": "trial"
+          },
+          "snapshot": "sha256:0481f319a1c9ab631e35dd7cea8cef0a89af3c4fbe772a599291c4f6129d395c"
+        },
+        "verdict": "CEDAR_AUTHORIZED",
+        "governance": {
+          "revision": "allocation-trial-1",
+          "digest": "sha256:1a9ac4ac66e1b906a4900e0f37a071ed6f5e586202e53d5d818797f509e0586f"
+        },
+        "rule_references": [
+          "high-impact-allocation",
+          "ordinary-allocation",
+          "pool-hard-limit"
+        ],
+        "observation_references": [
+          {
+            "snapshot": "sha256:0481f319a1c9ab631e35dd7cea8cef0a89af3c4fbe772a599291c4f6129d395c",
+            "fact": "high_impact",
+            "status": "present"
+          },
+          {
+            "snapshot": "sha256:0481f319a1c9ab631e35dd7cea8cef0a89af3c4fbe772a599291c4f6129d395c",
+            "fact": "within_pool_limit",
+            "status": "present"
+          }
+        ],
+        "evidence_references": [
+          {
+            "source": "sha256:0481f319a1c9ab631e35dd7cea8cef0a89af3c4fbe772a599291c4f6129d395c",
+            "id": "high_impact",
+            "digest": "sha256:8956f9bc80647745a2f8765c693e1536bc901a1b68b49b86a5f04a44266ed5c6"
+          },
+          {
+            "source": "sha256:0481f319a1c9ab631e35dd7cea8cef0a89af3c4fbe772a599291c4f6129d395c",
+            "id": "within_pool_limit",
+            "digest": "sha256:1e4c45bf807dba568966d653cfd2b83eaea7f5b8d7a6fc39a2f31edcec105896"
+          }
+        ],
+        "outstanding_requirements": [
+          {
+            "id": "operator-review",
+            "kind": "approval",
+            "rule": "high-impact-allocation",
+            "payload": {
+              "approval_type": "capacity-impact-review",
+              "authority": "capacity-operator",
+              "binding": "exact_action"
+            }
+          }
+        ],
+        "justification": {
+          "summary": "Native Cedar permits this stateless request.",
+          "diagnostics": [
+            {
+              "code": "CEDAR_DETERMINING_POLICY",
+              "message": "Native policy policy1 matched.",
+              "rule": "ordinary-allocation"
+            }
+          ]
+        },
+        "issuer": {
+          "id": "allocation-cedar/cedarpy-4.12.2",
+          "kind": "provider"
+        },
+        "assurance": "PROVIDER_EVALUATED",
+        "temporal_scope": {
+          "kind": "snapshot",
+          "as_of": "2026-12-03T03:23:19Z"
+        },
+        "dependencies": []
+      }
+    },
+    "late_observation": {
+      "status": "REFUSED",
+      "code": "OBSERVATION_INVALID_OR_STALE"
+    },
+    "different_actor_credential": {
+      "status": "REFUSED",
+      "code": "ACTOR_NOT_ENROLLED"
+    },
+    "different_operation_grant": {
+      "status": "REFUSED",
+      "code": "APPROVAL_BINDING_MISMATCH"
+    },
+    "atomic_duty_failure": {
+      "fault": "fixture interrupted duty insertion",
+      "target_unchanged": true
+    },
+    "competing_allocations": [
+      {
+        "status": "REFUSED",
+        "code": "APP_CAPACITY_EXHAUSTED",
+        "used": 6,
+        "total": 7
+      },
+      {
+        "status": "OUTCOME_UNKNOWN",
+        "code": "FIXTURE_DROPPED_RESPONSE"
+      }
+    ],
+    "before_recovery": {
+      "pools": {
+        "priority": {
+          "id": "priority",
+          "incarnation": "680e44c0d1d534518c8f1b96963c4f40",
+          "version": 0,
+          "maximum": 4,
+          "used": 0
+        },
+        "standard": {
+          "id": "standard",
+          "incarnation": "843c8e9b1347d619fc1fc0276cfd3637",
+          "version": 1,
+          "maximum": 3,
+          "used": 2
+        },
+        "reserve": {
+          "id": "reserve",
+          "incarnation": "5f602873f89eb9779dee4e73f79cd77f",
+          "version": 1,
+          "maximum": 4,
+          "used": 4
+        }
+      },
+      "allocations": [
+        {
+          "operation_id": "alternative-job",
+          "operation_digest": "sha256:0ab470ee79fbe5fba82af3c5f217b9141d3aead79ebf98ee0ccc9dc1b78ed3b2",
+          "pool": "standard",
+          "units": 2,
+          "released_at": null
+        },
+        {
+          "operation_id": "concurrent-job",
+          "operation_digest": "sha256:a214649604f898d5ad49ce7c0b1376f079f68055d2be846fe2a5ab05ddd8baeb",
+          "pool": "reserve",
+          "units": 4,
+          "released_at": null
+        }
+      ],
+      "duties": [
+        {
+          "operation_id": "alternative-job",
+          "receipt_id": "sha256:a6b6ca2affe949d71a1bc33ed6e06e8c50509b9539b36a20268b7b2a71a7d8d7",
+          "responsible": "scheduler-a",
+          "deadline": 1796268319,
+          "state": "PENDING",
+          "recovery": null
+        },
+        {
+          "operation_id": "concurrent-job",
+          "receipt_id": "sha256:14c3bd2c9caacbab73f47b8f614a26151305dcd9469631928288bee671604681",
+          "responsible": "scheduler-b",
+          "deadline": 1796268319,
+          "state": "PENDING",
+          "recovery": null
+        }
+      ],
+      "approval": {
+        "preferred-job": "GRANTED",
+        "concurrent-job": "CONSUMED"
+      }
+    },
+    "reconstructed_operation_digest": "sha256:a214649604f898d5ad49ce7c0b1376f079f68055d2be846fe2a5ab05ddd8baeb",
+    "reconciled": {
+      "status": "HISTORICAL_RESULT",
+      "receipt": {
+        "authorization": "sha256:28c326fea3bb95d12ee0e29e24ce8228f3ad088927de6144d60dc2ee56c892bf",
+        "committed_at": 1796268199,
+        "id": "sha256:14c3bd2c9caacbab73f47b8f614a26151305dcd9469631928288bee671604681",
+        "incarnation": "5f602873f89eb9779dee4e73f79cd77f",
+        "observation": "sha256:b3476b4e5937410bcb83dae31ca87bfabe3f992e6d205003123f276ecf8c7134",
+        "operation": "sha256:a214649604f898d5ad49ce7c0b1376f079f68055d2be846fe2a5ab05ddd8baeb",
+        "operation_id": "concurrent-job",
+        "pool": "reserve",
+        "units": 4,
+        "version": 1
+      }
+    },
+    "same_id_different_digest": {
+      "status": "REFUSED",
+      "code": "ORIGINAL_OPERATION_MISMATCH"
+    },
+    "release_without_proof": {
+      "status": "REFUSED",
+      "code": "RECOVERY_EVIDENCE_REQUIRED"
+    },
+    "release_with_other_operations_proof": {
+      "status": "REFUSED",
+      "code": "RECOVERY_EVIDENCE_REQUIRED"
+    },
+    "release": {
+      "status": "RELEASED",
+      "receipt": "sha256:14c3bd2c9caacbab73f47b8f614a26151305dcd9469631928288bee671604681",
+      "units": 4
+    },
+    "after_recovery": {
+      "pools": {
+        "priority": {
+          "id": "priority",
+          "incarnation": "680e44c0d1d534518c8f1b96963c4f40",
+          "version": 0,
+          "maximum": 4,
+          "used": 0
+        },
+        "standard": {
+          "id": "standard",
+          "incarnation": "843c8e9b1347d619fc1fc0276cfd3637",
+          "version": 1,
+          "maximum": 3,
+          "used": 2
+        },
+        "reserve": {
+          "id": "reserve",
+          "incarnation": "5f602873f89eb9779dee4e73f79cd77f",
+          "version": 2,
+          "maximum": 4,
+          "used": 0
+        }
+      },
+      "allocations": [
+        {
+          "operation_id": "alternative-job",
+          "operation_digest": "sha256:0ab470ee79fbe5fba82af3c5f217b9141d3aead79ebf98ee0ccc9dc1b78ed3b2",
+          "pool": "standard",
+          "units": 2,
+          "released_at": null
+        },
+        {
+          "operation_id": "concurrent-job",
+          "operation_digest": "sha256:a214649604f898d5ad49ce7c0b1376f079f68055d2be846fe2a5ab05ddd8baeb",
+          "pool": "reserve",
+          "units": 4,
+          "released_at": 1796268199
+        }
+      ],
+      "duties": [
+        {
+          "operation_id": "alternative-job",
+          "receipt_id": "sha256:a6b6ca2affe949d71a1bc33ed6e06e8c50509b9539b36a20268b7b2a71a7d8d7",
+          "responsible": "scheduler-a",
+          "deadline": 1796268319,
+          "state": "PENDING",
+          "recovery": null
+        },
+        {
+          "operation_id": "concurrent-job",
+          "receipt_id": "sha256:14c3bd2c9caacbab73f47b8f614a26151305dcd9469631928288bee671604681",
+          "responsible": "scheduler-b",
+          "deadline": 1796268319,
+          "state": "SATISFIED",
+          "recovery": "sha256:b904afed323e651cf1e53e27922f390fd36a7bcddf3788737ca9a0ee2f140a74"
+        }
+      ],
+      "approval": {
+        "preferred-job": "GRANTED",
+        "concurrent-job": "CONSUMED"
+      }
+    },
+    "unsupported": {
+      "unapproved_registration": "operator approval for this provider and qualification is missing",
+      "normative_capacity": "unqualified specification profile or accounting model",
+      "normative_freshness": "unqualified requirement high-impact-allocation/current-pool",
+      "normative_combination": "unqualified specification profile or accounting model",
+      "unqualified_accounting_contract": "stale qualification or incompatible capability bindings",
+      "unqualified_witness_registration": "$.requirements[1].kind: 'approval' was expected"
+    },
+    "normative_evaluator_changes": 0,
+    "compiler_changes": 0,
+    "built_in_action_changes": 0
+  },
+  "repeat_observations": [
+    {
+      "run": 1,
+      "timings_from_run_start": {
+        "first_registration_seconds": 0.004678166937083006,
+        "first_compilation_seconds": 0.0363672086969018,
+        "first_protected_effect_seconds": 0.05938879167661071
+      },
+      "winner_pool": "reserve",
+      "contender_outcomes": [
+        {
+          "status": "REFUSED",
+          "code": "APP_CAPACITY_EXHAUSTED",
+          "used": 6,
+          "total": 7
+        },
+        {
+          "status": "OUTCOME_UNKNOWN",
+          "code": "FIXTURE_DROPPED_RESPONSE"
+        }
+      ],
+      "units_before_release": 6,
+      "units_after_release": 2,
+      "rollback_check": {
+        "fault": "fixture interrupted duty insertion",
+        "target_unchanged": true
+      },
+      "original_receipt_found": true
+    },
+    {
+      "run": 2,
+      "timings_from_run_start": {
+        "first_registration_seconds": 0.004789708647876978,
+        "first_compilation_seconds": 0.011168624740093946,
+        "first_protected_effect_seconds": 0.029960291925817728
+      },
+      "winner_pool": "reserve",
+      "contender_outcomes": [
+        {
+          "status": "REFUSED",
+          "code": "APP_CAPACITY_EXHAUSTED",
+          "used": 6,
+          "total": 7
+        },
+        {
+          "status": "OUTCOME_UNKNOWN",
+          "code": "FIXTURE_DROPPED_RESPONSE"
+        }
+      ],
+      "units_before_release": 6,
+      "units_after_release": 2,
+      "rollback_check": {
+        "fault": "fixture interrupted duty insertion",
+        "target_unchanged": true
+      },
+      "original_receipt_found": true
+    },
+    {
+      "run": 3,
+      "timings_from_run_start": {
+        "first_registration_seconds": 0.004765416961163282,
+        "first_compilation_seconds": 0.011363749857991934,
+        "first_protected_effect_seconds": 0.030989457853138447
+      },
+      "winner_pool": "reserve",
+      "contender_outcomes": [
+        {
+          "status": "REFUSED",
+          "code": "APP_CAPACITY_EXHAUSTED",
+          "used": 6,
+          "total": 7
+        },
+        {
+          "status": "OUTCOME_UNKNOWN",
+          "code": "FIXTURE_DROPPED_RESPONSE"
+        }
+      ],
+      "units_before_release": 6,
+      "units_after_release": 2,
+      "rollback_check": {
+        "fault": "fixture interrupted duty insertion",
+        "target_unchanged": true
+      },
+      "original_receipt_found": true
+    },
+    {
+      "run": 4,
+      "timings_from_run_start": {
+        "first_registration_seconds": 0.004822999704629183,
+        "first_compilation_seconds": 0.011505124624818563,
+        "first_protected_effect_seconds": 0.02959495782852173
+      },
+      "winner_pool": "priority",
+      "contender_outcomes": [
+        {
+          "status": "OUTCOME_UNKNOWN",
+          "code": "FIXTURE_DROPPED_RESPONSE"
+        },
+        {
+          "status": "REFUSED",
+          "code": "APP_CAPACITY_EXHAUSTED",
+          "used": 6,
+          "total": 7
+        }
+      ],
+      "units_before_release": 6,
+      "units_after_release": 2,
+      "rollback_check": {
+        "fault": "fixture interrupted duty insertion",
+        "target_unchanged": true
+      },
+      "original_receipt_found": true
+    },
+    {
+      "run": 5,
+      "timings_from_run_start": {
+        "first_registration_seconds": 0.004728084430098534,
+        "first_compilation_seconds": 0.01104395929723978,
+        "first_protected_effect_seconds": 0.030551709234714508
+      },
+      "winner_pool": "reserve",
+      "contender_outcomes": [
+        {
+          "status": "REFUSED",
+          "code": "APP_CAPACITY_EXHAUSTED",
+          "used": 6,
+          "total": 7
+        },
+        {
+          "status": "OUTCOME_UNKNOWN",
+          "code": "FIXTURE_DROPPED_RESPONSE"
+        }
+      ],
+      "units_before_release": 6,
+      "units_after_release": 2,
+      "rollback_check": {
+        "fault": "fixture interrupted duty insertion",
+        "target_unchanged": true
+      },
+      "original_receipt_found": true
+    }
+  ]
+}
