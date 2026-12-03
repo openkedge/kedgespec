@@ -1,0 +1,71 @@
+{
+  "profile": "KF-DISTRIBUTED-EXECUTION-CAPABILITIES-0.1-draft",
+  "reviewed_baseline": "abfe6a403f6bad56c49637b71c64d4ef64d6b69c",
+  "implementation": {
+    "target_authority_commit": "16fca1fc2d7da099de138f8214dfa9829f96a0b8",
+    "outcome_delivery_commit": "895608cf30fd8ea70e682692a8c1ae93fe68dcab"
+  },
+  "action": {
+    "native_action": "postgres.reservation.set.v1",
+    "version": "1.0",
+    "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+    "scope": "opt-in forward action, exact enrolled target resource and incarnation"
+  },
+  "protection_boundary": {
+    "engine": "PostgreSQL 18.3",
+    "writer": "qualified fixed SQL definer through an independently authenticated native target",
+    "serialization": "resource and authority row locks, exact transaction-bound write permit",
+    "commit": "resource mutation, original outcome, authority binding and effect event in one PostgreSQL transaction",
+    "administrative_assumptions": [
+      "Trusted SQL owner and host, fixed role and Unix socket custody",
+      "Retain the operator authority floor independently of the target database",
+      "Qualified target executor carries verified grant context",
+      "Enrolled scope accepts only the selected qualified writer"
+    ]
+  },
+  "revocation": {
+    "profile": "KF-POSTGRES-ACK-AUTHORITY-0.1-draft",
+    "native_api": "kf_composition.install_authority(jsonb)",
+    "effective_when": "target commits the exact authority publication under the resource row lock",
+    "required_for_dispatch": "exact external acknowledged floor, in-database authority, and signed grant ownership and policy identity",
+    "unavailable_target": "pending and unresolved",
+    "propagation": "operator-controlled, separately retained request and acknowledgment"
+  },
+  "consumption": {
+    "native_execution_grant": "separate etcd claim and dispatch authority",
+    "shared_single_use_witness_sets": "design_only",
+    "split_store_atomicity": "unsupported"
+  },
+  "outcome": {
+    "retention": "exact original attempt and bound receipt",
+    "lookup": "authenticated query role, independently correlated by attempt, root and grant",
+    "missing_outcome": "unknown; no terminal fence inferred"
+  },
+  "delivery": {
+    "profile": "KF-POSTGRES-EFFECT-EVENT-0.1-draft",
+    "native_apis": ["kf_composition.next_effect(text)", "kf_composition.ack_effect(text,bigint,text)"],
+    "semantics": "at_least_once",
+    "ordering": "transaction-serialized stream position with fixed tenant and target scope",
+    "consumer_requirement": "persist downstream work and deduplication by native event ID before acknowledgement"
+  },
+  "accounting": {
+    "leaf": "single resource reservation value",
+    "shared_additive_occupancy": "design_only"
+  },
+  "qualification": {
+    "static_compatibility": "verified for the named native action and SQL interfaces",
+    "disposable_native_execution": "verified for acknowledged authority and outcome delivery",
+    "single_host_process_separation": "verified for separate peer-authenticated PostgreSQL fixture sessions and shipping target role enrollment; one fixture OS UID",
+    "independent_cross_host": "pending",
+    "enterprise_operational_acceptance": "pending",
+    "evidence": "distributed-execution-native-evidence.json"
+  },
+  "unsupported": [
+    "Cross-store atomic consumption or shared additive occupancy",
+    "An inferred terminal fence from an absent outcome",
+    "Inverse effects on the enrolled forward scope",
+    "Automatic remote control-to-target publication",
+    "Joint rollback of database and external authority floor",
+    "Exactly-once consumer work, retention compaction or cross-host clock guarantees"
+  ]
+}

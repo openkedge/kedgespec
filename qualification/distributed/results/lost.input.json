@@ -1,0 +1,43 @@
+{
+  "mode": "lost",
+  "target_audience": "https://127.0.0.1:52838/dispatch",
+  "tenant": "tenant-42",
+  "subject": {
+    "iss": "https://login.example.org/tenant-42/v2.0",
+    "sub": "user-73a38d"
+  },
+  "workload": "spiffe://test/agent",
+  "required_scope": "capacity.reserve",
+  "resource": {
+    "id": "sql-flow-a272f516e9ce900b",
+    "incarnation": "db-2026-09-01"
+  },
+  "audience": "https://127.0.0.1:52837/mcp",
+  "registered_expected_version": 241,
+  "conflict_domain": "tenant-42:capacity:west",
+  "parameter_schema_digest": "e7ee9093ad716ccda9e6bd97d3b1006107a8df517d94e617c80a965d7bab2683",
+  "descriptor_digest": "01dd4ee7aec60118454ece32164c2688b8f499b5a523ad584d73fdd606a2c18a",
+  "policy_id": "tenant-42:policy:capacity",
+  "policy_epoch": 7,
+  "ownership_epoch": 5,
+  "evidence": {
+    "source_profile": "external-capacity-v1",
+    "obligation_id": "capacity",
+    "provider_id": "tenant-42:provider:sql-observer",
+    "provider_version": "1.0",
+    "signer": {
+      "key_id": "key-4",
+      "public_key_hex": "ca93ac1705187071d67b83c7ff0efe8108e8ec4530575d7726879333dbdabe7c"
+    },
+    "question": {
+      "id": "tenant-42:question:capacity",
+      "schema": "urn:kedgeflow:test:capacity-question:1.0",
+      "digest": "922ab05b3b6d4931f1a89ace77b0d6e3c7adb777db5ad9e91c4842110297acd6"
+    },
+    "result_schema_ref": {
+      "id": "tenant-42:result:capacity",
+      "schema": "urn:kedgeflow:test:capacity-result:1.0",
+      "digest": "372c1fcde3e23db0e5daa2eb4dd541be5996fbd4a17b5908aeca30ddc33345d9"
+    }
+  }
+}

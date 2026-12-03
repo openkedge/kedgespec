@@ -1,0 +1,92 @@
+{
+  "upstream": "493989c606a0e51b81c2d0af36b86a26ade47e6f",
+  "campaign": {
+    "status": "passed",
+    "scope": "disposable PostgreSQL peer fixture",
+    "cases": {
+      "control_interruption_and_unavailable_target": "durable pending; no installed acknowledgement",
+      "shipping_target_role_enrollment": "shipping target accepted dedicated roles and refused a legacy apply grant",
+      "pre_enrollment_repeatable_read": "stale writer aborted on the resource tuple",
+      "target_failure_before_commit": "provisional acknowledgement rolled back",
+      "lost_ack_duplicate_rollback_and_equivocation": "original acknowledgement recovered, conflicting epochs refused",
+      "stale_authority_and_legacy_writer": "no receipt and no target mutation",
+      "policy_rollover": "the original policy refused even with the same ownership epoch",
+      "concurrent_effect_and_authority_publication": "earlier effect committed, later stale attempt refused",
+      "stale_target_restore": "independently retained floor rejected both dispatches",
+      "unqualified_resource_compatibility": "legacy action and receipt unchanged"
+    },
+    "observed_target": {
+      "slot": {
+        "version": "2",
+        "reservation": "allocation-d"
+      },
+      "bootstrap": {
+        "version": "1",
+        "reservation": "free"
+      },
+      "unqualified": {
+        "version": "2",
+        "reservation": "allocation-7"
+      }
+    },
+    "retained_original": {
+      "status": "committed",
+      "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+      "request": {
+        "fence": 11,
+        "action": "postgres.reservation.set.v1",
+        "tenant": "composition-test",
+        "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+        "root_id": "root-d",
+        "resource": {
+          "id": "slot",
+          "incarnation": "generation-1"
+        },
+        "attempt_id": "attempt-d",
+        "expires_at": 1796279511216,
+        "reservation": "allocation-d",
+        "grant_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "conflict_domain": "shared-domain",
+        "expected_version": 1,
+        "gateway_workload": "spiffe://fixture.test/gateway"
+      },
+      "post_version": 2
+    },
+    "independently_retained_floor": "4444444444444444444444444444444444444444444444444444444444444444"
+  },
+  "legacy_sql_regression": {
+    "status": "passed",
+    "postgres": "postgres (PostgreSQL) 18.3",
+    "passed": 23,
+    "cases": [
+      "atomic effect and independently queried retained outcome",
+      "concurrent exact replay returns original without another update",
+      "attempt substitution and reused root or grant are refused",
+      "covered writers race: one version transition",
+      "version expiry domain fence deletion and recreation guards",
+      "transaction rollback retains neither effect nor outcome",
+      "absent lookup during in-flight transaction can precede commit",
+      "discarded commit reply resolved by lookup without dispatch",
+      "executor reader and agent role separation",
+      "closed malformed SQL records refuse before effect",
+      "server restart preserves outcome and replay conservation",
+      "peer HBA/ident parse; no trust/TCP; private socket mode",
+      "kernel peer permits exact target roles; unmapped agent login refuses",
+      "anchored fixture regex permits execution suffix; owner suffix refuses",
+      "wrong peer map refuses both roles; restored map preserves retained SQL outcomes",
+      "inverse: captured restore, exact original barrier, atomic restore and independent original query",
+      "inverse: concurrent replay, lost-reply query and conflicting/replacement identities cannot repeat either effect",
+      "inverse: stale fence/version/deadline and substituted original/snapshot/resource refuse without restoring",
+      "inverse: writer advance/recreation/inactive state and absent/noncommitted original cannot yield a barrier or restore",
+      "inverse: caller rollback undoes both original result and restore",
+      "inverse: deadline is rechecked after a contended resource lock",
+      "inverse: owner-only immutable snapshot and separated execution/query/barrier functions deny bypass",
+      "inverse: closed bounded records reject null, unknown, unsafe and cross-profile inputs"
+    ],
+    "migration_sha256": "e107b6637432216b2f6f3a2620c15a53547080af26625f6e51c3d27db5999b9e",
+    "compensation_migration_sha256": "5ce01a70bc061fad71f0a849676c810db9c577a0c24b4f05b809709c515cc596",
+    "authentication": "peer",
+    "scope": "disposable same-host Unix socket, one fixture OS UID, no independent account isolation"
+  },
+  "log_sha256": "8a9c4ed6db6109bd24c9a8439e82547f705e52f1a19fa6bb10900cb46136ea4f"
+}

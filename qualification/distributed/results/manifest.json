@@ -1,0 +1,65 @@
+{
+  "profile": "external-postgres-composition/0.1",
+  "qualification": "QUALIFIED_DISPOSABLE_NATIVE",
+  "deployment_classification": "STATIC_COMPATIBILITY_REQUIRES_OPERATOR_ENROLLMENT",
+  "cross_host": "BLOCKED_REMOTE_ENVIRONMENT",
+  "upstream": {
+    "reviewed_public_main": "abfe6a403f6bad56c49637b71c64d4ef64d6b69c",
+    "qualified_local_source": "493989c606a0e51b81c2d0af36b86a26ade47e6f",
+    "hosted_candidate_qualification": "pending"
+  },
+  "downstream": {
+    "previous_milestone": "e0744a0934fad61f806ca9f289e849339a33d0a4",
+    "verified_implementation": "07449ab86daad6366ef28c7c32acad9592ed3276"
+  },
+  "covered": [
+    "native scoped admission and grant",
+    "target-acknowledged forward authority",
+    "exact original-attempt recovery",
+    "native durable event delivery",
+    "consumer idempotent event-time duty creation"
+  ],
+  "unsupported": [
+    "shared consumable witness sets and approval",
+    "shared budget or verified capacity recovery credit",
+    "effect-bound evidence freshness",
+    "verified fulfillment or escalation delivery",
+    "terminal non-commit and reissue"
+  ],
+  "verification": {
+    "kedgespec_regression": {
+      "executed_and_skipped": 219,
+      "passed": 213,
+      "skipped": 6
+    },
+    "portable_conformance": {
+      "executed_and_skipped": 5,
+      "passed": 5,
+      "skipped": 0
+    },
+    "provider_native_fault_groups": {
+      "authority": 10,
+      "outbox": 6
+    },
+    "composition_integration_cases": 3,
+    "upstream_admission_and_concurrency_checks": 2,
+    "formal": "PASSED"
+  },
+  "files": {
+    "qualification/distributed/provider/distributed-execution-capabilities-v0.1.json": "509da83c741e96aff71fa7f309db71568e3fbf01d3826f5e18eb047b19187192",
+    "qualification/distributed/provider/distributed-execution-native-evidence.json": "84b9f262507c3a0b9a38fbcfe9281cd237547ada81bba4e6d386a0906c55b923",
+    "qualification/distributed/results/committed.bundle.json": "97eefacb28a26a53299ccd82c53a2a28607a5237a3fb5714fd31e211e7f7f214",
+    "qualification/distributed/results/committed.input.json": "3981a9ae618a82b6c571248fb0b1c9c4bb3fcab7f16a73c4edaf74cc07725c91",
+    "qualification/distributed/results/committed.trust.json": "c1d78fa4f5e43ab6c69edc46650c028c87f769191488306d655ee7105bc51d23",
+    "qualification/distributed/results/denied.input.json": "1914df827e6da2336cc65c75592a20e8acf87f277c71df9040a5a56c75ada0ed",
+    "qualification/distributed/results/formal-evidence.json": "d0e6096f6eadb7dfdd9333fe60284ef6b8616d9eca9354d01e9f303bcf013f71",
+    "qualification/distributed/results/lost.bundle.json": "56bf2c9cb9caf178f5232b52a01fd7af8c77593cc2390e0bae0f2d8042ebfa29",
+    "qualification/distributed/results/lost.input.json": "9677e02d95e8debbef516b201c817f9d57d1f62b761fc633c822998f25347a33",
+    "qualification/distributed/results/lost.trust.json": "719cfad7d0ed48cd27fbc3e471de2d5cc7a0f2ed93ca97d3d4d61f0bf63525b2",
+    "qualification/distributed/results/native-evidence.json": "9c5fc56c86784e96ac5a851b7f33d87e7fa4b9048d03ab33d5c7da320cb79d11",
+    "qualification/distributed/results/provider-authority-replay.json": "a6ec0e291c4c9af06a92570ddbdb8389989640b1c487a694065c68a0c5057f54",
+    "qualification/distributed/results/provider-outbox-replay.json": "25c4db036e7245d8457a39cc6abd74f3765eba695776d48514057142e84d5bb2",
+    "docs/milestones/19-distributed-composition.md": "9cb3cdb66a972ec11f35b1e652f155d76fb2163c96c31a49c26f812eb5069af9",
+    "schemas/kedgeflow-postgres-effect-event-pinned.schema.json": "f85ec125608142d1abdeabf521667937df482aa037f300cae1604e20ffa31287"
+  }
+}

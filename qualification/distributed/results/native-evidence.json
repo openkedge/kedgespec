@@ -1,0 +1,463 @@
+{
+  "status": "PASSED_DISPOSABLE_NATIVE",
+  "upstream": "493989c606a0e51b81c2d0af36b86a26ade47e6f",
+  "downstream_build_commit": "07449ab86daad6366ef28c7c32acad9592ed3276",
+  "provider_checks": [
+    "expired_or_unapproved_evidence_refused",
+    "one_claim_winner_for_concurrent_requests"
+  ],
+  "remote": "BLOCKED_REMOTE_ENVIRONMENT",
+  "cases": {
+    "committed": {
+      "adoption": {
+        "desired_governance": {
+          "mandatory_digest": "sha256:abc01f446a0da117b21677ccf8618bae4be011c69b6cbc4f19b4f533762e0f6d",
+          "revision": "m19-reservation-1",
+          "source_digest": "sha256:e2418037ce50f92e56de0b8c81943db6f2600b05e038105d57716c3df901a89e",
+          "unit": "m19-reservation"
+        },
+        "gateway": "OBSERVED_ADOPTION",
+        "desired_installation": "4bb4402c966094aef372f1f9478569b216c6baadea54b278b17b5e52c7c1d1d2",
+        "target_projection": {
+          "status": "installed",
+          "request": {
+            "id": "60183ccf7498475163e2121c0177e4d0a33d6dd5cc722ffe806b2af6ee372415",
+            "target": "https://127.0.0.1:52783/dispatch",
+            "tenant": "tenant-42",
+            "profile": "KF-POSTGRES-ACK-AUTHORITY-0.1-draft",
+            "resource": {
+              "id": "sql-flow-e0ef384c3fe7bd2b",
+              "incarnation": "db-2026-09-01"
+            },
+            "authority": {
+              "policy": {
+                "id": "tenant-42:policy:capacity",
+                "epoch": 7,
+                "digest": "76f79244bd527dc89a8fbb10acbb587ebdd95c811c42749e9ecfe3fec0b1c760"
+              },
+              "ownership_epoch": 5
+            },
+            "conflict_domain": "tenant-42:capacity:west"
+          },
+          "target_time_ms": 1796279936607
+        },
+        "revocation": "EFFECTIVE_AT_TARGET",
+        "adoption": "SCOPED_ADOPTION_OBSERVED"
+      },
+      "unreachable": {
+        "desired_governance": {
+          "mandatory_digest": "sha256:abc01f446a0da117b21677ccf8618bae4be011c69b6cbc4f19b4f533762e0f6d",
+          "revision": "m19-reservation-1",
+          "source_digest": "sha256:e2418037ce50f92e56de0b8c81943db6f2600b05e038105d57716c3df901a89e",
+          "unit": "m19-reservation"
+        },
+        "gateway": "OBSERVED_ADOPTION",
+        "desired_installation": "4bb4402c966094aef372f1f9478569b216c6baadea54b278b17b5e52c7c1d1d2",
+        "target_projection": null,
+        "revocation": "PENDING_OR_UNOBSERVED",
+        "adoption": "PARTIAL_ADOPTION"
+      },
+      "target": [
+        242,
+        1,
+        "booking:pilot"
+      ],
+      "before_target_install": {
+        "desired_governance": {
+          "mandatory_digest": "sha256:abc01f446a0da117b21677ccf8618bae4be011c69b6cbc4f19b4f533762e0f6d",
+          "revision": "m19-reservation-1",
+          "source_digest": "sha256:e2418037ce50f92e56de0b8c81943db6f2600b05e038105d57716c3df901a89e",
+          "unit": "m19-reservation"
+        },
+        "gateway": "UNRESOLVED",
+        "desired_installation": null,
+        "target_projection": null,
+        "revocation": "PENDING_OR_UNOBSERVED",
+        "adoption": "UNRESOLVED"
+      },
+      "before_dispatch_target": [
+        241,
+        0,
+        "unreserved"
+      ],
+      "refused_native_substitutions": [
+        "wrong_incarnation",
+        "stale_authority"
+      ],
+      "consumer_interruption": {
+        "missing_receipt": "UNKNOWN_LIABILITY_RETAINED",
+        "future_cursor_refused": true,
+        "observation_ms": 1796279938046
+      },
+      "delivery": {
+        "event": {
+          "id": "5893e6fca95511e77a7ad8fcb242eb01eb111bbd28d0ffd185b7a9bd77a55812",
+          "target": "https://127.0.0.1:52783/dispatch",
+          "tenant": "tenant-42",
+          "profile": "KF-POSTGRES-EFFECT-EVENT-0.1-draft",
+          "root_id": "kf-root-ba270189837be6f4f6c144e6c48fdccff1e9023535560d8778fdad9e2a141fe5",
+          "resource": {
+            "id": "sql-flow-e0ef384c3fe7bd2b",
+            "incarnation": "db-2026-09-01"
+          },
+          "authority": {
+            "policy": {
+              "id": "tenant-42:policy:capacity",
+              "epoch": 7,
+              "digest": "76f79244bd527dc89a8fbb10acbb587ebdd95c811c42749e9ecfe3fec0b1c760"
+            },
+            "ownership_epoch": 5
+          },
+          "operation": "2e7ea3d4deacff2c42007fd2aed8473fd2bd4c07be59b9c0564c25b0dea75154",
+          "attempt_id": "kf-T9Z_zvlhAvWyOvKuGwY04ELt",
+          "disposition": "committed",
+          "grant_digest": "0fa1156675c8c785d060e428a2a3a85dc8b91a89e58014bb573e1b0efc06da82",
+          "native_receipt": {
+            "status": "committed",
+            "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+            "request": {
+              "fence": 1,
+              "action": "postgres.reservation.set.v1",
+              "tenant": "tenant-42",
+              "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+              "root_id": "kf-root-ba270189837be6f4f6c144e6c48fdccff1e9023535560d8778fdad9e2a141fe5",
+              "resource": {
+                "id": "sql-flow-e0ef384c3fe7bd2b",
+                "incarnation": "db-2026-09-01"
+              },
+              "attempt_id": "kf-T9Z_zvlhAvWyOvKuGwY04ELt",
+              "expires_at": 1796279939000,
+              "reservation": "booking:pilot",
+              "grant_digest": "0fa1156675c8c785d060e428a2a3a85dc8b91a89e58014bb573e1b0efc06da82",
+              "conflict_domain": "tenant-42:capacity:west",
+              "expected_version": 241,
+              "gateway_workload": "spiffe://test/gateway"
+            },
+            "post_version": 242
+          },
+          "commit_sample_ms": 1796279937012,
+          "action_descriptor": {
+            "id": "postgres.reservation.set.v1",
+            "digest": "7410e790d044d45c50137a49b2e39a7dbb4a403dc41af7a061dfbbc482189c9d",
+            "version": "1.0"
+          },
+          "authority_publication": "60183ccf7498475163e2121c0177e4d0a33d6dd5cc722ffe806b2af6ee372415"
+        },
+        "position": 1
+      },
+      "duty": {
+        "deadline_seconds": 1,
+        "due_at_ms": 1796279938012,
+        "id": "sha256:1ffae2651ecfaad961c48fff39db5ec353108a8504f89a5c312ad03758212f0d",
+        "occurred_at_ms": 1796279937012,
+        "operation": "sha256:3fd24facbac8d5ab29719fd6bca299b9f2035bf82bdba61208b31ea57d20d14c",
+        "outcome": "reservation_reviewed",
+        "responsible": "reservation-agent",
+        "rule": "review-reservation",
+        "trigger": "5893e6fca95511e77a7ad8fcb242eb01eb111bbd28d0ffd185b7a9bd77a55812",
+        "violation_disposition": "operator_review"
+      },
+      "history": {
+        "upstream_commit": "493989c606a0e51b81c2d0af36b86a26ade47e6f",
+        "proposal": "2e7ea3d4deacff2c42007fd2aed8473fd2bd4c07be59b9c0564c25b0dea75154",
+        "grant": "0fa1156675c8c785d060e428a2a3a85dc8b91a89e58014bb573e1b0efc06da82",
+        "root": "kf-root-ba270189837be6f4f6c144e6c48fdccff1e9023535560d8778fdad9e2a141fe5",
+        "attempt": "kf-T9Z_zvlhAvWyOvKuGwY04ELt",
+        "witnesses": [
+          "d813e9034c77c1fc5ab59207612d940aaae3d8560e9d9921a2ce7f7adf721179"
+        ],
+        "status": "committed"
+      },
+      "duty_count": 1,
+      "lineage_graph": "sha256:cc08db5c03727e47c6f1514818cbab73595142bf1bc59aba3f9ef3b9a458c657",
+      "lineage_pins": {
+        "verifier_pin": "sha256:9ff7972584826f633d6c1d7f95e86b541b7f68af49335d264a6139212dce447b",
+        "trust_pin": "sha256:c1d78fa4f5e43ab6c69edc46650c028c87f769191488306d655ee7105bc51d23",
+        "retained_bundle": "sha256:97eefacb28a26a53299ccd82c53a2a28607a5237a3fb5714fd31e211e7f7f214"
+      },
+      "original_receipt": {
+        "status": "committed",
+        "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+        "request": {
+          "fence": 1,
+          "action": "postgres.reservation.set.v1",
+          "tenant": "tenant-42",
+          "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+          "root_id": "kf-root-ba270189837be6f4f6c144e6c48fdccff1e9023535560d8778fdad9e2a141fe5",
+          "resource": {
+            "id": "sql-flow-e0ef384c3fe7bd2b",
+            "incarnation": "db-2026-09-01"
+          },
+          "attempt_id": "kf-T9Z_zvlhAvWyOvKuGwY04ELt",
+          "expires_at": 1796279939000,
+          "reservation": "booking:pilot",
+          "grant_digest": "0fa1156675c8c785d060e428a2a3a85dc8b91a89e58014bb573e1b0efc06da82",
+          "conflict_domain": "tenant-42:capacity:west",
+          "expected_version": 241,
+          "gateway_workload": "spiffe://test/gateway"
+        },
+        "post_version": 242
+      }
+    },
+    "lost": {
+      "adoption": {
+        "desired_governance": {
+          "mandatory_digest": "sha256:0b2b54caa7d72162f189f02a7d91d2afdf91806a64e83dc27be77843e9c6a0d8",
+          "revision": "m19-reservation-1",
+          "source_digest": "sha256:e2418037ce50f92e56de0b8c81943db6f2600b05e038105d57716c3df901a89e",
+          "unit": "m19-reservation"
+        },
+        "gateway": "OBSERVED_ADOPTION",
+        "desired_installation": "eaa5ff0d957763b982efb14dab914f4856e449f096e4333cd4bf25d74f2a8440",
+        "target_projection": {
+          "status": "installed",
+          "request": {
+            "id": "27d32e8f369bd320207268746d3533d9069889b1149c7bd0c2a182f077f542d9",
+            "target": "https://127.0.0.1:52838/dispatch",
+            "tenant": "tenant-42",
+            "profile": "KF-POSTGRES-ACK-AUTHORITY-0.1-draft",
+            "resource": {
+              "id": "sql-flow-a272f516e9ce900b",
+              "incarnation": "db-2026-09-01"
+            },
+            "authority": {
+              "policy": {
+                "id": "tenant-42:policy:capacity",
+                "epoch": 7,
+                "digest": "b463d9ed8ed1b031d535e3eb5c3f4def892a3cd6bce019c16c977322d5a8af3e"
+              },
+              "ownership_epoch": 5
+            },
+            "conflict_domain": "tenant-42:capacity:west"
+          },
+          "target_time_ms": 1796279939409
+        },
+        "revocation": "EFFECTIVE_AT_TARGET",
+        "adoption": "SCOPED_ADOPTION_OBSERVED"
+      },
+      "unreachable": {
+        "desired_governance": {
+          "mandatory_digest": "sha256:0b2b54caa7d72162f189f02a7d91d2afdf91806a64e83dc27be77843e9c6a0d8",
+          "revision": "m19-reservation-1",
+          "source_digest": "sha256:e2418037ce50f92e56de0b8c81943db6f2600b05e038105d57716c3df901a89e",
+          "unit": "m19-reservation"
+        },
+        "gateway": "OBSERVED_ADOPTION",
+        "desired_installation": "eaa5ff0d957763b982efb14dab914f4856e449f096e4333cd4bf25d74f2a8440",
+        "target_projection": null,
+        "revocation": "PENDING_OR_UNOBSERVED",
+        "adoption": "PARTIAL_ADOPTION"
+      },
+      "target": [
+        242,
+        1,
+        "booking:pilot"
+      ],
+      "before_target_install": {
+        "desired_governance": {
+          "mandatory_digest": "sha256:0b2b54caa7d72162f189f02a7d91d2afdf91806a64e83dc27be77843e9c6a0d8",
+          "revision": "m19-reservation-1",
+          "source_digest": "sha256:e2418037ce50f92e56de0b8c81943db6f2600b05e038105d57716c3df901a89e",
+          "unit": "m19-reservation"
+        },
+        "gateway": "UNRESOLVED",
+        "desired_installation": null,
+        "target_projection": null,
+        "revocation": "PENDING_OR_UNOBSERVED",
+        "adoption": "UNRESOLVED"
+      },
+      "before_dispatch_target": [
+        241,
+        0,
+        "unreserved"
+      ],
+      "refused_native_substitutions": [
+        "wrong_incarnation",
+        "stale_authority"
+      ],
+      "consumer_interruption": {
+        "missing_receipt": "UNKNOWN_LIABILITY_RETAINED",
+        "future_cursor_refused": true,
+        "observation_ms": 1796279940825
+      },
+      "delivery": {
+        "event": {
+          "id": "3a103b2bd1aad90364388bb52927a23df6548865f2bf330b0da20d6e9aad9f02",
+          "target": "https://127.0.0.1:52838/dispatch",
+          "tenant": "tenant-42",
+          "profile": "KF-POSTGRES-EFFECT-EVENT-0.1-draft",
+          "root_id": "kf-root-72c86ece72392706041ca7746f7b9f2db7c00075bbbe869ab75263b32b12ead2",
+          "resource": {
+            "id": "sql-flow-a272f516e9ce900b",
+            "incarnation": "db-2026-09-01"
+          },
+          "authority": {
+            "policy": {
+              "id": "tenant-42:policy:capacity",
+              "epoch": 7,
+              "digest": "b463d9ed8ed1b031d535e3eb5c3f4def892a3cd6bce019c16c977322d5a8af3e"
+            },
+            "ownership_epoch": 5
+          },
+          "operation": "2bea2e82fb7ea64342db46665c79abfb9250f4ca559d877fa2a92f16abef43e1",
+          "attempt_id": "kf-04FAJwpRtYBIDstYeKItVntE",
+          "disposition": "committed",
+          "grant_digest": "c4cc44eeb7c5d6d4f780a61e9cad289a20435c6b941e8010890bdfff2e98e45e",
+          "native_receipt": {
+            "status": "committed",
+            "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+            "request": {
+              "fence": 1,
+              "action": "postgres.reservation.set.v1",
+              "tenant": "tenant-42",
+              "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+              "root_id": "kf-root-72c86ece72392706041ca7746f7b9f2db7c00075bbbe869ab75263b32b12ead2",
+              "resource": {
+                "id": "sql-flow-a272f516e9ce900b",
+                "incarnation": "db-2026-09-01"
+              },
+              "attempt_id": "kf-04FAJwpRtYBIDstYeKItVntE",
+              "expires_at": 1796279942000,
+              "reservation": "booking:pilot",
+              "grant_digest": "c4cc44eeb7c5d6d4f780a61e9cad289a20435c6b941e8010890bdfff2e98e45e",
+              "conflict_domain": "tenant-42:capacity:west",
+              "expected_version": 241,
+              "gateway_workload": "spiffe://test/gateway"
+            },
+            "post_version": 242
+          },
+          "commit_sample_ms": 1796279939792,
+          "action_descriptor": {
+            "id": "postgres.reservation.set.v1",
+            "digest": "01dd4ee7aec60118454ece32164c2688b8f499b5a523ad584d73fdd606a2c18a",
+            "version": "1.0"
+          },
+          "authority_publication": "27d32e8f369bd320207268746d3533d9069889b1149c7bd0c2a182f077f542d9"
+        },
+        "position": 2
+      },
+      "duty": {
+        "deadline_seconds": 1,
+        "due_at_ms": 1796279940792,
+        "id": "sha256:db4b87fc3d6b8f44510a61e3437bdc492e2295caf56c7dfc67364bfa510ebf72",
+        "occurred_at_ms": 1796279939792,
+        "operation": "sha256:db60f4651d227f690cdecc356d7083deb410ce3a3dba44c716a2e3bed723302c",
+        "outcome": "reservation_reviewed",
+        "responsible": "reservation-agent",
+        "rule": "review-reservation",
+        "trigger": "3a103b2bd1aad90364388bb52927a23df6548865f2bf330b0da20d6e9aad9f02",
+        "violation_disposition": "operator_review"
+      },
+      "history": {
+        "upstream_commit": "493989c606a0e51b81c2d0af36b86a26ade47e6f",
+        "proposal": "2bea2e82fb7ea64342db46665c79abfb9250f4ca559d877fa2a92f16abef43e1",
+        "grant": "c4cc44eeb7c5d6d4f780a61e9cad289a20435c6b941e8010890bdfff2e98e45e",
+        "root": "kf-root-72c86ece72392706041ca7746f7b9f2db7c00075bbbe869ab75263b32b12ead2",
+        "attempt": "kf-04FAJwpRtYBIDstYeKItVntE",
+        "witnesses": [
+          "c1f06b0acf31c5a4351690685a38ccbc315599c108938395472d040413dd1229"
+        ],
+        "status": "committed"
+      },
+      "duty_count": 1,
+      "lineage_graph": "sha256:cd170d47951c1c4f6937e6d023c5da0d3cd485c605c5a5542b9a3f7ce6e54707",
+      "lineage_pins": {
+        "verifier_pin": "sha256:9ff7972584826f633d6c1d7f95e86b541b7f68af49335d264a6139212dce447b",
+        "trust_pin": "sha256:719cfad7d0ed48cd27fbc3e471de2d5cc7a0f2ed93ca97d3d4d61f0bf63525b2",
+        "retained_bundle": "sha256:56bf2c9cb9caf178f5232b52a01fd7af8c77593cc2390e0bae0f2d8042ebfa29"
+      },
+      "original_receipt": {
+        "status": "committed",
+        "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+        "request": {
+          "fence": 1,
+          "action": "postgres.reservation.set.v1",
+          "tenant": "tenant-42",
+          "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+          "root_id": "kf-root-72c86ece72392706041ca7746f7b9f2db7c00075bbbe869ab75263b32b12ead2",
+          "resource": {
+            "id": "sql-flow-a272f516e9ce900b",
+            "incarnation": "db-2026-09-01"
+          },
+          "attempt_id": "kf-04FAJwpRtYBIDstYeKItVntE",
+          "expires_at": 1796279942000,
+          "reservation": "booking:pilot",
+          "grant_digest": "c4cc44eeb7c5d6d4f780a61e9cad289a20435c6b941e8010890bdfff2e98e45e",
+          "conflict_domain": "tenant-42:capacity:west",
+          "expected_version": 241,
+          "gateway_workload": "spiffe://test/gateway"
+        },
+        "post_version": 242
+      }
+    },
+    "denied": {
+      "adoption": {
+        "desired_governance": {
+          "mandatory_digest": "sha256:805f69de31f895767d8ebca4a053416e10fcffa40bcb8ef87684a6b3273ecab4",
+          "revision": "m19-reservation-1",
+          "source_digest": "sha256:9b4b796bb7419028a71d60b16a6cb28f87219d04316487882a1d2a31ebf961ed",
+          "unit": "m19-reservation"
+        },
+        "gateway": "OBSERVED_ADOPTION",
+        "desired_installation": "70b4daa22e20cf9536aaf0b5769bf9611fe38592a2f8d68f254ecb624fa50bd9",
+        "target_projection": {
+          "status": "installed",
+          "request": {
+            "id": "91a272be4cdb142c636e10d2df17296c09b4f5c1e2c20cd54aee1af301fea242",
+            "target": "https://127.0.0.1:52821/dispatch",
+            "tenant": "tenant-42",
+            "profile": "KF-POSTGRES-ACK-AUTHORITY-0.1-draft",
+            "resource": {
+              "id": "sql-flow-b4e699a8225eee1b",
+              "incarnation": "db-2026-09-01"
+            },
+            "authority": {
+              "policy": {
+                "id": "tenant-42:policy:capacity",
+                "epoch": 7,
+                "digest": "a72760f2ead2d42ebcd1c4b45fd685970a861b57f2c0d94c0f496627bb1350d8"
+              },
+              "ownership_epoch": 5
+            },
+            "conflict_domain": "tenant-42:capacity:west"
+          },
+          "target_time_ms": 1796279938782
+        },
+        "revocation": "EFFECTIVE_AT_TARGET",
+        "adoption": "SCOPED_ADOPTION_OBSERVED"
+      },
+      "unreachable": {
+        "desired_governance": {
+          "mandatory_digest": "sha256:805f69de31f895767d8ebca4a053416e10fcffa40bcb8ef87684a6b3273ecab4",
+          "revision": "m19-reservation-1",
+          "source_digest": "sha256:9b4b796bb7419028a71d60b16a6cb28f87219d04316487882a1d2a31ebf961ed",
+          "unit": "m19-reservation"
+        },
+        "gateway": "OBSERVED_ADOPTION",
+        "desired_installation": "70b4daa22e20cf9536aaf0b5769bf9611fe38592a2f8d68f254ecb624fa50bd9",
+        "target_projection": null,
+        "revocation": "PENDING_OR_UNOBSERVED",
+        "adoption": "PARTIAL_ADOPTION"
+      },
+      "target": [
+        241,
+        0,
+        "unreserved"
+      ],
+      "before_target_install": {
+        "desired_governance": {
+          "mandatory_digest": "sha256:805f69de31f895767d8ebca4a053416e10fcffa40bcb8ef87684a6b3273ecab4",
+          "revision": "m19-reservation-1",
+          "source_digest": "sha256:9b4b796bb7419028a71d60b16a6cb28f87219d04316487882a1d2a31ebf961ed",
+          "unit": "m19-reservation"
+        },
+        "gateway": "UNRESOLVED",
+        "desired_installation": null,
+        "target_projection": null,
+        "revocation": "PENDING_OR_UNOBSERVED",
+        "adoption": "UNRESOLVED"
+      }
+    }
+  },
+  "log_sha256": "sha256:83ba21773b2459e54f24b1e5b46a4e5ddaed805a63b49c43cb7e8c8e1a0e47b4"
+}

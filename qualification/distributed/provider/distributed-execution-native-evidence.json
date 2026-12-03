@@ -1,0 +1,422 @@
+{
+  "profile": "KF-DISTRIBUTED-EXECUTION-EVIDENCE-0.1-draft",
+  "platform": "Darwin ARM64 disposable same-host fixture",
+  "toolchain": {
+    "rust": "1.98.0",
+    "postgresql": "18.3",
+    "etcd": "3.6.5",
+    "node": "25.2.1",
+    "python": "3.13.9"
+  },
+  "reviewed_baseline": "abfe6a403f6bad56c49637b71c64d4ef64d6b69c",
+  "hosted_baseline": {
+    "upstream_ci": "https://github.com/openkedge/kedgeflow/actions/runs/45346314722",
+    "upstream_jobs_passed": 11,
+    "downstream_disposable_sql": "https://github.com/openkedge/kedgespec/actions/runs/46995464500"
+  },
+  "local_python": {
+    "reviewed_baseline": {
+      "passed": 249,
+      "subtests_passed": 6
+    },
+    "updated_checkout": {
+      "passed": 249,
+      "subtests_passed": 6
+    }
+  },
+  "local_focused_rust": {
+    "passed": 21,
+    "failed": 0,
+    "etcd": "3.6.5"
+  },
+  "local_workspace_native": {
+    "status": "PASSED_ACROSS_PARTITIONED_RUNS",
+    "scope": "local Rust workspace/all-targets with real etcd, Node and PostgreSQL; live Kubernetes campaign excluded",
+    "passed": 630,
+    "ignored": 0,
+    "filtered": 30,
+    "fixture_replay": {
+      "initial_failure_tests": [
+        "ordinary_principal_audit_stages_only_a_fully_approved_batch",
+        "staging_preserves_atomic_custody_and_refuses_links_or_widening"
+      ],
+      "reason": "Darwin shared temporary directory inherited a group different from the fixture publisher's primary group",
+      "replay": "a private temporary parent with the publisher's group; no production permissions changed",
+      "ledger_credentials_passed": 3
+    }
+  },
+  "baseline_postgres_peer_and_recovery": {
+    "status": "passed",
+    "postgres": "postgres (PostgreSQL) 18.3",
+    "passed": 26,
+    "cases": [
+      "atomic effect and independently queried retained outcome",
+      "concurrent exact replay returns original without another update",
+      "attempt substitution and reused root or grant are refused",
+      "covered writers race: one version transition",
+      "version expiry domain fence deletion and recreation guards",
+      "transaction rollback retains neither effect nor outcome",
+      "absent lookup during in-flight transaction can precede commit",
+      "discarded commit reply resolved by lookup without dispatch",
+      "executor reader and agent role separation",
+      "closed malformed SQL records refuse before effect",
+      "server restart preserves outcome and replay conservation",
+      "peer HBA/ident parse; no trust/TCP; private socket mode",
+      "kernel peer permits exact target roles; unmapped agent login refuses",
+      "anchored fixture regex permits execution suffix; owner suffix refuses",
+      "wrong peer map refuses both roles; restored map preserves retained SQL outcomes",
+      "stale logical SQL dump restores behind application connection fence",
+      "lost original commit remains externally retained and unresolved; no redispatch",
+      "new resource incarnation; fresh storage workload satisfies declared fixture budget",
+      "inverse: captured restore, exact original barrier, atomic restore and independent original query",
+      "inverse: concurrent replay, lost-reply query and conflicting/replacement identities cannot repeat either effect",
+      "inverse: stale fence/version/deadline and substituted original/snapshot/resource refuse without restoring",
+      "inverse: writer advance/recreation/inactive state and absent/noncommitted original cannot yield a barrier or restore",
+      "inverse: caller rollback undoes both original result and restore",
+      "inverse: deadline is rechecked after a contended resource lock",
+      "inverse: owner-only immutable snapshot and separated execution/query/barrier functions deny bypass",
+      "inverse: closed bounded records reject null, unknown, unsafe and cross-profile inputs"
+    ],
+    "migration_sha256": "e107b6637432216b2f6f3a2620c15a53547080af26625f6e51c3d27db5999b9e",
+    "compensation_migration_sha256": "5ce01a70bc061fad71f0a849676c810db9c577a0c24b4f05b809709c515cc596",
+    "authentication": "peer",
+    "recovery_rehearsal": {
+      "profile": "KF-POSTGRES-RESTORE-0.1-draft",
+      "status": "passed",
+      "backup_sha256": "af3f55e18a085fdaf206468616175b30d01c81d63d142d3aec5614960da20f58",
+      "original_external_history": {
+        "request": {
+          "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+          "action": "postgres.reservation.set.v1",
+          "tenant": "tenant",
+          "conflict_domain": "restore-rehearsal",
+          "attempt_id": "original",
+          "grant_digest": "0682c5f2076f099c34cfdd15a9e063849ed437a49677e6fcc5b4198c76575be5",
+          "root_id": "root-original",
+          "resource": {
+            "id": "slot",
+            "incarnation": "before-restore"
+          },
+          "expected_version": 1,
+          "fence": 1,
+          "reservation": "booking-original",
+          "gateway_workload": "spiffe://example.org/gateway",
+          "expires_at": 1796276687674
+        },
+        "observed_commit": {
+          "status": "committed",
+          "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+          "request": {
+            "fence": 1,
+            "action": "postgres.reservation.set.v1",
+            "tenant": "tenant",
+            "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+            "root_id": "root-original",
+            "resource": {
+              "id": "slot",
+              "incarnation": "before-restore"
+            },
+            "attempt_id": "original",
+            "expires_at": 1796276687674,
+            "reservation": "booking-original",
+            "grant_digest": "0682c5f2076f099c34cfdd15a9e063849ed437a49677e6fcc5b4198c76575be5",
+            "conflict_domain": "restore-rehearsal",
+            "expected_version": 1,
+            "gateway_workload": "spiffe://example.org/gateway"
+          },
+          "post_version": 2
+        }
+      },
+      "original_lookup_after_stale_restore": null,
+      "original_state": "unresolved_external_commit_missing_from_restored_sql",
+      "authority_consumption_tested": false,
+      "original_redispatches": 0,
+      "application_connection_fence": "refused",
+      "restored_incarnation": "after-restore",
+      "storage_budget": {
+        "counts": {
+          "attempted": 16,
+          "committed": 16,
+          "refused": 0,
+          "unresolved": 0
+        },
+        "dispatch": {
+          "p50_ms": 5.486458,
+          "p95_ms": 6.031792,
+          "max_ms": 6.031792
+        },
+        "query": {
+          "p50_ms": 4.137792,
+          "p95_ms": 5.80975,
+          "max_ms": 5.80975
+        },
+        "p95_budget_ms": 3000
+      },
+      "scope": "disposable logical SQL backup and storage-only timings; no automatic service resume or enterprise acceptance"
+    },
+    "scope": "disposable same-host Unix socket, one fixture OS UID, no independent account isolation"
+  },
+  "acknowledged_authority": {
+    "campaign": {
+      "status": "passed",
+      "scope": "disposable PostgreSQL peer fixture",
+      "cases": {
+        "control_interruption_and_unavailable_target": "durable pending; no installed acknowledgement",
+        "shipping_target_role_enrollment": "shipping target accepted dedicated roles and refused a legacy apply grant",
+        "pre_enrollment_repeatable_read": "stale writer aborted on the resource tuple",
+        "target_failure_before_commit": "provisional acknowledgement rolled back",
+        "lost_ack_duplicate_rollback_and_equivocation": "original acknowledgement recovered, conflicting epochs refused",
+        "stale_authority_and_legacy_writer": "no receipt and no target mutation",
+        "policy_rollover": "the original policy refused even with the same ownership epoch",
+        "concurrent_effect_and_authority_publication": "earlier effect committed, later stale attempt refused",
+        "stale_target_restore": "independently retained floor rejected both dispatches",
+        "unqualified_resource_compatibility": "legacy action and receipt unchanged"
+      },
+      "observed_target": {
+        "slot": {
+          "version": "2",
+          "reservation": "allocation-d"
+        },
+        "bootstrap": {
+          "version": "1",
+          "reservation": "free"
+        },
+        "unqualified": {
+          "version": "2",
+          "reservation": "allocation-7"
+        }
+      },
+      "retained_original": {
+        "status": "committed",
+        "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+        "request": {
+          "fence": 11,
+          "action": "postgres.reservation.set.v1",
+          "tenant": "composition-test",
+          "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+          "root_id": "root-d",
+          "resource": {
+            "id": "slot",
+            "incarnation": "generation-1"
+          },
+          "attempt_id": "attempt-d",
+          "expires_at": 1796277777500,
+          "reservation": "allocation-d",
+          "grant_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "conflict_domain": "shared-domain",
+          "expected_version": 1,
+          "gateway_workload": "spiffe://fixture.test/gateway"
+        },
+        "post_version": 2
+      },
+      "independently_retained_floor": "4444444444444444444444444444444444444444444444444444444444444444"
+    },
+    "legacy_sql_regression": {
+      "status": "passed",
+      "postgres": "postgres (PostgreSQL) 18.3",
+      "passed": 23,
+      "cases": [
+        "atomic effect and independently queried retained outcome",
+        "concurrent exact replay returns original without another update",
+        "attempt substitution and reused root or grant are refused",
+        "covered writers race: one version transition",
+        "version expiry domain fence deletion and recreation guards",
+        "transaction rollback retains neither effect nor outcome",
+        "absent lookup during in-flight transaction can precede commit",
+        "discarded commit reply resolved by lookup without dispatch",
+        "executor reader and agent role separation",
+        "closed malformed SQL records refuse before effect",
+        "server restart preserves outcome and replay conservation",
+        "peer HBA/ident parse; no trust/TCP; private socket mode",
+        "kernel peer permits exact target roles; unmapped agent login refuses",
+        "anchored fixture regex permits execution suffix; owner suffix refuses",
+        "wrong peer map refuses both roles; restored map preserves retained SQL outcomes",
+        "inverse: captured restore, exact original barrier, atomic restore and independent original query",
+        "inverse: concurrent replay, lost-reply query and conflicting/replacement identities cannot repeat either effect",
+        "inverse: stale fence/version/deadline and substituted original/snapshot/resource refuse without restoring",
+        "inverse: writer advance/recreation/inactive state and absent/noncommitted original cannot yield a barrier or restore",
+        "inverse: caller rollback undoes both original result and restore",
+        "inverse: deadline is rechecked after a contended resource lock",
+        "inverse: owner-only immutable snapshot and separated execution/query/barrier functions deny bypass",
+        "inverse: closed bounded records reject null, unknown, unsafe and cross-profile inputs"
+      ],
+      "migration_sha256": "e107b6637432216b2f6f3a2620c15a53547080af26625f6e51c3d27db5999b9e",
+      "compensation_migration_sha256": "5ce01a70bc061fad71f0a849676c810db9c577a0c24b4f05b809709c515cc596",
+      "authentication": "peer",
+      "scope": "disposable same-host Unix socket, one fixture OS UID, no independent account isolation"
+    }
+  },
+  "native_outcome_delivery": {
+    "campaign": {
+      "status": "passed",
+      "scope": "disposable PostgreSQL peer fixture",
+      "cases": {
+        "authenticated_scope": "separate peer logins; unauthorized subscription and DML refused",
+        "atomic_rollback": "event failure rolled back effect, original receipt and cursor allocation",
+        "durable_commit_and_cursor_order": "two committed rows, consecutive outbox positions",
+        "offline_consumer_and_late_delivery": "original native receipt returned with stable id",
+        "restart_during_cursor_advance": "cursor transaction rolled back and redelivered",
+        "acknowledgement_loss_duplicate_and_out_of_order": "deduplicated exact acknowledgements; no skipped event"
+      },
+      "observed_outcomes": [
+        {
+          "id": "111ac5ce83c29bd424439e08ff397eb801cb8f74b0bc5b58e66ff80ec0b5d5d9",
+          "target": "https://target.invalid/reservations",
+          "tenant": "composition-test",
+          "profile": "KF-POSTGRES-EFFECT-EVENT-0.1-draft",
+          "root_id": "root-a",
+          "resource": {
+            "id": "slot",
+            "incarnation": "generation-1"
+          },
+          "authority": {
+            "policy": {
+              "id": "fixture-policy",
+              "epoch": 1,
+              "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            },
+            "ownership_epoch": 1
+          },
+          "operation": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "attempt_id": "attempt-a",
+          "disposition": "committed",
+          "grant_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "native_receipt": {
+            "status": "committed",
+            "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+            "request": {
+              "fence": 11,
+              "action": "postgres.reservation.set.v1",
+              "tenant": "composition-test",
+              "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+              "root_id": "root-a",
+              "resource": {
+                "id": "slot",
+                "incarnation": "generation-1"
+              },
+              "attempt_id": "attempt-a",
+              "expires_at": 1796277593215,
+              "reservation": "allocation-a",
+              "grant_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "conflict_domain": "shared-domain",
+              "expected_version": 1,
+              "gateway_workload": "spiffe://fixture.test/gateway"
+            },
+            "post_version": 2
+          },
+          "commit_sample_ms": 1796277548261,
+          "action_descriptor": {
+            "id": "native:action:reservation-set",
+            "digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "version": "1.0"
+          },
+          "authority_publication": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "id": "8c3b700e5d90ad7e5d2e2d09ae75974cb8bd32de85f4a207377d6d65744cb97b",
+          "target": "https://target.invalid/reservations",
+          "tenant": "composition-test",
+          "profile": "KF-POSTGRES-EFFECT-EVENT-0.1-draft",
+          "root_id": "root-b",
+          "resource": {
+            "id": "parallel",
+            "incarnation": "generation-1"
+          },
+          "authority": {
+            "policy": {
+              "id": "fixture-policy",
+              "epoch": 1,
+              "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            },
+            "ownership_epoch": 1
+          },
+          "operation": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "attempt_id": "attempt-b",
+          "disposition": "committed",
+          "grant_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "native_receipt": {
+            "status": "committed",
+            "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+            "request": {
+              "fence": 11,
+              "action": "postgres.reservation.set.v1",
+              "tenant": "composition-test",
+              "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+              "root_id": "root-b",
+              "resource": {
+                "id": "parallel",
+                "incarnation": "generation-1"
+              },
+              "attempt_id": "attempt-b",
+              "expires_at": 1796277593262,
+              "reservation": "allocation-b",
+              "grant_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "conflict_domain": "shared-domain",
+              "expected_version": 1,
+              "gateway_workload": "spiffe://fixture.test/gateway"
+            },
+            "post_version": 2
+          },
+          "commit_sample_ms": 1796277548271,
+          "action_descriptor": {
+            "id": "native:action:reservation-set",
+            "digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "version": "1.0"
+          },
+          "authority_publication": "2222222222222222222222222222222222222222222222222222222222222222"
+        }
+      ]
+    },
+    "legacy_sql_regression": {
+      "status": "passed",
+      "postgres": "postgres (PostgreSQL) 18.3",
+      "passed": 23,
+      "cases": [
+        "atomic effect and independently queried retained outcome",
+        "concurrent exact replay returns original without another update",
+        "attempt substitution and reused root or grant are refused",
+        "covered writers race: one version transition",
+        "version expiry domain fence deletion and recreation guards",
+        "transaction rollback retains neither effect nor outcome",
+        "absent lookup during in-flight transaction can precede commit",
+        "discarded commit reply resolved by lookup without dispatch",
+        "executor reader and agent role separation",
+        "closed malformed SQL records refuse before effect",
+        "server restart preserves outcome and replay conservation",
+        "peer HBA/ident parse; no trust/TCP; private socket mode",
+        "kernel peer permits exact target roles; unmapped agent login refuses",
+        "anchored fixture regex permits execution suffix; owner suffix refuses",
+        "wrong peer map refuses both roles; restored map preserves retained SQL outcomes",
+        "inverse: captured restore, exact original barrier, atomic restore and independent original query",
+        "inverse: concurrent replay, lost-reply query and conflicting/replacement identities cannot repeat either effect",
+        "inverse: stale fence/version/deadline and substituted original/snapshot/resource refuse without restoring",
+        "inverse: writer advance/recreation/inactive state and absent/noncommitted original cannot yield a barrier or restore",
+        "inverse: caller rollback undoes both original result and restore",
+        "inverse: deadline is rechecked after a contended resource lock",
+        "inverse: owner-only immutable snapshot and separated execution/query/barrier functions deny bypass",
+        "inverse: closed bounded records reject null, unknown, unsafe and cross-profile inputs"
+      ],
+      "migration_sha256": "e107b6637432216b2f6f3a2620c15a53547080af26625f6e51c3d27db5999b9e",
+      "compensation_migration_sha256": "5ce01a70bc061fad71f0a849676c810db9c577a0c24b4f05b809709c515cc596",
+      "authentication": "peer",
+      "scope": "disposable same-host Unix socket, one fixture OS UID, no independent account isolation"
+    }
+  },
+  "input_sha256": {
+    "migrations/postgres/0003-acknowledged-authority.sql": "c9f0487ac27b1ba3904503b61aaa7495ab964a83e50fb9f73cadaa0b46209f37",
+    "migrations/postgres/0004-native-effect-outbox.sql": "45678d31a44fd3c4c6ee50fd10f46699e33abbd314aed59d66eb9963e7786fbd",
+    "crates/kedgeflow/src/postgres_action.rs": "b0678a11182a9fc3644e8af63ce1e7925cfb662777da0573fca6bb641bdff140",
+    "crates/kedgeflow/src/postgres_adapter.rs": "b5fc3c815206cabadb05283d740e89f6613f7638c896f3dc75baf9395248c9de",
+    "crates/kedgeflow/src/postgres_authority.rs": "51309ce3fc19b29b3f01e16e458ad47f9eac922cead29fe671890ac59cb0691d",
+    "crates/kedgeflow/src/postgres_compensation.rs": "90688a876f65c352c232382b0023296eb3e6e19d32a0df76269d4e89c649a029",
+    "crates/kedgeflow/src/postgres_config.rs": "543b225ded392546f80c3b148d5940997d91b502e6733f62bf41c061e7d8a28c",
+    "crates/kedgeflow/src/postgres_custody.rs": "e317e41499ec3a132339e1f8ebb2a18f9067ade605928148ed46e17d121eaf5c",
+    "crates/kedgeflow/src/postgres_socket.rs": "c845b77787784b12d0682d9e597d73af5198da6f5a1298f25f141010c9fadf86",
+    "crates/kedgeflow/src/postgres_store.rs": "2233dcda2966212fe9310b471cc4676696bc21ca5e5141ee3876531235df82e7",
+    "crates/kedgeflow/src/postgres_target.rs": "db41b02e93d4f988298f32dacd47b9b6531d19541c34c2317d99875aa40df0f9",
+    "crates/kedgeflow/src/bin/kf-postgres-target.rs": "1526f0c5c9fc72505662fe7c8d2b284c7700a3b8baf92e540ea422a82a14e3e4",
+    "scripts/postgres-authority.py": "470d2a6788403c2a8e96e13465a24767cbe45342d49e722ecfc0ecc3ba530a3f",
+    "scripts/qualify-postgres-authority.py": "bca5628c4f10a686c4efcef759eb7f24b7ce89ce168b4137ac292a420e2fc1ec",
+    "scripts/qualify-postgres-outbox.py": "65be5920012b0823a6cf4dd42e9ed8a795945e2cdcd82ae8d3c4b880b876d6e4"
+  }
+}

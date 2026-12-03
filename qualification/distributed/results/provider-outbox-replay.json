@@ -1,0 +1,158 @@
+{
+  "upstream": "493989c606a0e51b81c2d0af36b86a26ade47e6f",
+  "campaign": {
+    "status": "passed",
+    "scope": "disposable PostgreSQL peer fixture",
+    "cases": {
+      "authenticated_scope": "separate peer logins; unauthorized subscription and DML refused",
+      "atomic_rollback": "event failure rolled back effect, original receipt and cursor allocation",
+      "durable_commit_and_cursor_order": "two committed rows, consecutive outbox positions",
+      "offline_consumer_and_late_delivery": "original native receipt returned with stable id",
+      "restart_during_cursor_advance": "cursor transaction rolled back and redelivered",
+      "acknowledgement_loss_duplicate_and_out_of_order": "deduplicated exact acknowledgements; no skipped event"
+    },
+    "observed_outcomes": [
+      {
+        "id": "ce1766fdf7174ec5c82fb590aff7f2b177ddb4e45b5bfb8098c15f2bdccd5309",
+        "target": "https://target.invalid/reservations",
+        "tenant": "composition-test",
+        "profile": "KF-POSTGRES-EFFECT-EVENT-0.1-draft",
+        "root_id": "root-a",
+        "resource": {
+          "id": "slot",
+          "incarnation": "generation-1"
+        },
+        "authority": {
+          "policy": {
+            "id": "fixture-policy",
+            "epoch": 1,
+            "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "ownership_epoch": 1
+        },
+        "operation": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "attempt_id": "attempt-a",
+        "disposition": "committed",
+        "grant_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "native_receipt": {
+          "status": "committed",
+          "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+          "request": {
+            "fence": 11,
+            "action": "postgres.reservation.set.v1",
+            "tenant": "composition-test",
+            "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+            "root_id": "root-a",
+            "resource": {
+              "id": "slot",
+              "incarnation": "generation-1"
+            },
+            "attempt_id": "attempt-a",
+            "expires_at": 1796279518211,
+            "reservation": "allocation-a",
+            "grant_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "conflict_domain": "shared-domain",
+            "expected_version": 1,
+            "gateway_workload": "spiffe://fixture.test/gateway"
+          },
+          "post_version": 2
+        },
+        "commit_sample_ms": 1796279473278,
+        "action_descriptor": {
+          "id": "native:action:reservation-set",
+          "digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "version": "1.0"
+        },
+        "authority_publication": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      {
+        "id": "bb829a2003d8f73e155dc58743ceae4d9a20abb0f34e7b2c21ce263ee532da12",
+        "target": "https://target.invalid/reservations",
+        "tenant": "composition-test",
+        "profile": "KF-POSTGRES-EFFECT-EVENT-0.1-draft",
+        "root_id": "root-b",
+        "resource": {
+          "id": "parallel",
+          "incarnation": "generation-1"
+        },
+        "authority": {
+          "policy": {
+            "id": "fixture-policy",
+            "epoch": 1,
+            "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "ownership_epoch": 1
+        },
+        "operation": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "attempt_id": "attempt-b",
+        "disposition": "committed",
+        "grant_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "native_receipt": {
+          "status": "committed",
+          "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+          "request": {
+            "fence": 11,
+            "action": "postgres.reservation.set.v1",
+            "tenant": "composition-test",
+            "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+            "root_id": "root-b",
+            "resource": {
+              "id": "parallel",
+              "incarnation": "generation-1"
+            },
+            "attempt_id": "attempt-b",
+            "expires_at": 1796279518279,
+            "reservation": "allocation-b",
+            "grant_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "conflict_domain": "shared-domain",
+            "expected_version": 1,
+            "gateway_workload": "spiffe://fixture.test/gateway"
+          },
+          "post_version": 2
+        },
+        "commit_sample_ms": 1796279473292,
+        "action_descriptor": {
+          "id": "native:action:reservation-set",
+          "digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "version": "1.0"
+        },
+        "authority_publication": "2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    ]
+  },
+  "legacy_sql_regression": {
+    "status": "passed",
+    "postgres": "postgres (PostgreSQL) 18.3",
+    "passed": 23,
+    "cases": [
+      "atomic effect and independently queried retained outcome",
+      "concurrent exact replay returns original without another update",
+      "attempt substitution and reused root or grant are refused",
+      "covered writers race: one version transition",
+      "version expiry domain fence deletion and recreation guards",
+      "transaction rollback retains neither effect nor outcome",
+      "absent lookup during in-flight transaction can precede commit",
+      "discarded commit reply resolved by lookup without dispatch",
+      "executor reader and agent role separation",
+      "closed malformed SQL records refuse before effect",
+      "server restart preserves outcome and replay conservation",
+      "peer HBA/ident parse; no trust/TCP; private socket mode",
+      "kernel peer permits exact target roles; unmapped agent login refuses",
+      "anchored fixture regex permits execution suffix; owner suffix refuses",
+      "wrong peer map refuses both roles; restored map preserves retained SQL outcomes",
+      "inverse: captured restore, exact original barrier, atomic restore and independent original query",
+      "inverse: concurrent replay, lost-reply query and conflicting/replacement identities cannot repeat either effect",
+      "inverse: stale fence/version/deadline and substituted original/snapshot/resource refuse without restoring",
+      "inverse: writer advance/recreation/inactive state and absent/noncommitted original cannot yield a barrier or restore",
+      "inverse: caller rollback undoes both original result and restore",
+      "inverse: deadline is rechecked after a contended resource lock",
+      "inverse: owner-only immutable snapshot and separated execution/query/barrier functions deny bypass",
+      "inverse: closed bounded records reject null, unknown, unsafe and cross-profile inputs"
+    ],
+    "migration_sha256": "e107b6637432216b2f6f3a2620c15a53547080af26625f6e51c3d27db5999b9e",
+    "compensation_migration_sha256": "5ce01a70bc061fad71f0a849676c810db9c577a0c24b4f05b809709c515cc596",
+    "authentication": "peer",
+    "scope": "disposable same-host Unix socket, one fixture OS UID, no independent account isolation"
+  },
+  "log_sha256": "7214fa410dfb252b096897699145d71006e25e30082c420feece0897a0e5c1dc"
+}

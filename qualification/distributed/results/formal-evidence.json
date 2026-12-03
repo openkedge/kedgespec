@@ -1,0 +1,195 @@
+{
+  "toolchain": {
+    "java": {
+      "sha256": "a91e35c95afe1846984eeba5d11998f11dceb0843aec35802705a31ce970655a",
+      "version": "openjdk version \"26.0.2\" 2026-07-21\nOpenJDK Runtime Environment Homebrew (build 26.0.2)\nOpenJDK 64-Bit Server VM Homebrew (build 26.0.2, mixed mode, sharing)"
+    },
+    "tlc": {
+      "distribution": "1.7.4",
+      "sha256": "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
+    },
+    "z3": "4.15.4.0"
+  },
+  "status": "PASSED",
+  "suite_report_sha256": "387c9348ae52d6aeb063d3f09e400badbd315dabd28db5f98c2fecae11737913",
+  "checks": [
+    {
+      "name": "AtomicRequirementComposition",
+      "passed": true,
+      "detail": "26,656 states, 0 violations",
+      "expected_invariant": null,
+      "observed_invariants": [],
+      "states": 26656
+    },
+    {
+      "name": "AtomicRequirementComposition_Mutant_BypassApproval",
+      "passed": true,
+      "detail": "Caught AllMandatoryAtCommit",
+      "expected_invariant": "AllMandatoryAtCommit",
+      "observed_invariants": [
+        "AllMandatoryAtCommit"
+      ],
+      "states": null
+    },
+    {
+      "name": "AtomicRequirementComposition_Mutant_NonAtomicConsumption",
+      "passed": true,
+      "detail": "Caught AtomicOutcome",
+      "expected_invariant": "AtomicOutcome",
+      "observed_invariants": [
+        "AtomicOutcome"
+      ],
+      "states": null
+    },
+    {
+      "name": "AtomicRequirementComposition_Mutant_PrematureRelease",
+      "passed": true,
+      "detail": "Caught LiabilityPreserved",
+      "expected_invariant": "LiabilityPreserved",
+      "observed_invariants": [
+        "LiabilityPreserved"
+      ],
+      "states": null
+    },
+    {
+      "name": "AtomicRequirementComposition_Mutant_StaleEvidence",
+      "passed": true,
+      "detail": "Caught AllMandatoryAtCommit",
+      "expected_invariant": "AllMandatoryAtCommit",
+      "observed_invariants": [
+        "AllMandatoryAtCommit"
+      ],
+      "states": null
+    },
+    {
+      "name": "ExternalEffectDelivery",
+      "passed": true,
+      "detail": "149 states, 0 violations",
+      "expected_invariant": null,
+      "observed_invariants": [],
+      "states": 149,
+      "counterexample": null
+    },
+    {
+      "name": "ExternalEffectDelivery_Mutant_EarlyAck",
+      "passed": true,
+      "detail": "Caught AckRequiresDuty",
+      "expected_invariant": "AckRequiresDuty",
+      "observed_invariants": [
+        "AckRequiresDuty"
+      ],
+      "states": null,
+      "counterexample": "State 1: <Initial predicate>\n/\\ now = 0\n/\\ sampled = <<4, 4>>\n/\\ delivery = 0\n/\\ committed = 0\n/\\ duties = <<4, 4>>\n/\\ acked = 0\n\nState 2: <Commit line 21, col 5 to line 23, col 49 of module ExternalEffectDelivery>\n/\\ now = 0\n/\\ sampled = <<0, 4>>\n/\\ delivery = 0\n/\\ committed = 1\n/\\ duties = <<4, 4>>\n/\\ acked = 0\n\nState 3: <ReadNext line 26, col 5 to line 27, col 59 of module ExternalEffectDelivery>\n/\\ now = 0\n/\\ sampled = <<0, 4>>\n/\\ delivery = 1\n/\\ committed = 1\n/\\ duties = <<4, 4>>\n/\\ acked = 0\n\nState 4: <Ack line 36, col 5 to line 39, col 62 of module ExternalEffectDelivery>\n/\\ now = 0\n/\\ sampled = <<0, 4>>\n/\\ delivery = 1\n/\\ committed = 1\n/\\ duties = <<4, 4>>\n/\\ acked = 1\n\n21 states generated, 19 distinct states found, 10 states left on queue.\nThe depth of the complete state graph search is 4.\nThe average outdegree of the complete state graph is 2 (minimum is 1, the maximum 3 and the 95th percentile is 3)."
+    },
+    {
+      "name": "ExternalEffectDelivery_Mutant_ObservationDeadline",
+      "passed": true,
+      "detail": "Caught EventTimeDeadline",
+      "expected_invariant": "EventTimeDeadline",
+      "observed_invariants": [
+        "EventTimeDeadline"
+      ],
+      "states": null,
+      "counterexample": "State 1: <Initial predicate>\n/\\ now = 0\n/\\ sampled = <<4, 4>>\n/\\ delivery = 0\n/\\ committed = 0\n/\\ duties = <<4, 4>>\n/\\ acked = 0\n\nState 2: <Commit line 21, col 5 to line 23, col 49 of module ExternalEffectDelivery>\n/\\ now = 0\n/\\ sampled = <<0, 4>>\n/\\ delivery = 0\n/\\ committed = 1\n/\\ duties = <<4, 4>>\n/\\ acked = 0\n\nState 3: <Tick line 17, col 5 to line 18, col 64 of module ExternalEffectDelivery>\n/\\ now = 1\n/\\ sampled = <<0, 4>>\n/\\ delivery = 0\n/\\ committed = 1\n/\\ duties = <<4, 4>>\n/\\ acked = 0\n\nState 4: <ReadNext line 26, col 5 to line 27, col 59 of module ExternalEffectDelivery>\n/\\ now = 1\n/\\ sampled = <<0, 4>>\n/\\ delivery = 1\n/\\ committed = 1\n/\\ duties = <<4, 4>>\n/\\ acked = 0\n\nState 5: <Persist line 30, col 5 to line 33, col 61 of module ExternalEffectDelivery>\n/\\ now = 1\n/\\ sampled = <<0, 4>>\n/\\ delivery = 1\n/\\ committed = 1\n/\\ duties = <<2, 4>>\n/\\ acked = 0\n\n38 states generated, 30 distinct states found, 14 states left on queue.\nThe depth of the complete state graph search is 5.\nThe average outdegree of the complete state graph is 2 (minimum is 1, the maximum 3 and the 95th percentile is 3)."
+    },
+    {
+      "name": "ReservationDraining",
+      "passed": true,
+      "detail": "1440 states, 0 violations",
+      "expected_invariant": null,
+      "observed_invariants": [],
+      "states": 1440
+    },
+    {
+      "name": "ReservationDraining_Mutant_AdmitWhileDraining",
+      "passed": true,
+      "detail": "Caught AdmitSafety",
+      "expected_invariant": "AdmitSafety",
+      "observed_invariants": [
+        "AdmitSafety"
+      ],
+      "states": null
+    },
+    {
+      "name": "ReservationDraining_Mutant_UnfencedRelease",
+      "passed": true,
+      "detail": "Caught UnknownReleaseRequiresFence",
+      "expected_invariant": "UnknownReleaseRequiresFence",
+      "observed_invariants": [
+        "UnknownReleaseRequiresFence"
+      ],
+      "states": null
+    },
+    {
+      "name": "ReservationDraining_Mutant_UnverifiedRecovery",
+      "passed": true,
+      "detail": "Caught DrainingModeBound",
+      "expected_invariant": "DrainingModeBound",
+      "observed_invariants": [
+        "DrainingModeBound"
+      ],
+      "states": null
+    },
+    {
+      "name": "ReservationDraining_Reject",
+      "passed": true,
+      "detail": "798 states, 0 violations",
+      "expected_invariant": null,
+      "observed_invariants": [],
+      "states": 798
+    },
+    {
+      "name": "SplitStoreRecovery",
+      "passed": true,
+      "detail": "5184 states, 0 violations",
+      "expected_invariant": null,
+      "observed_invariants": [],
+      "states": 5184
+    },
+    {
+      "name": "SplitStoreRecovery_Mutant_ReissueWithoutFence",
+      "passed": true,
+      "detail": "Caught LogicalIntentAtMostOnce",
+      "expected_invariant": "LogicalIntentAtMostOnce",
+      "observed_invariants": [
+        "LogicalIntentAtMostOnce"
+      ],
+      "states": null
+    },
+    {
+      "name": "SplitStoreRecovery_Mutant_UnlockedSplitStore",
+      "passed": true,
+      "detail": "Caught NoStaleEpochCommit",
+      "expected_invariant": "NoStaleEpochCommit",
+      "observed_invariants": [
+        "NoStaleEpochCommit"
+      ],
+      "states": null
+    },
+    {
+      "name": "SplitStoreRecovery_NoReissue",
+      "passed": true,
+      "detail": "3692 states, 0 violations",
+      "expected_invariant": null,
+      "observed_invariants": [],
+      "states": 3692
+    },
+    {
+      "name": "NIR / Cedar (Z3)",
+      "passed": true,
+      "detail": "2 unsat, 5 sat controls, tenet edit identical",
+      "expected_invariant": null,
+      "observed_invariants": [],
+      "states": null
+    },
+    {
+      "name": "Bounded composition",
+      "passed": true,
+      "detail": "Finite-state models A and B",
+      "expected_invariant": null,
+      "observed_invariants": [],
+      "states": null
+    }
+  ],
+  "bounded_composition_passed": true
+}
