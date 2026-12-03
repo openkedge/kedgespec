@@ -137,7 +137,7 @@ kedgespec explain lifecycle-records.json
 
 The plan identifies the compiled artifacts and expected generation, so a newer deployment or changed observations invalidate an older plan. Approval belongs to the exact reviewed ID. Apply stages both projections, switches a single local pointer, and verifies the actual consumers. If observed bytes change, refresh records the new observation separately from the last verified deployment. [Lifecycle and recovery](spec/governance-lifecycle.md)
 
-`authorize` revalidates a proposal against active native Cedar. `import` and `analyze` compare a restricted Cedar fragment with scoped harness visibility. The [lifecycle example](examples/governance-lifecycle/README.md) runs both workflows. The current deployment profile is co-located and stateless. Production provisioning, remote adoption guarantees, and effect consistency remain future work. [Brownfield profile](spec/brownfield.md)
+`authorize` revalidates a proposal against active native Cedar. `import` and `analyze` compare a restricted Cedar fragment with scoped harness visibility. The [lifecycle example](examples/governance-lifecycle/README.md) runs both workflows. Local activation manages co-located Cedar and harness artifacts. The protected restart provider supplies a separate local effect boundary. Cross-host activation and adoption remain pending. [Brownfield profile](spec/brownfield.md)
 
 ## Protected execution
 
