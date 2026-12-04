@@ -94,3 +94,35 @@ The [feedback template](feedback.md) captures problems and assistance.
 
 Share only sanitized reports with consent. Keep the SQLite file,
 fixture credentials and any local context private.
+
+## Portable composition trial
+
+The M21 mode uses the `0.9.0a4.dev0` development wheel and the bundled
+`composition-governance.json`. Use a fresh environment outside the source
+checkout. Set `assets` to the directory containing the verified M21 build.
+
+```sh
+trial=$(mktemp -d)
+python3 -m venv "$trial/venv"
+. "$trial/venv/bin/activate"
+python -m pip install "$assets/kedgespec-0.9.0a4.dev0-py3-none-any.whl"
+tar -xf "$assets/kedgespec-examples-0.9.0a4.dev0.tar.gz" -C "$trial"
+cd "$trial/examples/independent-provider-trial"
+python -m allocation_trial --composition --expected-version 0.9.0a4.dev0 plan > review.json
+cat review.json
+IFS= read -r approved_pin
+IFS= read -r reviewed_composition
+python -m allocation_trial --composition --expected-version 0.9.0a4.dev0 run \
+  --approved-pin "$approved_pin" --reviewed-composition "$reviewed_composition" --out trial
+```
+
+The first input is the operator installation pin shown as `pin`. The second
+is the reviewed composition ID shown as `qualification.composition.id`.
+Review the declared mandate, freshness, accounting, duty and pinned provider
+before entering them. Expect `QUALIFIED_ATOMIC_COMPOSITION`, one winner for
+the contending requests, `HISTORICAL_RESULT` for the lost reply and
+`RELEASED` after verified completion. The losing approval remains unused.
+The read-only fixture observer confirms allocations, versions and duties
+independently of the invocation responses. The process refuses an enlarged
+budget without matching qualification and reports an unknown outcome when
+an original receipt is absent. [M21 report](../../docs/milestones/21-portable-requirement-composition.md)

@@ -108,3 +108,28 @@ transaction. Those checks are outside the registered normative
 requirement set. Use the
 [compatibility matrix](compatibility.md) for the built-in local composition
 and the external PostgreSQL leaf.
+
+## Registered single-writer composition
+
+`registered-local-atomic/0.1` extends the existing registration envelope.
+The qualification binds the action descriptor, provider artifact, NIR
+profile, exact requirement payloads, reviewed issuer bindings, shared
+capacity, duty, receipt, failure model and original-query contract to one
+provider writer. Supply the reviewed composition ID separately from the
+operator installation pin via `Registry(approved, qualified_compositions=...)`.
+Enrollment recognizes a scoped qualification. Behavioral evidence for the
+exact artifact still comes from the provider campaign.
+
+Compilation accepts one shared `concurrent_occupancy` budget with positive
+integer quantities mapped from a declared fact and operation parameter,
+resource-bound fresh evidence, conditional exact approval and one durable
+commit-triggered duty. The provider verifies the runtime bindings and owns
+the allocation liability and transaction. It may refuse stale versions,
+insufficient capacity or a draining budget even after a static compatible
+result. A capability label cannot establish the common boundary.
+
+Persist the original operation document before dispatch. Use
+`RegisteredAction.restore_original(document)` to decode and verify its
+binding, then query the provider for the exact operation. A receipt from the
+provider is the authoritative result. An absent result remains uncertain.
+The profile supplies no terminal fence or safe reissue. [Independent consumer exercise](../../examples/independent-provider-trial/README.md#portable-composition-trial)

@@ -126,3 +126,14 @@ deadline mutants. The model assumes ordered native delivery and an
 authenticated original outcome. The PostgreSQL and consumer fault campaigns
 exercise those boundaries. The existing split-store models still represent
 consumption and reissue contracts that the external provider cannot refine.
+
+### Registered composition
+
+`RegisteredComposition` checks reviewed readiness, a common writer, exact
+operation binding and the presence of both receipt and duty after commit.
+Four mutants bypass one of those conditions. The existing
+`AtomicRequirementComposition` model continues to check mandatory approval,
+fresh evidence, atomic consumption and preserved liability. The allocation
+provider campaign maps those transitions to its protected SQLite transaction
+and verifies target state independently. The abstract checks are scoped to
+these transition assumptions. [Registered composition report](../docs/milestones/21-portable-requirement-composition.md)

@@ -1,0 +1,15 @@
+{
+  "profile": "registered-local-atomic/0.1",
+  "scope": "abstract coverage and transition expectations",
+  "cases": {
+    "reviewed_common_writer": "QUALIFIED_ATOMIC_COMPOSITION",
+    "operator_pin_without_review": "REJECTED_QUALIFICATION",
+    "altered_descriptor_digest": "REJECTED_STALE_QUALIFICATION",
+    "additional_requirement_payload": "REJECTED_REQUIREMENT",
+    "same_approval_concurrent_commit": ["COMMITTED", "HISTORICAL_RESULT"],
+    "failure_before_duty": "OUTCOME_UNKNOWN",
+    "recover_exact_original": "HISTORICAL_RESULT",
+    "substituted_original": "ORIGINAL_OPERATION_MISMATCH",
+    "absent_original": "OUTCOME_UNKNOWN"
+  }
+}

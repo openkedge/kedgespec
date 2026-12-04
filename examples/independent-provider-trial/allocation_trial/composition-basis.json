@@ -1,0 +1,17 @@
+{
+  "profile": "registered-local-atomic/0.1",
+  "action": "resource.allocate_capacity@1",
+  "scope": "one disposable provider-owned SQLite writer",
+  "controls": [
+    "Native Cedar over current target facts",
+    "Authenticated operation-bound observations and current actor epoch",
+    "Single-use approval and active allocation liabilities in one transaction with effect, receipt and duty",
+    "Read-only original-operation recovery and verified capacity release"
+  ],
+  "exclusions": [
+    "Terminal non-commit fencing",
+    "Automatic reissue",
+    "External escalation delivery",
+    "Split-store or cross-host execution"
+  ]
+}

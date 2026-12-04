@@ -6,6 +6,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from kedgespec.execution.extension import Registry, descriptor, registration_pin
+from kedgespec.execution.registered_composition import composition_descriptor
 from kedgespec.serialization import ValidationError, digest
 
 from . import provider
@@ -24,22 +25,27 @@ def file_digest(path):
     return "sha256:" + sha256(path.read_bytes()).hexdigest()
 
 
-def review():
-    declaration = read("governance")
+def review(composed=False, *, declaration=None):
+    declaration = declaration or read(
+        "composition-governance" if composed else "governance"
+    )
     capability_names = [
         "local_credential_epoch",
         "native_cedar",
         "exact_single_use_approval",
         "durable_receipt_and_duty",
     ]
+    parameters = {"units": {"type": "integer", "minimum": 1, "maximum": 8}}
+    if composed:
+        parameters["authority_epoch"] = {"type": "integer", "minimum": 1}
     action = descriptor(
         action=ACTION,
         version="1",
         parameters={
             "type": "object",
             "additionalProperties": False,
-            "required": ["units"],
-            "properties": {"units": {"type": "integer", "minimum": 1, "maximum": 8}},
+            "required": list(parameters),
+            "properties": parameters,
         },
         facts=declaration["facts"],
         capabilities=capability_names,
@@ -78,8 +84,9 @@ def review():
         "principals": scope["principals"],
         "facts": dict.fromkeys(action["facts"], "target_transaction"),
         "requirements": [
-            {"rule": high_impact["id"], **entry}
-            for entry in high_impact["requirements"]
+            {"rule": rule["id"], **entry}
+            for rule in declaration["mandates"]
+            for entry in rule["requirements"]
         ],
         "contracts": {
             "bound_authority": "local_credential_epoch",
@@ -96,6 +103,39 @@ def review():
             )
         ],
     }
+    if composed:
+        duty = declaration["obligations"][0]
+        qualification["contracts"]["accounting"] = "concurrent_occupancy"
+        qualification["evidence"] = [
+            file_digest(HERE / "composition-basis.json"),
+            digest(declaration),
+            file_digest(HERE / "projections.json"),
+        ]
+        qualification["composition"] = composition_descriptor(
+            {
+                "profile": "registered-local-atomic/0.1",
+                "descriptor": action["id"],
+                "provider": digest(manifest),
+                "boundary": "allocation-trial-sqlite",
+                "transaction": "provider_sqlite_writer",
+                "failure": "rollback_or_original_query",
+                "recovery": "query_original_only",
+                "authority": "current_local_credential_epoch",
+                "approval": "exact_scoped_single_use",
+                "receipt": "same_transaction",
+                "trigger": "committed_effect",
+                "normative_profile": "0.6",
+                "budget": declaration["budgets"][0],
+                "quantity_fact": "requested_units",
+                "quantity_parameter": "units",
+                "issuers": {"within_pool_limit": "pool-observer"},
+                "obligation": {
+                    **{key: duty[key] for key in ("id", "outcome", "deadline_seconds")},
+                    "evidence": duty["durable"]["evidence"],
+                },
+                "evidence": qualification["evidence"],
+            }
+        )
     return {
         "descriptor": action,
         "manifest": manifest,
@@ -104,8 +144,9 @@ def review():
     }
 
 
-def register(records, approved_pin):
-    registry = Registry({approved_pin})
+def register(records, approved_pin, reviewed_composition=None):
+    reviewed = {reviewed_composition} if reviewed_composition else set()
+    registry = Registry({approved_pin}, qualified_compositions=reviewed)
     registry.register_descriptor(records["descriptor"])
     registry.register_provider(ARTIFACT, records["manifest"], records["qualification"])
     return registry

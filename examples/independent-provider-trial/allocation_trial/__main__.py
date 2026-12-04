@@ -57,17 +57,22 @@ def restore_request(compiled, document):
     return original
 
 
-def run(out, approved_pin, expected_version="0.9.0a2"):
+def run(
+    out, approved_pin, expected_version="0.9.0a2", *, composed=False, reviewed=None
+):
     start = perf_counter()
     origin = installed_origin(expected_version)
-    records = registration.review()
-    registry = registration.register(records, approved_pin)
+    declaration = registration.read(
+        "composition-governance" if composed else "governance"
+    )
+    records = registration.review(composed, declaration=declaration)
+    registry = registration.register(records, approved_pin, reviewed)
     timing = {"first_registration_seconds": perf_counter() - start}
     out.mkdir()
     compiled = registry.compile(
         registration.PROVIDER,
         "trial",
-        registration.read("governance"),
+        declaration,
         registration.read("projections"),
     )
     timing["first_compilation_seconds"] = perf_counter() - start
@@ -82,8 +87,22 @@ def run(out, approved_pin, expected_version="0.9.0a2"):
     operator = token_bytes(32)
     target = provider.Target(out / "allocation.sqlite")
     target.initialize(actors)
+    composition = compiled.composition
+    if composed:
+        target.activate(compiled)
+    freshness = next(
+        (
+            row["payload"]
+            for row in compiled.contract["requirements"]
+            if row["kind"] == "fresh_evidence"
+        ),
+        None,
+    )
     observed = provider.Witness(
-        "pool-observer", "live-pool-observation", token_bytes(32)
+        freshness["source_profile"] if freshness else "pool-observer",
+        "live-pool-observation",
+        token_bytes(32),
+        max_age=freshness["max_age_seconds"] if freshness else provider.OBSERVATION_TTL,
     )
     recovered = provider.Witness(
         "job-completion-verifier", "verified-job-completion", token_bytes(32)
@@ -104,15 +123,22 @@ def run(out, approved_pin, expected_version="0.9.0a2"):
             incarnation=state["incarnation"],
             state_version=state["version"],
             scope="trial",
-            parameters={"units": units},
+            parameters={
+                "units": units,
+                **(
+                    {"authority_epoch": observer.authority_epoch(name)}
+                    if composed
+                    else {}
+                ),
+            },
         )
         return operation, credential, observer.observe(operation)
 
     preferred = candidate("scheduler-a", "priority", 4, "preferred-job")
     alternative = candidate("scheduler-a", "standard", 2, "alternative-job")
     cases = {
-        "preferred": provider.proposal(preferred[0], preferred[2]),
-        "alternative": provider.proposal(alternative[0], alternative[2]),
+        "preferred": provider.proposal(preferred[0], preferred[2], composition),
+        "alternative": provider.proposal(alternative[0], alternative[2], composition),
     }
     discovery = harness.capabilities(cases["preferred"])
     comparison = harness.compare_candidates(cases)
@@ -131,15 +157,20 @@ def run(out, approved_pin, expected_version="0.9.0a2"):
     )
     blocked = application.allocate(*preferred)
     require_code(blocked, "APPROVAL_OUTSTANDING")
-    revised = registration.read("governance")
+    revised = deepcopy(declaration)
     revised["revision"] = "changed-mandatory-binding"
     revised["hard_policies"][0]["id"] = "reviewed-pool-hard-limit"
     new_binding = registry.compile(
         registration.PROVIDER, "trial", revised, registration.read("projections")
     )
     new_binding.validate_operation(alternative[0])
+    revised_harness = harness
+    if composed:
+        revised_projections = out / "revised-projections"
+        new_binding.compilation.write(revised_projections)
+        revised_harness = Harness.from_file(revised_projections / "harness.bundle.json")
     revised_provider = provider.AllocationProvider(
-        target, new_binding, harness, operator, observed, recovered
+        target, new_binding, revised_harness, operator, observed, recovered
     )
     old_mandatory = revised_provider.allocate(*alternative)
     require_code(old_mandatory, "STALE_GOVERNANCE")
@@ -157,9 +188,7 @@ def run(out, approved_pin, expected_version="0.9.0a2"):
 
     mismatched = application.allocate(*rival, grant=grants[0])
     require_code(mismatched, "APPROVAL_BINDING_MISMATCH")
-    expired = observer.observe(
-        preferred[0], at=provider.now() - provider.OBSERVATION_TTL
-    )
+    expired = observer.observe(preferred[0], at=provider.now() - observed.max_age)
     stale = application.allocate(preferred[0], preferred[1], expired, grant=grants[0])
     require_code(stale, "OBSERVATION_INVALID_OR_STALE")
     wrong_actor = application.allocate(
@@ -180,8 +209,8 @@ def run(out, approved_pin, expected_version="0.9.0a2"):
             "target_unchanged": observer.inspect() == before_fault,
         }
         assert rollback["target_unchanged"]
-        assert (
-            application.reconcile(preferred[0], preferred[1])["status"] == "NO_RECEIPT"
+        assert application.reconcile(preferred[0], preferred[1])["status"] == (
+            "OUTCOME_UNKNOWN" if composed else "NO_RECEIPT"
         )
     else:
         raise AssertionError("duty failure did not abort the allocation")
@@ -215,7 +244,12 @@ def run(out, approved_pin, expected_version="0.9.0a2"):
     winner = contenders[winner_index]
     original_path = out / "original-operation.json"
     original_path.write_text(json.dumps(winner[0].document, indent=2) + "\n")
-    original = restore_request(compiled, json.loads(original_path.read_bytes()))
+    original_record = json.loads(original_path.read_bytes())
+    original = (
+        compiled.restore_original(original_record)
+        if composed
+        else restore_request(compiled, original_record)
+    )
     winner = original, winner[1], winner[2]
     reopened = provider.AllocationProvider(
         target, compiled, harness, operator, observed, recovered
@@ -227,7 +261,7 @@ def run(out, approved_pin, expected_version="0.9.0a2"):
     assert reopened.reconcile(
         contenders[1 - winner_index][0], contenders[1 - winner_index][1]
     ) == {
-        "status": "NO_RECEIPT",
+        "status": "OUTCOME_UNKNOWN" if composed else "NO_RECEIPT",
     }
     substituted = candidate(
         winner[0].action["principal"], winner[0].action["resource"], 1, winner[0].id
@@ -267,9 +301,26 @@ def run(out, approved_pin, expected_version="0.9.0a2"):
     )
     assert len(after_recovery["allocations"]) == 2
 
-    gaps = registration.probe_gaps(registry, records)
-    assert "accounting model" in gaps["normative_combination"]
-    assert "unqualified requirement" in gaps["normative_freshness"]
+    if composed:
+        unqualified = deepcopy(declaration)
+        unqualified["budgets"][0]["limit"] += 1
+        gaps = {
+            "unqualified_accounting": registration.refusal(
+                lambda: registry.compile(
+                    registration.PROVIDER,
+                    "trial",
+                    unqualified,
+                    registration.read("projections"),
+                )
+            ),
+            "missing_independent_review": registration.refusal(
+                lambda: registration.register(records, approved_pin)
+            ),
+        }
+    else:
+        gaps = registration.probe_gaps(registry, records)
+        assert "accounting model" in gaps["normative_combination"]
+        assert "unqualified requirement" in gaps["normative_freshness"]
     return {
         "trial": "MAINTAINER_RUN_INDEPENDENT_CODEBASE",
         "environment": origin,
@@ -305,6 +356,7 @@ def run(out, approved_pin, expected_version="0.9.0a2"):
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--expected-version", default="0.9.0a2")
+    parser.add_argument("--composition", action="store_true")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser(
         "plan", help="Show the manifest, qualification and operator pin for review"
@@ -316,13 +368,20 @@ def main():
         "--out", type=Path, required=True, help="Fresh output directory"
     )
     execute.add_argument("--approved-pin", required=True)
+    execute.add_argument("--reviewed-composition")
     args = parser.parse_args()
     try:
         if args.command == "plan":
             installed_origin(args.expected_version)
-            report = registration.review()
+            report = registration.review(args.composition)
         else:
-            report = run(args.out, args.approved_pin, args.expected_version)
+            report = run(
+                args.out,
+                args.approved_pin,
+                args.expected_version,
+                composed=args.composition,
+                reviewed=args.reviewed_composition,
+            )
             (args.out / "trial.json").write_text(json.dumps(report, indent=2) + "\n")
     except ValidationError as error:
         parser.exit(2, f"Registration or policy rejected: {error}\n")

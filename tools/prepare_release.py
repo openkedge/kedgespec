@@ -129,6 +129,7 @@ def main() -> None:
         + [
             "docs/interoperability",
             "examples/provider-scaffold",
+            "examples/independent-provider-trial",
             "examples/multi-agent-governance",
             "examples/interoperable-agent-governance",
             "examples/extensible-governed-execution",
@@ -244,6 +245,7 @@ def main() -> None:
         "qualification_scope": "Disposable single-host reference. External deployment acceptance remains separate.",
         "execution_compositions": {
             "local_atomic_approval": "QUALIFIED_ATOMIC_COMPOSITION",
+            "registered_local_atomic": "REQUIRES_EXACT_PROVIDER_QUALIFICATION",
             "qualified_split_store_profiles": [],
         },
         "build_timestamp_epoch": epoch,

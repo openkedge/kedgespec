@@ -4,6 +4,7 @@ import hmac
 import json
 import sqlite3
 from contextlib import closing, contextmanager
+from copy import deepcopy
 from datetime import UTC, datetime
 from hashlib import sha256
 from secrets import token_hex
@@ -27,10 +28,13 @@ CREATE TABLE IF NOT EXISTS actor (
     principal TEXT PRIMARY KEY, workload TEXT NOT NULL,
     credential BLOB NOT NULL, epoch INTEGER NOT NULL DEFAULT 1, enabled INTEGER NOT NULL DEFAULT 1
 );
+CREATE TABLE IF NOT EXISTS active_governance (
+    slot INTEGER PRIMARY KEY CHECK (slot = 1), enforcement TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS approval (
     operation_id TEXT PRIMARY KEY, operation_digest TEXT NOT NULL, epoch INTEGER NOT NULL,
     grant_id TEXT UNIQUE, expires_at INTEGER, state TEXT NOT NULL
-        CHECK (state IN ('REQUESTED','GRANTED','CONSUMED'))
+        CHECK (state IN ('REQUESTED','GRANTED','CONSUMED','REVOKED'))
 );
 CREATE TABLE IF NOT EXISTS allocation (
     operation_id TEXT PRIMARY KEY, operation_digest TEXT NOT NULL, pool TEXT NOT NULL REFERENCES pool(id),
@@ -95,6 +99,22 @@ class Target:
                 ],
             )
 
+    def activate(self, contract, *, previous=None):
+        """Install reviewed governance under the same writer lock as effects."""
+        with self.connect(write=True) as db:
+            if previous is None:
+                changed = db.execute(
+                    "INSERT OR IGNORE INTO active_governance VALUES (1, ?)",
+                    (contract.enforcement,),
+                )
+            else:
+                changed = db.execute(
+                    "UPDATE active_governance SET enforcement=? WHERE slot=1 AND enforcement=?",
+                    (contract.enforcement, previous),
+                )
+            if changed.rowcount != 1:
+                raise Refused("GOVERNANCE_INSTALLATION_CONFLICT")
+
     @contextmanager
     def connect(self, *, write=False):
         url = self.path.as_uri() + ("?mode=rw" if write else "?mode=ro")
@@ -134,8 +154,9 @@ def proof_terms(operation, row):
 class Witness:
     """A fixture role with its own registered identity, key and purpose."""
 
-    def __init__(self, issuer, purpose, key):
+    def __init__(self, issuer, purpose, key, *, max_age=OBSERVATION_TTL):
         self.issuer, self.purpose, self.key = issuer, purpose, key
+        self.max_age = max_age
 
     def issue(self, terms, *, at=None):
         issued = now() if at is None else at
@@ -143,7 +164,7 @@ class Witness:
             "issuer": self.issuer,
             "purpose": self.purpose,
             "issued_at": issued,
-            "expires_at": issued + OBSERVATION_TTL,
+            "expires_at": issued + self.max_age,
             "terms": terms,
         }
         return {**body, "mac": hmac.digest(self.key, encoded(body), "sha256").hex()}
@@ -166,7 +187,7 @@ class Witness:
             or type(issued) is not int
             or type(expires) is not int
             or not issued <= at < expires
-            or expires - issued != OBSERVATION_TTL
+            or expires - issued != self.max_age
             or not isinstance(envelope["mac"], str)
             or not envelope["mac"].isascii()
         ):
@@ -176,12 +197,16 @@ class Witness:
         ) and encoded(body["terms"]) == encoded(terms)
 
 
-def proposal(operation, evidence):
+def proposal(operation, evidence, composition=None):
     terms = evidence["terms"]
     observed = datetime.fromtimestamp(evidence["issued_at"], UTC)
     units = operation.document["parameters"]["units"]
     facts = {
-        "high_impact": units >= HIGH_IMPACT,
+        **(
+            {composition["quantity_fact"]: units}
+            if composition
+            else {"high_impact": units >= HIGH_IMPACT}
+        ),
         "within_pool_limit": units <= terms["maximum"] - terms["used"],
         "priority": terms["resource"] == "priority",
     }
@@ -214,6 +239,12 @@ class FixtureObserver:
     def state(self, resource):
         with self.target.connect() as db:
             return pool_view(db, resource)
+
+    def authority_epoch(self, principal):
+        with self.target.connect() as db:
+            return db.execute(
+                "SELECT epoch FROM actor WHERE principal=?", (principal,)
+            ).fetchone()[0]
 
     def observe(self, operation, *, at=None):
         return self.observation.issue(
@@ -274,8 +305,33 @@ class AllocationProvider:
         self.target, self.contract, self.harness = target, contract, harness
         self.operator = credentials_hash(operator)
         self.observation, self.recovery = observation, recovery
+        self.composition = contract.composition
+        if self.composition:
+            qualified = contract.installed.qualification["requirements"]
+            witnesses = [
+                item["payload"]
+                for item in qualified
+                if item["kind"] == "fresh_evidence"
+            ]
+            if (
+                not witnesses
+                or self.composition["boundary"] != "allocation-trial-sqlite"
+                or harness.capabilities()["digest"] != contract.compilation.spec.digest
+                or self.composition["quantity_parameter"] != "units"
+                or self.composition["quantity_fact"] != "requested_units"
+                or self.composition["obligation"]["outcome"] != "test_job_finished"
+                or any(
+                    item["fact"] != "within_pool_limit"
+                    or item["source_profile"] != observation.issuer
+                    or item["max_age_seconds"] != observation.max_age
+                    for item in witnesses
+                )
+            ):
+                raise Refused("UNSUPPORTED_PROVIDER_COMPOSITION")
+            self.budget = self.composition["budget"]
+            self.budget_epoch = identifier("capacity-epoch", self.budget)
 
-    def actor(self, db, operation, credential):
+    def actor(self, db, operation, credential, *, current=False):
         self.contract.validate_operation(operation)
         actor = operation.document["actor"]
         row = db.execute(
@@ -285,11 +341,29 @@ class AllocationProvider:
             row is None
             or not row["enabled"]
             or row["workload"] != actor["workload"]
-            or operation.document["scope"] != SCOPE
+            or operation.document["scope"]
+            != (self.budget["scope"] if self.composition else SCOPE)
             or not hmac.compare_digest(row["credential"], credentials_hash(credential))
         ):
             raise Refused("ACTOR_NOT_ENROLLED")
+        if (
+            current
+            and self.composition
+            and operation.document["parameters"].get("authority_epoch") != row["epoch"]
+        ):
+            raise Refused("STALE_AUTHORITY")
         return row
+
+    def require_current_governance(self, db, operation):
+        active = self.contract.enforcement
+        if self.composition:
+            row = db.execute(
+                "SELECT enforcement FROM active_governance WHERE slot=1"
+            ).fetchone()
+            if row is None or row["enforcement"] != active:
+                raise Refused("STALE_GOVERNANCE")
+        if operation.document["mandatory"] != active:
+            raise Refused("STALE_GOVERNANCE")
 
     def original(self, db, operation):
         row = db.execute(
@@ -300,8 +374,7 @@ class AllocationProvider:
         return row
 
     def admission(self, db, operation, evidence, at):
-        if operation.document["mandatory"] != self.contract.enforcement:
-            raise Refused("STALE_GOVERNANCE")
+        self.require_current_governance(db, operation)
         resource = operation.document["resource"]
         row = pool_view(db, resource["id"])
         if (row["incarnation"], row["version"]) != (
@@ -312,34 +385,43 @@ class AllocationProvider:
         terms = proof_terms(operation, row)
         if not self.observation.verified(evidence, terms, at):
             raise Refused("OBSERVATION_INVALID_OR_STALE")
-        case = proposal(operation, evidence)
+        case = proposal(operation, evidence, self.composition)
         decision = self.contract.authorize(case).to_dict()
         if decision["verdict"] != "CEDAR_AUTHORIZED":
             raise Refused("NATIVE_CEDAR_DENIED", decision=decision)
         applicable = self.harness.requirements(case.action, case.snapshot).to_dict()
+        outstanding = applicable["outstanding_requirements"]
+        approvals = [req for req in outstanding if req["kind"] == "approval"]
         required = [
             (req["rule"], req["id"], (req.get("payload") or {}).get("authority"))
-            for req in applicable["outstanding_requirements"]
-            if req["kind"] == "approval"
+            for req in approvals
         ]
-        expected = (
-            [APPROVAL_RULE]
-            if operation.document["parameters"]["units"] >= HIGH_IMPACT
-            else []
-        )
-        if required != expected or len(required) != len(
-            applicable["outstanding_requirements"]
-        ):
-            raise Refused("APPLICABLE_REQUIREMENTS_UNRESOLVED")
-        return row, decision, applicable
+        if self.composition:
+            if len(approvals) > 1 or (required and required[0][2] != APPROVAL_RULE[2]):
+                raise Refused("APPROVING_AUTHORITY_UNRESOLVED")
+            if {req["kind"] for req in outstanding} - {
+                "approval",
+                "reservation",
+                "fresh_evidence",
+            }:
+                raise Refused("APPLICABLE_REQUIREMENTS_UNRESOLVED")
+        else:
+            expected = (
+                [APPROVAL_RULE]
+                if operation.document["parameters"]["units"] >= HIGH_IMPACT
+                else []
+            )
+            if required != expected or len(required) != len(outstanding):
+                raise Refused("APPLICABLE_REQUIREMENTS_UNRESOLVED")
+        return row, decision, approvals
 
     def request(self, operation, credential, evidence):
         with self.target.connect(write=True) as db:
-            actor = self.actor(db, operation, credential)
+            actor = self.actor(db, operation, credential, current=True)
             if self.original(db, operation):
                 raise Refused("OPERATION_ALREADY_COMMITTED")
             _, _, requirements = self.admission(db, operation, evidence, now())
-            if not requirements["outstanding_requirements"]:
+            if not requirements:
                 raise Refused("APPROVAL_NOT_APPLICABLE")
             db.execute(
                 "INSERT OR IGNORE INTO approval VALUES (?, ?, ?, NULL, NULL, 'REQUESTED')",
@@ -355,9 +437,9 @@ class AllocationProvider:
                 raise Refused("APPROVAL_BINDING_MISMATCH")
             return {
                 "operation": operation.document,
-                "rule": APPROVAL_RULE[0],
-                "requirement": APPROVAL_RULE[1],
-                "authority": APPROVAL_RULE[2],
+                "rule": requirements[0]["rule"],
+                "requirement": requirements[0]["id"],
+                "authority": requirements[0]["payload"]["authority"],
                 "state": row["state"],
             }
 
@@ -368,6 +450,7 @@ class AllocationProvider:
             raise Refused("OPERATOR_NOT_ENROLLED")
         self.contract.validate_operation(operation)
         with self.target.connect(write=True) as db:
+            self.require_current_governance(db, operation)
             actor = db.execute(
                 "SELECT * FROM actor WHERE principal=?",
                 (operation.action["principal"],),
@@ -375,7 +458,11 @@ class AllocationProvider:
             if (
                 actor is None
                 or not actor["enabled"]
-                or operation.document["mandatory"] != self.contract.enforcement
+                or (
+                    self.composition
+                    and operation.document["parameters"].get("authority_epoch")
+                    != actor["epoch"]
+                )
             ):
                 raise Refused("APPROVAL_AUTHORITY_CHANGED")
             grant = token_hex(24)
@@ -394,7 +481,49 @@ class AllocationProvider:
                 raise Refused("APPROVAL_REQUEST_NOT_CURRENT")
             return grant
 
-    def allocate(self, operation, credential, evidence, *, grant=None):
+    def revoke(self, operation, operator_credential):
+        if not hmac.compare_digest(
+            self.operator, credentials_hash(operator_credential)
+        ):
+            raise Refused("OPERATOR_NOT_ENROLLED")
+        self.contract.validate_operation(operation)
+        with self.target.connect(write=True) as db:
+            self.require_current_governance(db, operation)
+            updated = db.execute(
+                "UPDATE approval SET state='REVOKED' WHERE operation_digest=? AND state='GRANTED'",
+                (operation.digest,),
+            )
+            if updated.rowcount != 1:
+                raise Refused("APPROVAL_NOT_CURRENT")
+
+    def capacity(self, db, operation, units):
+        used = db.execute(
+            "SELECT COALESCE(SUM(units), 0) FROM allocation WHERE released_at IS NULL"
+        ).fetchone()[0]
+        limit = self.budget["limit"] if self.composition else SHARED_LIMIT
+        if used + units > limit:
+            raise Refused("APP_CAPACITY_EXHAUSTED", used=used, total=limit)
+        if self.composition:
+            principal = operation.action["principal"]
+            occupied = db.execute(
+                """SELECT json_extract(receipt, '$.principal') AS principal,
+                          SUM(units) AS used FROM allocation WHERE released_at IS NULL
+                   GROUP BY principal"""
+            ).fetchall()
+            ceilings = self.budget["ceilings"]
+            if any(
+                item["used"] > ceilings.get(item["principal"], 0) for item in occupied
+            ):
+                raise Refused("CAPACITY_DRAINING")
+            own = next(
+                (item["used"] for item in occupied if item["principal"] == principal), 0
+            )
+            if own + units > ceilings.get(principal, 0):
+                raise Refused("DELEGATED_CEILING_EXCEEDED")
+
+    def allocate(
+        self, operation, credential, evidence, *, grant=None, publish_reasoning=None
+    ):
         try:
             with self.target.connect(write=True) as db:
                 actor = self.actor(db, operation, credential)
@@ -403,11 +532,17 @@ class AllocationProvider:
                         "status": "HISTORICAL_RESULT",
                         "receipt": json.loads(prior["receipt"]),
                     }
+                if (
+                    self.composition
+                    and operation.document["parameters"].get("authority_epoch")
+                    != actor["epoch"]
+                ):
+                    raise Refused("STALE_AUTHORITY")
                 stamp = now()
                 resource, decision, requirements = self.admission(
                     db, operation, evidence, stamp
                 )
-                if requirements["outstanding_requirements"]:
+                if requirements:
                     if grant is None:
                         raise Refused(
                             "APPROVAL_OUTSTANDING",
@@ -428,20 +563,13 @@ class AllocationProvider:
                     ):
                         raise Refused("APPROVAL_NOT_CURRENT")
                 units = operation.document["parameters"]["units"]
-                # Calculate physical capacity independently from the KedgeSpec profile.
-                used = db.execute(
-                    "SELECT COALESCE(SUM(units), 0) FROM allocation WHERE released_at IS NULL"
-                ).fetchone()[0]
-                if used + units > SHARED_LIMIT:
-                    raise Refused(
-                        "APP_CAPACITY_EXHAUSTED", used=used, total=SHARED_LIMIT
-                    )
+                self.capacity(db, operation, units)
                 stamp = now()
                 if not self.observation.verified(
                     evidence, proof_terms(operation, resource), stamp
                 ):
                     raise Refused("OBSERVATION_INVALID_OR_STALE")
-                if requirements["outstanding_requirements"]:
+                if requirements:
                     if stamp >= approval["expires_at"]:
                         raise Refused("APPROVAL_NOT_CURRENT")
                     db.execute(
@@ -462,6 +590,12 @@ class AllocationProvider:
                     "authorization": decision["id"],
                     "observation": identifier("observation", evidence),
                 }
+                if self.composition:
+                    body.update(
+                        principal=operation.action["principal"],
+                        budget_epoch=self.budget_epoch,
+                        budget=self.budget["id"],
+                    )
                 receipt = {"id": identifier("allocation-receipt", body), **body}
                 db.execute(
                     "INSERT INTO allocation VALUES (?, ?, ?, ?, ?, NULL)",
@@ -479,12 +613,27 @@ class AllocationProvider:
                         operation.id,
                         receipt["id"],
                         operation.action["principal"],
-                        stamp + 120,
+                        stamp
+                        + (
+                            self.composition["obligation"]["deadline_seconds"]
+                            if self.composition
+                            else 120
+                        ),
                     ),
                 )
-                return {"status": "COMMITTED", "receipt": receipt, "decision": decision}
+                result = {
+                    "status": "COMMITTED",
+                    "receipt": receipt,
+                    "decision": decision,
+                }
         except Refused as error:
             return error.result
+        if publish_reasoning is not None:
+            try:
+                publish_reasoning(deepcopy(result))
+            except (OSError, RuntimeError, ValueError):
+                result["reasoning_publication"] = "FAILED"
+        return result
 
     def reconcile(self, operation, credential):
         try:
@@ -492,7 +641,11 @@ class AllocationProvider:
                 self.actor(db, operation, credential)
                 prior = self.original(db, operation)
                 if prior is None:
-                    return {"status": "NO_RECEIPT"}
+                    return {
+                        "status": "OUTCOME_UNKNOWN"
+                        if self.composition
+                        else "NO_RECEIPT"
+                    }
                 return {
                     "status": "HISTORICAL_RESULT",
                     "receipt": json.loads(prior["receipt"]),
@@ -529,11 +682,13 @@ class AllocationProvider:
                 db.execute(
                     "UPDATE pool SET version=version+1 WHERE id=?", (row["pool"],)
                 )
-                db.execute(
+                changed = db.execute(
                     """UPDATE duty SET state=CASE WHEN deadline>? THEN 'SATISFIED' ELSE 'VIOLATED' END,
                        recovery=? WHERE operation_id=?""",
                     (stamp, identifier("completed-job", evidence), operation.id),
                 )
+                if changed.rowcount != 1:
+                    raise Refused("RECOVERY_DUTY_MISSING")
                 return {
                     "status": "RELEASED",
                     "receipt": receipt_id,
