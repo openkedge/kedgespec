@@ -1,0 +1,411 @@
+{
+  "version": "acac-formal-evidence/1",
+  "toolchain": {
+    "java": {
+      "sha256": "a91e35c95afe1846984eeba5d11998f11dceb0843aec35802705a31ce970655a",
+      "version": "Picked up JAVA_TOOL_OPTIONS: -Djava.rmi.server.hostname=127.0.0.1\nopenjdk version \"26.0.2\" 2026-07-21\nOpenJDK Runtime Environment Homebrew (build 26.0.2)\nOpenJDK 64-Bit Server VM Homebrew (build 26.0.2, mixed mode, sharing)"
+    },
+    "tlc": {
+      "distribution": "1.7.4",
+      "sha256": "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
+    },
+    "z3": "4.15.4.0"
+  },
+  "inputs": {
+    "eval/verify_distributed_composition.py": "dd6607a0e6dc8663dfa0007574f7827f32996ef7b0576a9f17640428564a853a",
+    "formal/smt/verify_nir_refinement_z3.py": "82ba89904d474701a18542724b844d457d410403180c1ee0079b04fa8a2c3b9e",
+    "formal/tla/AtomicRequirementComposition.cfg": "be849aff4e5743c86a05fe29b5dd02c3ab50b5110796b7d3c08234b0c1b44b95",
+    "formal/tla/AtomicRequirementComposition.tla": "8867b85cb77b1ee3210bb619602bef2f9f70dc04731b1fa79225c4dc9807c838",
+    "formal/tla/AtomicRequirementComposition_Mutant_BypassApproval.cfg": "155c94c5bc880a6b01e00c50b3c829811382e3bb1e0937f809c96559323752ab",
+    "formal/tla/AtomicRequirementComposition_Mutant_NonAtomicConsumption.cfg": "7a6dece971fae1a462bfe9ff31fb13202a99a8d72bfcaa06ef3bd967d5ad6d60",
+    "formal/tla/AtomicRequirementComposition_Mutant_PrematureRelease.cfg": "fc711c87f36fc2ad009d51f6d6544f94a24c0671d2cb0534fd055eebb7380660",
+    "formal/tla/AtomicRequirementComposition_Mutant_StaleEvidence.cfg": "36d9d7e2ba48f80afa506ba00e0807b70ba376b315463079a83340931ae4cac4",
+    "formal/tla/ExternalEffectDelivery.cfg": "ad09c232a21a347bb476298b423392c7037de6a17a083dca67bf7cb6107ecc5f",
+    "formal/tla/ExternalEffectDelivery.tla": "2f6d14180641b50bbb18696ade0357afa1bf897ed2c4c4138075cc0bc39c86cb",
+    "formal/tla/ExternalEffectDelivery_Mutant_EarlyAck.cfg": "52bfa887eb433b7f8d17510e61a58d35381102e3972aa48d2532929a5d716206",
+    "formal/tla/ExternalEffectDelivery_Mutant_ObservationDeadline.cfg": "148836eaaa99f187c3927907edf6219eb70130d191d6a538dfad47516ce0e8cb",
+    "formal/tla/RegisteredComposition.cfg": "44a59cb2ba67e8dfa3e5236399557e9ed449d5fac365a0337a4eb526941623d4",
+    "formal/tla/RegisteredComposition.tla": "acfcb290b79e11834d6dbc020da51cba38bd8fba16f2de5ee5d46c7c20a320ac",
+    "formal/tla/RegisteredComposition_Mutant_Misbound.cfg": "31ed935f41617ecab13af4c16bdbb3280d7f17181b979ab96b924a5769496725",
+    "formal/tla/RegisteredComposition_Mutant_MissingDuty.cfg": "d1937e653560ac4cbae7476957b970ab7d75d2c665160309b5b81a4ddf192e2d",
+    "formal/tla/RegisteredComposition_Mutant_PromoteCapability.cfg": "4ae95dd34c008bdc96f68fa31f62f19ce18b48a7e28047fd28668f80332ff32b",
+    "formal/tla/RegisteredComposition_Mutant_SplitStore.cfg": "d4263ac863b33f7c2e230eb182bdee636956d60bea839212ea57f0ec7cac6e24",
+    "formal/tla/ReservationDraining.cfg": "b0ac9c3f5e080312761820ceee2e9fecafeb0f80e669ba01b59d8e2d3d563f01",
+    "formal/tla/ReservationDraining.tla": "c50e4698c64f5839efa56e00042835b9ac4b50f2be5eafa52618a56cbf219304",
+    "formal/tla/ReservationDraining_Mutant_AdmitWhileDraining.cfg": "f58991e154926179ec1c9eceeb8dc7f489689dc5955076064e664bad6083fda7",
+    "formal/tla/ReservationDraining_Mutant_UnfencedRelease.cfg": "7ce0509f5300de9488c278abf6a495bc052b54a22a87f95f5f43894f60132e01",
+    "formal/tla/ReservationDraining_Mutant_UnverifiedRecovery.cfg": "acca063f93685c280d9efcf2ab4f2c902b50885b74bb532ce0426b6b4f347dfe",
+    "formal/tla/ReservationDraining_Reject.cfg": "dd18b1e870c12001b5553264557355b25bec190f01306d5dbc4ea4d512aca2b0",
+    "formal/tla/SplitStoreRecovery.cfg": "087c31f405c8d8ec5edb5f3a3ccc9c8e13ea521a6f3dda30c29b0235c4e3e6e8",
+    "formal/tla/SplitStoreRecovery.tla": "b5c9a8af4cb1752de89d7f7c770b9cc9a514898e1a24b1a078616c8bd16102fb",
+    "formal/tla/SplitStoreRecovery_Mutant_ReissueWithoutFence.cfg": "e9442ad875543c807c6308dd150e2ed1b013e00a9188771a4ba5412dc6ddc783",
+    "formal/tla/SplitStoreRecovery_Mutant_UnlockedSplitStore.cfg": "bd2b7ad53c41920a96ce59493d4fb628f380dcb9b6a0707f2e5b0b3b100ff72d",
+    "formal/tla/SplitStoreRecovery_NoReissue.cfg": "a97d083ab4cef9fabb1e7e363cfa710a9bfb764d5eebef3088e4a7e6e2751901"
+  },
+  "checks": [
+    {
+      "name": "AtomicRequirementComposition",
+      "passed": true,
+      "detail": "26,656 states, 0 violations",
+      "expected_invariant": null,
+      "observed_invariants": [],
+      "states": 26656,
+      "counterexample": null
+    },
+    {
+      "name": "AtomicRequirementComposition_Mutant_BypassApproval",
+      "passed": true,
+      "detail": "Caught AllMandatoryAtCommit",
+      "expected_invariant": "AllMandatoryAtCommit",
+      "observed_invariants": [
+        "AllMandatoryAtCommit"
+      ],
+      "states": null,
+      "counterexample": "State 1: <Initial predicate>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\nState 2: <Prepare line 40, col 5 to line 45, col 46 of module AtomicRequirementComposition>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"prepared\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\nState 3: <Reserve line 60, col 5 to line 65, col 46 of module AtomicRequirementComposition>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"reserved\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> TRUE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\nState 4: <Dispatch line 74, col 5 to line 76, col 46 of module AtomicRequirementComposition>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"pending\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> TRUE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\nState 5: <Evidence line 68, col 5 to line 71, col 46 of module AtomicRequirementComposition>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"pending\",\n        grant |-> \"none\",\n        fresh |-> TRUE,\n        held |-> TRUE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\nState 6: <Commit line 81, col 5 to line 96, col 46 of module AtomicRequirementComposition>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"committed\",\n        grant |-> \"consumed\",\n        fresh |-> TRUE,\n        held |-> TRUE,\n        receipt |-> \"first\",\n        effects |-> 1,\n        duty |-> TRUE,\n        admissible |-> FALSE,\n        presented |-> \"first\",\n        reply |-> \"pending\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\n1324 states generated, 748 distinct states found, 476 states left on queue.\nThe depth of the complete state graph search is 6.\nThe average outdegree of the complete state graph is 3 (minimum is 0, the maximum 8 and the 95th percentile is 7)."
+    },
+    {
+      "name": "AtomicRequirementComposition_Mutant_NonAtomicConsumption",
+      "passed": true,
+      "detail": "Caught AtomicOutcome",
+      "expected_invariant": "AtomicOutcome",
+      "observed_invariants": [
+        "AtomicOutcome"
+      ],
+      "states": null,
+      "counterexample": "State 1: <Initial predicate>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\nState 2: <Prepare line 40, col 5 to line 45, col 46 of module AtomicRequirementComposition>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"prepared\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\nState 3: <Grant line 48, col 5 to line 52, col 46 of module AtomicRequirementComposition>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"prepared\",\n        grant |-> \"granted\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\nState 4: <Reserve line 60, col 5 to line 65, col 46 of module AtomicRequirementComposition>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"reserved\",\n        grant |-> \"granted\",\n        fresh |-> FALSE,\n        held |-> TRUE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\nState 5: <Dispatch line 74, col 5 to line 76, col 46 of module AtomicRequirementComposition>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"pending\",\n        grant |-> \"granted\",\n        fresh |-> FALSE,\n        held |-> TRUE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\nState 6: <EarlyConsumption line 127, col 5 to line 131, col 46 of module AtomicRequirementComposition>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"pending\",\n        grant |-> \"consumed\",\n        fresh |-> FALSE,\n        held |-> TRUE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\n733 states generated, 435 distinct states found, 247 states left on queue.\nThe depth of the complete state graph search is 6.\nThe average outdegree of the complete state graph is 2 (minimum is 0, the maximum 9 and the 95th percentile is 6)."
+    },
+    {
+      "name": "AtomicRequirementComposition_Mutant_PrematureRelease",
+      "passed": true,
+      "detail": "Caught LiabilityPreserved",
+      "expected_invariant": "LiabilityPreserved",
+      "observed_invariants": [
+        "LiabilityPreserved"
+      ],
+      "states": null,
+      "counterexample": "State 1: <Initial predicate>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\nState 2: <Prepare line 40, col 5 to line 45, col 46 of module AtomicRequirementComposition>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"prepared\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\nState 3: <Grant line 48, col 5 to line 52, col 46 of module AtomicRequirementComposition>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"prepared\",\n        grant |-> \"granted\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\nState 4: <Reserve line 60, col 5 to line 65, col 46 of module AtomicRequirementComposition>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"reserved\",\n        grant |-> \"granted\",\n        fresh |-> FALSE,\n        held |-> TRUE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\nState 5: <Dispatch line 74, col 5 to line 76, col 46 of module AtomicRequirementComposition>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"pending\",\n        grant |-> \"granted\",\n        fresh |-> FALSE,\n        held |-> TRUE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\nState 6: <PrematureRelease line 121, col 5 to line 124, col 46 of module AtomicRequirementComposition>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"pending\",\n        grant |-> \"granted\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\n733 states generated, 435 distinct states found, 247 states left on queue.\nThe depth of the complete state graph search is 6.\nThe average outdegree of the complete state graph is 2 (minimum is 0, the maximum 9 and the 95th percentile is 6)."
+    },
+    {
+      "name": "AtomicRequirementComposition_Mutant_StaleEvidence",
+      "passed": true,
+      "detail": "Caught AllMandatoryAtCommit",
+      "expected_invariant": "AllMandatoryAtCommit",
+      "observed_invariants": [
+        "AllMandatoryAtCommit"
+      ],
+      "states": null,
+      "counterexample": "State 1: <Initial predicate>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\nState 2: <Prepare line 40, col 5 to line 45, col 46 of module AtomicRequirementComposition>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"prepared\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\nState 3: <Grant line 48, col 5 to line 52, col 46 of module AtomicRequirementComposition>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"prepared\",\n        grant |-> \"granted\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\nState 4: <Reserve line 60, col 5 to line 65, col 46 of module AtomicRequirementComposition>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"reserved\",\n        grant |-> \"granted\",\n        fresh |-> FALSE,\n        held |-> TRUE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\nState 5: <Dispatch line 74, col 5 to line 76, col 46 of module AtomicRequirementComposition>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"pending\",\n        grant |-> \"granted\",\n        fresh |-> FALSE,\n        held |-> TRUE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\nState 6: <Commit line 81, col 5 to line 96, col 46 of module AtomicRequirementComposition>\n/\\ authority = 0\n/\\ target = [matches |-> TRUE, cedar |-> TRUE]\n/\\ policy = 0\n/\\ operations = [ first |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"committed\",\n        grant |-> \"consumed\",\n        fresh |-> FALSE,\n        held |-> TRUE,\n        receipt |-> \"first\",\n        effects |-> 1,\n        duty |-> TRUE,\n        admissible |-> FALSE,\n        presented |-> \"first\",\n        reply |-> \"pending\" ],\n  second |->\n      [ authority |-> 0,\n        policy |-> 0,\n        phase |-> \"new\",\n        grant |-> \"none\",\n        fresh |-> FALSE,\n        held |-> FALSE,\n        receipt |-> \"none\",\n        effects |-> 0,\n        duty |-> FALSE,\n        admissible |-> FALSE,\n        presented |-> \"none\",\n        reply |-> \"none\" ] ]\n\n732 states generated, 435 distinct states found, 247 states left on queue.\nThe depth of the complete state graph search is 6.\nThe average outdegree of the complete state graph is 2 (minimum is 0, the maximum 9 and the 95th percentile is 6)."
+    },
+    {
+      "name": "ExternalEffectDelivery",
+      "passed": true,
+      "detail": "149 states, 0 violations",
+      "expected_invariant": null,
+      "observed_invariants": [],
+      "states": 149,
+      "counterexample": null
+    },
+    {
+      "name": "ExternalEffectDelivery_Mutant_EarlyAck",
+      "passed": true,
+      "detail": "Caught AckRequiresDuty",
+      "expected_invariant": "AckRequiresDuty",
+      "observed_invariants": [
+        "AckRequiresDuty"
+      ],
+      "states": null,
+      "counterexample": "State 1: <Initial predicate>\n/\\ now = 0\n/\\ sampled = <<4, 4>>\n/\\ delivery = 0\n/\\ committed = 0\n/\\ duties = <<4, 4>>\n/\\ acked = 0\n\nState 2: <Commit line 21, col 5 to line 23, col 49 of module ExternalEffectDelivery>\n/\\ now = 0\n/\\ sampled = <<0, 4>>\n/\\ delivery = 0\n/\\ committed = 1\n/\\ duties = <<4, 4>>\n/\\ acked = 0\n\nState 3: <ReadNext line 26, col 5 to line 27, col 59 of module ExternalEffectDelivery>\n/\\ now = 0\n/\\ sampled = <<0, 4>>\n/\\ delivery = 1\n/\\ committed = 1\n/\\ duties = <<4, 4>>\n/\\ acked = 0\n\nState 4: <Ack line 36, col 5 to line 39, col 62 of module ExternalEffectDelivery>\n/\\ now = 0\n/\\ sampled = <<0, 4>>\n/\\ delivery = 1\n/\\ committed = 1\n/\\ duties = <<4, 4>>\n/\\ acked = 1\n\n21 states generated, 19 distinct states found, 10 states left on queue.\nThe depth of the complete state graph search is 4.\nThe average outdegree of the complete state graph is 2 (minimum is 1, the maximum 3 and the 95th percentile is 3)."
+    },
+    {
+      "name": "ExternalEffectDelivery_Mutant_ObservationDeadline",
+      "passed": true,
+      "detail": "Caught EventTimeDeadline",
+      "expected_invariant": "EventTimeDeadline",
+      "observed_invariants": [
+        "EventTimeDeadline"
+      ],
+      "states": null,
+      "counterexample": "State 1: <Initial predicate>\n/\\ now = 0\n/\\ sampled = <<4, 4>>\n/\\ delivery = 0\n/\\ committed = 0\n/\\ duties = <<4, 4>>\n/\\ acked = 0\n\nState 2: <Commit line 21, col 5 to line 23, col 49 of module ExternalEffectDelivery>\n/\\ now = 0\n/\\ sampled = <<0, 4>>\n/\\ delivery = 0\n/\\ committed = 1\n/\\ duties = <<4, 4>>\n/\\ acked = 0\n\nState 3: <Tick line 17, col 5 to line 18, col 64 of module ExternalEffectDelivery>\n/\\ now = 1\n/\\ sampled = <<0, 4>>\n/\\ delivery = 0\n/\\ committed = 1\n/\\ duties = <<4, 4>>\n/\\ acked = 0\n\nState 4: <ReadNext line 26, col 5 to line 27, col 59 of module ExternalEffectDelivery>\n/\\ now = 1\n/\\ sampled = <<0, 4>>\n/\\ delivery = 1\n/\\ committed = 1\n/\\ duties = <<4, 4>>\n/\\ acked = 0\n\nState 5: <Persist line 30, col 5 to line 33, col 61 of module ExternalEffectDelivery>\n/\\ now = 1\n/\\ sampled = <<0, 4>>\n/\\ delivery = 1\n/\\ committed = 1\n/\\ duties = <<2, 4>>\n/\\ acked = 0\n\n38 states generated, 30 distinct states found, 14 states left on queue.\nThe depth of the complete state graph search is 5.\nThe average outdegree of the complete state graph is 2 (minimum is 1, the maximum 3 and the 95th percentile is 3)."
+    },
+    {
+      "name": "RegisteredComposition",
+      "passed": true,
+      "detail": "11 states, 0 violations",
+      "expected_invariant": null,
+      "observed_invariants": [],
+      "states": 11,
+      "counterexample": null
+    },
+    {
+      "name": "RegisteredComposition_Mutant_Misbound",
+      "passed": true,
+      "detail": "Caught ExactOriginal",
+      "expected_invariant": "ExactOriginal",
+      "observed_invariants": [
+        "ExactOriginal"
+      ],
+      "states": null,
+      "counterexample": "State 1: <Initial predicate>\n/\\ reviewed = TRUE\n/\\ identity = FALSE\n/\\ duty = FALSE\n/\\ effect = FALSE\n/\\ receipt = FALSE\n/\\ ready = FALSE\n/\\ writer = TRUE\n\nState 2: <Compile line 14, col 5 to line 18, col 70 of module RegisteredComposition>\n/\\ reviewed = TRUE\n/\\ identity = FALSE\n/\\ duty = FALSE\n/\\ effect = FALSE\n/\\ receipt = FALSE\n/\\ ready = TRUE\n/\\ writer = TRUE\n\nState 3: <Commit line 21, col 5 to line 26, col 54 of module RegisteredComposition>\n/\\ reviewed = TRUE\n/\\ identity = FALSE\n/\\ duty = TRUE\n/\\ effect = TRUE\n/\\ receipt = TRUE\n/\\ ready = TRUE\n/\\ writer = TRUE\n\n11 states generated, 11 distinct states found, 1 states left on queue.\nThe depth of the complete state graph search is 3.\nThe average outdegree of the complete state graph is 0 (minimum is 0, the maximum 1 and the 95th percentile is 1)."
+    },
+    {
+      "name": "RegisteredComposition_Mutant_MissingDuty",
+      "passed": true,
+      "detail": "Caught CompleteEffect",
+      "expected_invariant": "CompleteEffect",
+      "observed_invariants": [
+        "CompleteEffect"
+      ],
+      "states": 11,
+      "counterexample": "State 1: <Initial predicate>\n/\\ reviewed = TRUE\n/\\ identity = TRUE\n/\\ duty = FALSE\n/\\ effect = FALSE\n/\\ receipt = FALSE\n/\\ ready = FALSE\n/\\ writer = TRUE\n\nState 2: <Compile line 14, col 5 to line 18, col 70 of module RegisteredComposition>\n/\\ reviewed = TRUE\n/\\ identity = TRUE\n/\\ duty = FALSE\n/\\ effect = FALSE\n/\\ receipt = FALSE\n/\\ ready = TRUE\n/\\ writer = TRUE\n\nState 3: <Commit line 21, col 5 to line 26, col 54 of module RegisteredComposition>\n/\\ reviewed = TRUE\n/\\ identity = TRUE\n/\\ duty = FALSE\n/\\ effect = TRUE\n/\\ receipt = TRUE\n/\\ ready = TRUE\n/\\ writer = TRUE\n\n11 states generated, 11 distinct states found, 0 states left on queue.\nThe depth of the complete state graph search is 3.\nThe average outdegree of the complete state graph is 0 (minimum is 0, the maximum 1 and the 95th percentile is 1)."
+    },
+    {
+      "name": "RegisteredComposition_Mutant_PromoteCapability",
+      "passed": true,
+      "detail": "Caught ReviewedReadiness",
+      "expected_invariant": "ReviewedReadiness",
+      "observed_invariants": [
+        "ReviewedReadiness"
+      ],
+      "states": null,
+      "counterexample": "State 1: <Initial predicate>\n/\\ reviewed = FALSE\n/\\ identity = FALSE\n/\\ duty = FALSE\n/\\ effect = FALSE\n/\\ receipt = FALSE\n/\\ ready = FALSE\n/\\ writer = TRUE\n\nState 2: <Compile line 14, col 5 to line 18, col 70 of module RegisteredComposition>\n/\\ reviewed = FALSE\n/\\ identity = FALSE\n/\\ duty = FALSE\n/\\ effect = FALSE\n/\\ receipt = FALSE\n/\\ ready = TRUE\n/\\ writer = TRUE\n\n9 states generated, 9 distinct states found, 5 states left on queue.\nThe depth of the complete state graph search is 2.\nThe average outdegree of the complete state graph is 0 (minimum is 0, the maximum 0 and the 95th percentile is 0)."
+    },
+    {
+      "name": "RegisteredComposition_Mutant_SplitStore",
+      "passed": true,
+      "detail": "Caught CommonWriter",
+      "expected_invariant": "CommonWriter",
+      "observed_invariants": [
+        "CommonWriter"
+      ],
+      "states": null,
+      "counterexample": "State 1: <Initial predicate>\n/\\ reviewed = TRUE\n/\\ identity = FALSE\n/\\ duty = FALSE\n/\\ effect = FALSE\n/\\ receipt = FALSE\n/\\ ready = FALSE\n/\\ writer = FALSE\n\nState 2: <Compile line 14, col 5 to line 18, col 70 of module RegisteredComposition>\n/\\ reviewed = TRUE\n/\\ identity = FALSE\n/\\ duty = FALSE\n/\\ effect = FALSE\n/\\ receipt = FALSE\n/\\ ready = TRUE\n/\\ writer = FALSE\n\n9 states generated, 9 distinct states found, 3 states left on queue.\nThe depth of the complete state graph search is 2.\nThe average outdegree of the complete state graph is 0 (minimum is 0, the maximum 0 and the 95th percentile is 0)."
+    },
+    {
+      "name": "ReservationDraining",
+      "passed": true,
+      "detail": "1440 states, 0 violations",
+      "expected_invariant": null,
+      "observed_invariants": [],
+      "states": 1440,
+      "counterexample": null
+    },
+    {
+      "name": "ReservationDraining_Mutant_AdmitWhileDraining",
+      "passed": true,
+      "detail": "Caught AdmitSafety",
+      "expected_invariant": "AdmitSafety",
+      "observed_invariants": [
+        "AdmitSafety"
+      ],
+      "states": null,
+      "counterexample": "State 1: <Initial predicate>\n/\\ B = 2\n/\\ C_phys = 0\n/\\ fenced_ops = {}\n/\\ holds = [op1 |-> [identity |-> [reservation_id |-> \"op1\", op_id |-> \"op1\", content_digest |-> \"op1\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 1, accounting_epoch |-> 1], state |-> \"Absent\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE], op2 |-> [identity |-> [reservation_id |-> \"op2\", op_id |-> \"op2\", content_digest |-> \"op2\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 2, accounting_epoch |-> 1], state |-> \"Absent\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE]]\n/\\ authority_epoch = 1\n\nState 2: <Reserve line 39, col 5 to line 45, col 59 of module ReservationDraining>\n/\\ B = 2\n/\\ C_phys = 0\n/\\ fenced_ops = {}\n/\\ holds = [op1 |-> [identity |-> [reservation_id |-> \"op1\", op_id |-> \"op1\", content_digest |-> \"op1\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 1, accounting_epoch |-> 1], state |-> \"Reserved\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE], op2 |-> [identity |-> [reservation_id |-> \"op2\", op_id |-> \"op2\", content_digest |-> \"op2\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 2, accounting_epoch |-> 1], state |-> \"Absent\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE]]\n/\\ authority_epoch = 1\n\nState 3: <CapContractDrain line 99, col 37 to line 99, col 81 of module ReservationDraining>\n/\\ B = 0\n/\\ C_phys = 0\n/\\ fenced_ops = {}\n/\\ holds = [op1 |-> [identity |-> [reservation_id |-> \"op1\", op_id |-> \"op1\", content_digest |-> \"op1\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 1, accounting_epoch |-> 1], state |-> \"Reserved\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE], op2 |-> [identity |-> [reservation_id |-> \"op2\", op_id |-> \"op2\", content_digest |-> \"op2\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 2, accounting_epoch |-> 1], state |-> \"Absent\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE]]\n/\\ authority_epoch = 1\n\n13 states generated, 12 distinct states found, 9 states left on queue.\nThe depth of the complete state graph search is 3.\nThe average outdegree of the complete state graph is 6 (minimum is 6, the maximum 6 and the 95th percentile is 6)."
+    },
+    {
+      "name": "ReservationDraining_Mutant_UnfencedRelease",
+      "passed": true,
+      "detail": "Caught UnknownReleaseRequiresFence",
+      "expected_invariant": "UnknownReleaseRequiresFence",
+      "observed_invariants": [
+        "UnknownReleaseRequiresFence"
+      ],
+      "states": null,
+      "counterexample": "State 1: <Initial predicate>\n/\\ B = 2\n/\\ C_phys = 0\n/\\ fenced_ops = {}\n/\\ holds = [op1 |-> [identity |-> [reservation_id |-> \"op1\", op_id |-> \"op1\", content_digest |-> \"op1\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 1, accounting_epoch |-> 1], state |-> \"Absent\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE], op2 |-> [identity |-> [reservation_id |-> \"op2\", op_id |-> \"op2\", content_digest |-> \"op2\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 2, accounting_epoch |-> 1], state |-> \"Absent\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE]]\n/\\ authority_epoch = 1\n\nState 2: <Reserve line 39, col 5 to line 45, col 59 of module ReservationDraining>\n/\\ B = 2\n/\\ C_phys = 0\n/\\ fenced_ops = {}\n/\\ holds = [op1 |-> [identity |-> [reservation_id |-> \"op1\", op_id |-> \"op1\", content_digest |-> \"op1\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 1, accounting_epoch |-> 1], state |-> \"Reserved\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE], op2 |-> [identity |-> [reservation_id |-> \"op2\", op_id |-> \"op2\", content_digest |-> \"op2\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 2, accounting_epoch |-> 1], state |-> \"Absent\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE]]\n/\\ authority_epoch = 1\n\nState 3: <BeginEffect line 52, col 20 to line 52, col 78 of module ReservationDraining>\n/\\ B = 2\n/\\ C_phys = 0\n/\\ fenced_ops = {}\n/\\ holds = [op1 |-> [identity |-> [reservation_id |-> \"op1\", op_id |-> \"op1\", content_digest |-> \"op1\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 1, accounting_epoch |-> 1], state |-> \"EffectPending\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE], op2 |-> [identity |-> [reservation_id |-> \"op2\", op_id |-> \"op2\", content_digest |-> \"op2\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 2, accounting_epoch |-> 1], state |-> \"Absent\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE]]\n/\\ authority_epoch = 1\n\nState 4: <Move line 48, col 5 to line 50, col 59 of module ReservationDraining>\n/\\ B = 2\n/\\ C_phys = 0\n/\\ fenced_ops = {}\n/\\ holds = [op1 |-> [identity |-> [reservation_id |-> \"op1\", op_id |-> \"op1\", content_digest |-> \"op1\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 1, accounting_epoch |-> 1], state |-> \"OutcomeUnknown\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE], op2 |-> [identity |-> [reservation_id |-> \"op2\", op_id |-> \"op2\", content_digest |-> \"op2\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 2, accounting_epoch |-> 1], state |-> \"Absent\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE]]\n/\\ authority_epoch = 1\n\nState 5: <ReleaseUnknown line 74, col 5 to line 77, col 59 of module ReservationDraining>\n/\\ B = 2\n/\\ C_phys = 0\n/\\ fenced_ops = {}\n/\\ holds = [op1 |-> [identity |-> [reservation_id |-> \"op1\", op_id |-> \"op1\", content_digest |-> \"op1\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 1, accounting_epoch |-> 1], state |-> \"Released\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> TRUE], op2 |-> [identity |-> [reservation_id |-> \"op2\", op_id |-> \"op2\", content_digest |-> \"op2\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 2, accounting_epoch |-> 1], state |-> \"Absent\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE]]\n/\\ authority_epoch = 1\n\n182 states generated, 66 distinct states found, 40 states left on queue.\nThe depth of the complete state graph search is 5.\nThe average outdegree of the complete state graph is 3 (minimum is 0, the maximum 7 and the 95th percentile is 7)."
+    },
+    {
+      "name": "ReservationDraining_Mutant_UnverifiedRecovery",
+      "passed": true,
+      "detail": "Caught DrainingModeBound",
+      "expected_invariant": "DrainingModeBound",
+      "observed_invariants": [
+        "DrainingModeBound"
+      ],
+      "states": null,
+      "counterexample": "State 1: <Initial predicate>\n/\\ B = 2\n/\\ C_phys = 0\n/\\ fenced_ops = {}\n/\\ holds = [op1 |-> [identity |-> [reservation_id |-> \"op1\", op_id |-> \"op1\", content_digest |-> \"op1\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 1, accounting_epoch |-> 1], state |-> \"Absent\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE], op2 |-> [identity |-> [reservation_id |-> \"op2\", op_id |-> \"op2\", content_digest |-> \"op2\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 2, accounting_epoch |-> 1], state |-> \"Absent\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE]]\n/\\ authority_epoch = 1\n\nState 2: <Reserve line 39, col 5 to line 45, col 59 of module ReservationDraining>\n/\\ B = 2\n/\\ C_phys = 0\n/\\ fenced_ops = {}\n/\\ holds = [op1 |-> [identity |-> [reservation_id |-> \"op1\", op_id |-> \"op1\", content_digest |-> \"op1\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 1, accounting_epoch |-> 1], state |-> \"Reserved\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE], op2 |-> [identity |-> [reservation_id |-> \"op2\", op_id |-> \"op2\", content_digest |-> \"op2\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 2, accounting_epoch |-> 1], state |-> \"Absent\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE]]\n/\\ authority_epoch = 1\n\nState 3: <BeginEffect line 52, col 20 to line 52, col 78 of module ReservationDraining>\n/\\ B = 2\n/\\ C_phys = 0\n/\\ fenced_ops = {}\n/\\ holds = [op1 |-> [identity |-> [reservation_id |-> \"op1\", op_id |-> \"op1\", content_digest |-> \"op1\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 1, accounting_epoch |-> 1], state |-> \"EffectPending\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE], op2 |-> [identity |-> [reservation_id |-> \"op2\", op_id |-> \"op2\", content_digest |-> \"op2\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 2, accounting_epoch |-> 1], state |-> \"Absent\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE]]\n/\\ authority_epoch = 1\n\nState 4: <Commit line 58, col 5 to line 63, col 51 of module ReservationDraining>\n/\\ B = 2\n/\\ C_phys = 1\n/\\ fenced_ops = {}\n/\\ holds = [op1 |-> [identity |-> [reservation_id |-> \"op1\", op_id |-> \"op1\", content_digest |-> \"op1\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 1, accounting_epoch |-> 1], state |-> \"Committed\", q_comm |-> 1, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE], op2 |-> [identity |-> [reservation_id |-> \"op2\", op_id |-> \"op2\", content_digest |-> \"op2\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 2, accounting_epoch |-> 1], state |-> \"Absent\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE]]\n/\\ authority_epoch = 1\n\nState 5: <Recover line 87, col 5 to line 88, col 42 of module ReservationDraining>\n/\\ B = 2\n/\\ C_phys = 1\n/\\ fenced_ops = {}\n/\\ holds = [op1 |-> [identity |-> [reservation_id |-> \"op1\", op_id |-> \"op1\", content_digest |-> \"op1\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 1, accounting_epoch |-> 1], state |-> \"Reconciled\", q_comm |-> 1, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE], op2 |-> [identity |-> [reservation_id |-> \"op2\", op_id |-> \"op2\", content_digest |-> \"op2\", authority |-> <<\"sre-agent\", 1>>, resource |-> <<\"instance\", 1>>, budget_id |-> \"disruption\", quantity |-> 2, accounting_epoch |-> 1], state |-> \"Absent\", q_comm |-> 0, expired |-> FALSE, recovered |-> FALSE, released_unknown |-> FALSE]]\n/\\ authority_epoch = 1\n\n189 states generated, 71 distinct states found, 44 states left on queue.\nThe depth of the complete state graph search is 5.\nThe average outdegree of the complete state graph is 3 (minimum is 0, the maximum 7 and the 95th percentile is 7)."
+    },
+    {
+      "name": "ReservationDraining_Reject",
+      "passed": true,
+      "detail": "798 states, 0 violations",
+      "expected_invariant": null,
+      "observed_invariants": [],
+      "states": 798,
+      "counterexample": null
+    },
+    {
+      "name": "SplitStoreRecovery",
+      "passed": true,
+      "detail": "5184 states, 0 violations",
+      "expected_invariant": null,
+      "observed_invariants": [],
+      "states": 5184,
+      "counterexample": null
+    },
+    {
+      "name": "SplitStoreRecovery_Mutant_ReissueWithoutFence",
+      "passed": true,
+      "detail": "Caught LogicalIntentAtMostOnce",
+      "expected_invariant": "LogicalIntentAtMostOnce",
+      "observed_invariants": [
+        "LogicalIntentAtMostOnce"
+      ],
+      "states": null,
+      "counterexample": "State 1: <Initial predicate>\n/\\ commit_context = [op1 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op2 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op3 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0]]\n/\\ delivered = {}\n/\\ network = [op1 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0], op2 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0], op3 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0]]\n/\\ coordinator = \"IDLE\"\n/\\ committed_ops = {}\n/\\ fenced_ops = {}\n/\\ target = [msid |-> 1, policy_epoch |-> 1, revocation_id |-> \"none\", crashed |-> FALSE, mid |-> \"none\"]\n/\\ consumptions = {}\n/\\ single_use = [E1 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"], E2 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"]]\n/\\ control = [msid |-> 1, policy_epoch |-> 1, barrier_state |-> \"IDLE\", revocation_id |-> \"none\", crashed |-> FALSE]\n\nState 2: <IssueOriginal line 103, col 5 to line 105, col 76 of module SplitStoreRecovery>\n/\\ commit_context = [op1 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op2 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op3 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0]]\n/\\ delivered = {}\n/\\ network = [op1 |-> [op_id |-> \"op1\", evidence_id |-> \"E1\", validated_epoch |-> 1, fence_epoch |-> 1, msid |-> 1], op2 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0], op3 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0]]\n/\\ coordinator = \"IDLE\"\n/\\ committed_ops = {}\n/\\ fenced_ops = {}\n/\\ target = [msid |-> 1, policy_epoch |-> 1, revocation_id |-> \"none\", crashed |-> FALSE, mid |-> \"none\"]\n/\\ consumptions = {}\n/\\ single_use = [E1 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"], E2 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"]]\n/\\ control = [msid |-> 1, policy_epoch |-> 1, barrier_state |-> \"IDLE\", revocation_id |-> \"none\", crashed |-> FALSE]\n\nState 3: <DeliverWitness line 108, col 5 to line 111, col 76 of module SplitStoreRecovery>\n/\\ commit_context = [op1 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op2 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op3 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0]]\n/\\ delivered = {\"op1\"}\n/\\ network = [op1 |-> [op_id |-> \"op1\", evidence_id |-> \"E1\", validated_epoch |-> 1, fence_epoch |-> 1, msid |-> 1], op2 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0], op3 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0]]\n/\\ coordinator = \"IDLE\"\n/\\ committed_ops = {}\n/\\ fenced_ops = {}\n/\\ target = [msid |-> 1, policy_epoch |-> 1, revocation_id |-> \"none\", crashed |-> FALSE, mid |-> \"none\"]\n/\\ consumptions = {}\n/\\ single_use = [E1 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"], E2 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"]]\n/\\ control = [msid |-> 1, policy_epoch |-> 1, barrier_state |-> \"IDLE\", revocation_id |-> \"none\", crashed |-> FALSE]\n\nState 4: <TargetConsume line 141, col 5 to line 149, col 62 of module SplitStoreRecovery>\n/\\ commit_context = [op1 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op2 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op3 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0]]\n/\\ delivered = {\"op1\"}\n/\\ network = [op1 |-> [op_id |-> \"op1\", evidence_id |-> \"E1\", validated_epoch |-> 1, fence_epoch |-> 1, msid |-> 1], op2 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0], op3 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0]]\n/\\ coordinator = \"IDLE\"\n/\\ committed_ops = {}\n/\\ fenced_ops = {}\n/\\ target = [msid |-> 1, policy_epoch |-> 1, revocation_id |-> \"none\", crashed |-> FALSE, mid |-> \"op1\"]\n/\\ consumptions = {<<\"E1\", \"op1\">>}\n/\\ single_use = [E1 |-> [op_id |-> \"op1\", state |-> \"CONSUMED\"], E2 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"]]\n/\\ control = [msid |-> 1, policy_epoch |-> 1, barrier_state |-> \"IDLE\", revocation_id |-> \"none\", crashed |-> FALSE]\n\nState 5: <VerifyNonCommit line 179, col 5 to line 185, col 76 of module SplitStoreRecovery>\n/\\ commit_context = [op1 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op2 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op3 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0]]\n/\\ delivered = {\"op1\"}\n/\\ network = [op1 |-> [op_id |-> \"op1\", evidence_id |-> \"E1\", validated_epoch |-> 1, fence_epoch |-> 1, msid |-> 1], op2 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0], op3 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0]]\n/\\ coordinator = \"VERIFIED\"\n/\\ committed_ops = {}\n/\\ fenced_ops = {}\n/\\ target = [msid |-> 1, policy_epoch |-> 1, revocation_id |-> \"none\", crashed |-> FALSE, mid |-> \"op1\"]\n/\\ consumptions = {<<\"E1\", \"op1\">>}\n/\\ single_use = [E1 |-> [op_id |-> \"op1\", state |-> \"CONSUMED\"], E2 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"]]\n/\\ control = [msid |-> 1, policy_epoch |-> 1, barrier_state |-> \"IDLE\", revocation_id |-> \"none\", crashed |-> FALSE]\n\nState 6: <MintReplacement line 198, col 5 to line 212, col 76 of module SplitStoreRecovery>\n/\\ commit_context = [op1 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op2 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op3 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0]]\n/\\ delivered = {\"op1\"}\n/\\ network = [op1 |-> [op_id |-> \"op1\", evidence_id |-> \"E1\", validated_epoch |-> 1, fence_epoch |-> 1, msid |-> 1], op2 |-> [op_id |-> \"op2\", evidence_id |-> \"E2\", validated_epoch |-> 1, fence_epoch |-> 1, msid |-> 1], op3 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0]]\n/\\ coordinator = \"REISSUED\"\n/\\ committed_ops = {}\n/\\ fenced_ops = {}\n/\\ target = [msid |-> 1, policy_epoch |-> 1, revocation_id |-> \"none\", crashed |-> FALSE, mid |-> \"op1\"]\n/\\ consumptions = {<<\"E1\", \"op1\">>}\n/\\ single_use = [E1 |-> [op_id |-> \"op1\", state |-> \"CONSUMED\"], E2 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"]]\n/\\ control = [msid |-> 1, policy_epoch |-> 1, barrier_state |-> \"IDLE\", revocation_id |-> \"none\", crashed |-> FALSE]\n\nState 7: <TargetCommit line 152, col 5 to line 161, col 45 of module SplitStoreRecovery>\n/\\ commit_context = [op1 |-> [target_epoch |-> 1, target_msid |-> 1, acknowledged_epoch |-> 0], op2 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op3 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0]]\n/\\ delivered = {\"op1\"}\n/\\ network = [op1 |-> [op_id |-> \"op1\", evidence_id |-> \"E1\", validated_epoch |-> 1, fence_epoch |-> 1, msid |-> 1], op2 |-> [op_id |-> \"op2\", evidence_id |-> \"E2\", validated_epoch |-> 1, fence_epoch |-> 1, msid |-> 1], op3 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0]]\n/\\ coordinator = \"REISSUED\"\n/\\ committed_ops = {\"op1\"}\n/\\ fenced_ops = {}\n/\\ target = [msid |-> 1, policy_epoch |-> 1, revocation_id |-> \"none\", crashed |-> FALSE, mid |-> \"none\"]\n/\\ consumptions = {<<\"E1\", \"op1\">>}\n/\\ single_use = [E1 |-> [op_id |-> \"op1\", state |-> \"CONSUMED\"], E2 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"]]\n/\\ control = [msid |-> 1, policy_epoch |-> 1, barrier_state |-> \"IDLE\", revocation_id |-> \"none\", crashed |-> FALSE]\n\nState 8: <DeliverWitness line 108, col 5 to line 111, col 76 of module SplitStoreRecovery>\n/\\ commit_context = [op1 |-> [target_epoch |-> 1, target_msid |-> 1, acknowledged_epoch |-> 0], op2 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op3 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0]]\n/\\ delivered = {\"op1\", \"op2\"}\n/\\ network = [op1 |-> [op_id |-> \"op1\", evidence_id |-> \"E1\", validated_epoch |-> 1, fence_epoch |-> 1, msid |-> 1], op2 |-> [op_id |-> \"op2\", evidence_id |-> \"E2\", validated_epoch |-> 1, fence_epoch |-> 1, msid |-> 1], op3 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0]]\n/\\ coordinator = \"REISSUED\"\n/\\ committed_ops = {\"op1\"}\n/\\ fenced_ops = {}\n/\\ target = [msid |-> 1, policy_epoch |-> 1, revocation_id |-> \"none\", crashed |-> FALSE, mid |-> \"none\"]\n/\\ consumptions = {<<\"E1\", \"op1\">>}\n/\\ single_use = [E1 |-> [op_id |-> \"op1\", state |-> \"CONSUMED\"], E2 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"]]\n/\\ control = [msid |-> 1, policy_epoch |-> 1, barrier_state |-> \"IDLE\", revocation_id |-> \"none\", crashed |-> FALSE]\n\nState 9: <TargetConsume line 141, col 5 to line 149, col 62 of module SplitStoreRecovery>\n/\\ commit_context = [op1 |-> [target_epoch |-> 1, target_msid |-> 1, acknowledged_epoch |-> 0], op2 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op3 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0]]\n/\\ delivered = {\"op1\", \"op2\"}\n/\\ network = [op1 |-> [op_id |-> \"op1\", evidence_id |-> \"E1\", validated_epoch |-> 1, fence_epoch |-> 1, msid |-> 1], op2 |-> [op_id |-> \"op2\", evidence_id |-> \"E2\", validated_epoch |-> 1, fence_epoch |-> 1, msid |-> 1], op3 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0]]\n/\\ coordinator = \"REISSUED\"\n/\\ committed_ops = {\"op1\"}\n/\\ fenced_ops = {}\n/\\ target = [msid |-> 1, policy_epoch |-> 1, revocation_id |-> \"none\", crashed |-> FALSE, mid |-> \"op2\"]\n/\\ consumptions = {<<\"E1\", \"op1\">>, <<\"E2\", \"op2\">>}\n/\\ single_use = [E1 |-> [op_id |-> \"op1\", state |-> \"CONSUMED\"], E2 |-> [op_id |-> \"op2\", state |-> \"CONSUMED\"]]\n/\\ control = [msid |-> 1, policy_epoch |-> 1, barrier_state |-> \"IDLE\", revocation_id |-> \"none\", crashed |-> FALSE]\n\nState 10: <TargetCommit line 152, col 5 to line 161, col 45 of module SplitStoreRecovery>\n/\\ commit_context = [op1 |-> [target_epoch |-> 1, target_msid |-> 1, acknowledged_epoch |-> 0], op2 |-> [target_epoch |-> 1, target_msid |-> 1, acknowledged_epoch |-> 0], op3 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0]]\n/\\ delivered = {\"op1\", \"op2\"}\n/\\ network = [op1 |-> [op_id |-> \"op1\", evidence_id |-> \"E1\", validated_epoch |-> 1, fence_epoch |-> 1, msid |-> 1], op2 |-> [op_id |-> \"op2\", evidence_id |-> \"E2\", validated_epoch |-> 1, fence_epoch |-> 1, msid |-> 1], op3 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0]]\n/\\ coordinator = \"REISSUED\"\n/\\ committed_ops = {\"op1\", \"op2\"}\n/\\ fenced_ops = {}\n/\\ target = [msid |-> 1, policy_epoch |-> 1, revocation_id |-> \"none\", crashed |-> FALSE, mid |-> \"none\"]\n/\\ consumptions = {<<\"E1\", \"op1\">>, <<\"E2\", \"op2\">>}\n/\\ single_use = [E1 |-> [op_id |-> \"op1\", state |-> \"CONSUMED\"], E2 |-> [op_id |-> \"op2\", state |-> \"CONSUMED\"]]\n/\\ control = [msid |-> 1, policy_epoch |-> 1, barrier_state |-> \"IDLE\", revocation_id |-> \"none\", crashed |-> FALSE]\n\n8893 states generated, 2437 distinct states found, 644 states left on queue.\nThe depth of the complete state graph search is 10.\nThe average outdegree of the complete state graph is 1 (minimum is 0, the maximum 6 and the 95th percentile is 4)."
+    },
+    {
+      "name": "SplitStoreRecovery_Mutant_UnlockedSplitStore",
+      "passed": true,
+      "detail": "Caught NoStaleEpochCommit",
+      "expected_invariant": "NoStaleEpochCommit",
+      "observed_invariants": [
+        "NoStaleEpochCommit"
+      ],
+      "states": null,
+      "counterexample": "State 1: <Initial predicate>\n/\\ commit_context = [op1 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op2 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op3 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0]]\n/\\ delivered = {}\n/\\ network = [op1 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0], op2 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0], op3 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0]]\n/\\ coordinator = \"IDLE\"\n/\\ committed_ops = {}\n/\\ fenced_ops = {}\n/\\ target = [msid |-> 1, policy_epoch |-> 1, revocation_id |-> \"none\", crashed |-> FALSE, mid |-> \"none\"]\n/\\ consumptions = {}\n/\\ single_use = [E1 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"], E2 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"]]\n/\\ control = [msid |-> 1, policy_epoch |-> 1, barrier_state |-> \"IDLE\", revocation_id |-> \"none\", crashed |-> FALSE]\n\nState 2: <IssueOriginal line 103, col 5 to line 105, col 76 of module SplitStoreRecovery>\n/\\ commit_context = [op1 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op2 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op3 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0]]\n/\\ delivered = {}\n/\\ network = [op1 |-> [op_id |-> \"op1\", evidence_id |-> \"E1\", validated_epoch |-> 1, fence_epoch |-> 1, msid |-> 1], op2 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0], op3 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0]]\n/\\ coordinator = \"IDLE\"\n/\\ committed_ops = {}\n/\\ fenced_ops = {}\n/\\ target = [msid |-> 1, policy_epoch |-> 1, revocation_id |-> \"none\", crashed |-> FALSE, mid |-> \"none\"]\n/\\ consumptions = {}\n/\\ single_use = [E1 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"], E2 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"]]\n/\\ control = [msid |-> 1, policy_epoch |-> 1, barrier_state |-> \"IDLE\", revocation_id |-> \"none\", crashed |-> FALSE]\n\nState 3: <ControlRevokeEpoch line 39, col 5 to line 44, col 76 of module SplitStoreRecovery>\n/\\ commit_context = [op1 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op2 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op3 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0]]\n/\\ delivered = {}\n/\\ network = [op1 |-> [op_id |-> \"op1\", evidence_id |-> \"E1\", validated_epoch |-> 1, fence_epoch |-> 1, msid |-> 1], op2 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0], op3 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0]]\n/\\ coordinator = \"IDLE\"\n/\\ committed_ops = {}\n/\\ fenced_ops = {}\n/\\ target = [msid |-> 1, policy_epoch |-> 1, revocation_id |-> \"none\", crashed |-> FALSE, mid |-> \"none\"]\n/\\ consumptions = {}\n/\\ single_use = [E1 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"], E2 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"]]\n/\\ control = [msid |-> 1, policy_epoch |-> 2, barrier_state |-> \"PENDING\", revocation_id |-> \"revocation1\", crashed |-> FALSE]\n\nState 4: <DeliverWitness line 108, col 5 to line 111, col 76 of module SplitStoreRecovery>\n/\\ commit_context = [op1 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op2 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op3 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0]]\n/\\ delivered = {\"op1\"}\n/\\ network = [op1 |-> [op_id |-> \"op1\", evidence_id |-> \"E1\", validated_epoch |-> 1, fence_epoch |-> 1, msid |-> 1], op2 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0], op3 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0]]\n/\\ coordinator = \"IDLE\"\n/\\ committed_ops = {}\n/\\ fenced_ops = {}\n/\\ target = [msid |-> 1, policy_epoch |-> 1, revocation_id |-> \"none\", crashed |-> FALSE, mid |-> \"none\"]\n/\\ consumptions = {}\n/\\ single_use = [E1 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"], E2 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"]]\n/\\ control = [msid |-> 1, policy_epoch |-> 2, barrier_state |-> \"PENDING\", revocation_id |-> \"revocation1\", crashed |-> FALSE]\n\nState 5: <TargetConsume line 141, col 5 to line 149, col 62 of module SplitStoreRecovery>\n/\\ commit_context = [op1 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op2 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op3 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0]]\n/\\ delivered = {\"op1\"}\n/\\ network = [op1 |-> [op_id |-> \"op1\", evidence_id |-> \"E1\", validated_epoch |-> 1, fence_epoch |-> 1, msid |-> 1], op2 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0], op3 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0]]\n/\\ coordinator = \"IDLE\"\n/\\ committed_ops = {}\n/\\ fenced_ops = {}\n/\\ target = [msid |-> 1, policy_epoch |-> 1, revocation_id |-> \"none\", crashed |-> FALSE, mid |-> \"op1\"]\n/\\ consumptions = {<<\"E1\", \"op1\">>}\n/\\ single_use = [E1 |-> [op_id |-> \"op1\", state |-> \"CONSUMED\"], E2 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"]]\n/\\ control = [msid |-> 1, policy_epoch |-> 2, barrier_state |-> \"PENDING\", revocation_id |-> \"revocation1\", crashed |-> FALSE]\n\nState 6: <TargetSyncRevocation line 49, col 5 to line 56, col 76 of module SplitStoreRecovery>\n/\\ commit_context = [op1 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op2 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op3 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0]]\n/\\ delivered = {\"op1\"}\n/\\ network = [op1 |-> [op_id |-> \"op1\", evidence_id |-> \"E1\", validated_epoch |-> 1, fence_epoch |-> 1, msid |-> 1], op2 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0], op3 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0]]\n/\\ coordinator = \"IDLE\"\n/\\ committed_ops = {}\n/\\ fenced_ops = {}\n/\\ target = [msid |-> 1, policy_epoch |-> 2, revocation_id |-> \"revocation1\", crashed |-> FALSE, mid |-> \"op1\"]\n/\\ consumptions = {<<\"E1\", \"op1\">>}\n/\\ single_use = [E1 |-> [op_id |-> \"op1\", state |-> \"CONSUMED\"], E2 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"]]\n/\\ control = [msid |-> 1, policy_epoch |-> 2, barrier_state |-> \"PENDING\", revocation_id |-> \"revocation1\", crashed |-> FALSE]\n\nState 7: <BarrierAck line 59, col 5 to line 65, col 76 of module SplitStoreRecovery>\n/\\ commit_context = [op1 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op2 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op3 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0]]\n/\\ delivered = {\"op1\"}\n/\\ network = [op1 |-> [op_id |-> \"op1\", evidence_id |-> \"E1\", validated_epoch |-> 1, fence_epoch |-> 1, msid |-> 1], op2 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0], op3 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0]]\n/\\ coordinator = \"IDLE\"\n/\\ committed_ops = {}\n/\\ fenced_ops = {}\n/\\ target = [msid |-> 1, policy_epoch |-> 2, revocation_id |-> \"revocation1\", crashed |-> FALSE, mid |-> \"op1\"]\n/\\ consumptions = {<<\"E1\", \"op1\">>}\n/\\ single_use = [E1 |-> [op_id |-> \"op1\", state |-> \"CONSUMED\"], E2 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"]]\n/\\ control = [msid |-> 1, policy_epoch |-> 2, barrier_state |-> \"ACKED\", revocation_id |-> \"revocation1\", crashed |-> FALSE]\n\nState 8: <TargetCommit line 152, col 5 to line 161, col 45 of module SplitStoreRecovery>\n/\\ commit_context = [op1 |-> [target_epoch |-> 2, target_msid |-> 1, acknowledged_epoch |-> 2], op2 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0], op3 |-> [target_epoch |-> 0, target_msid |-> 0, acknowledged_epoch |-> 0]]\n/\\ delivered = {\"op1\"}\n/\\ network = [op1 |-> [op_id |-> \"op1\", evidence_id |-> \"E1\", validated_epoch |-> 1, fence_epoch |-> 1, msid |-> 1], op2 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0], op3 |-> [op_id |-> \"none\", evidence_id |-> \"none\", validated_epoch |-> 0, fence_epoch |-> 0, msid |-> 0]]\n/\\ coordinator = \"IDLE\"\n/\\ committed_ops = {\"op1\"}\n/\\ fenced_ops = {}\n/\\ target = [msid |-> 1, policy_epoch |-> 2, revocation_id |-> \"revocation1\", crashed |-> FALSE, mid |-> \"none\"]\n/\\ consumptions = {<<\"E1\", \"op1\">>}\n/\\ single_use = [E1 |-> [op_id |-> \"op1\", state |-> \"CONSUMED\"], E2 |-> [op_id |-> \"none\", state |-> \"AVAILABLE\"]]\n/\\ control = [msid |-> 1, policy_epoch |-> 2, barrier_state |-> \"ACKED\", revocation_id |-> \"revocation1\", crashed |-> FALSE]\n\n2982 states generated, 984 distinct states found, 393 states left on queue.\nThe depth of the complete state graph search is 8.\nThe average outdegree of the complete state graph is 2 (minimum is 0, the maximum 6 and the 95th percentile is 4)."
+    },
+    {
+      "name": "SplitStoreRecovery_NoReissue",
+      "passed": true,
+      "detail": "3692 states, 0 violations",
+      "expected_invariant": null,
+      "observed_invariants": [],
+      "states": 3692,
+      "counterexample": null
+    },
+    {
+      "name": "NIR / Cedar (Z3)",
+      "passed": true,
+      "detail": "2 unsat, 5 sat controls, tenet edit identical",
+      "expected_invariant": null,
+      "observed_invariants": [],
+      "states": null,
+      "counterexample": "Section 11.1 unbounded refinement: unsat (expected unsat)\nTenet edit leaves mandatory projection identical: True\nDrop H1: sat (expected sat)\n{\"action\": {\"principal\": \"sre-agent\", \"resource\": \"i1\", \"scope\": \"production\", \"type\": \"delete_resource\"}, \"cedar_admits\": true, \"facts\": {\"customer_data\": true, \"emergency_override\": false, \"instance_unhealthy\": false, \"projected_disruptions\": 6, \"service_degraded\": false}, \"nir_admits\": false}\nTighten H2: sat (expected sat)\n{\"action\": {\"principal\": \"sre-agent\", \"resource\": \"i1\", \"scope\": \"production\", \"type\": \"failover_zone\"}, \"cedar_admits\": false, \"facts\": {\"customer_data\": false, \"emergency_override\": true, \"instance_unhealthy\": false, \"projected_disruptions\": 5, \"service_degraded\": true}, \"nir_admits\": true}\nDrop H1 exception: sat (expected sat)\n{\"action\": {\"principal\": \"sre-agent\", \"resource\": \"i1\", \"scope\": \"production\", \"type\": \"delete_resource\"}, \"cedar_admits\": false, \"facts\": {\"customer_data\": true, \"emergency_override\": true, \"instance_unhealthy\": false, \"projected_disruptions\": 6, \"service_degraded\": false}, \"nir_admits\": true}\nRelax M1 selector: sat (expected sat)\n{\"action\": {\"principal\": \"restart_instance\", \"resource\": \"i1\", \"scope\": \"production\", \"type\": \"restart_instance\"}, \"cedar_admits\": true, \"facts\": {\"customer_data\": false, \"emergency_override\": true, \"instance_unhealthy\": true, \"projected_disruptions\": 5, \"service_degraded\": false}, \"nir_admits\": false}\nHarden T1: sat (expected sat)\n{\"action\": {\"principal\": \"sre-agent\", \"resource\": \"i1\", \"scope\": \"production\", \"type\": \"failover_zone\"}, \"cedar_admits\": false, \"facts\": {\"customer_data\": false, \"emergency_override\": true, \"incident_active\": true, \"instance_unhealthy\": false, \"projected_disruptions\": 5, \"service_degraded\": true}, \"nir_admits\": true}\nFinite-set membership and equality: unsat (expected unsat)\n"
+    },
+    {
+      "name": "Bounded composition",
+      "passed": true,
+      "detail": "Finite-state models A and B",
+      "expected_invariant": null,
+      "observed_invariants": [],
+      "states": null,
+      "counterexample": null
+    }
+  ],
+  "bounded_composition": {
+    "schema_version": "acac-distributed-composition-bmc/1.0",
+    "verification_method": "exhaustive_bounded_explicit_state_bfs",
+    "scope_disclosure": "Exhaustive finite-domain explicit-state BFS model checking with mutation controls; unbounded mechanized proofs in Lean or TLA+ remain deferred.",
+    "model_a_option_a_split_store": {
+      "clean": {
+        "mutant": "clean",
+        "states_explored": 908,
+        "transitions_checked": 2556,
+        "violations_count": 0,
+        "sample_violations": [],
+        "invariant_checks": {
+          "S1_revocation_and_msid_linearization": 2556,
+          "S2_barrier_crash_recovery": 2556,
+          "S3_single_use_exclusivity": 2556,
+          "S4_split_store_fail_closed": 2556,
+          "S5_logical_intent_at_most_once": 2556,
+          "S6_fence_commit_disjointness": 2556
+        },
+        "split_store_crashes_explored": 44,
+        "reissue_recoveries_explored": 12,
+        "ctrl_crash_recoveries_explored": 454,
+        "target_crash_recoveries_explored": 432,
+        "passed": true
+      },
+      "mutants": {
+        "M1_async_revoke_no_barrier": {
+          "caught": true,
+          "violations_count": 10,
+          "first_invariant_violated": "S2_barrier_crash_recovery",
+          "first_transition": "ControlAsyncRevokeNoBarrier"
+        },
+        "M2_fence_only_no_val_binding": {
+          "caught": true,
+          "violations_count": 10,
+          "first_invariant_violated": "S1_revocation_and_msid_linearization",
+          "first_transition": "TargetCommitStore2(op1,E1)"
+        },
+        "M3_reissue_without_fence": {
+          "caught": true,
+          "violations_count": 10,
+          "first_invariant_violated": "S5_logical_intent_at_most_once",
+          "first_transition": "TargetCommitStore2(op2,E2)"
+        },
+        "M4_non_atomic_single_use": {
+          "caught": true,
+          "violations_count": 10,
+          "first_invariant_violated": "S3_single_use_exclusivity",
+          "first_transition": "TargetRaceSecondCommit(op1,E1)"
+        },
+        "M5_lost_barrier_pending_on_crash": {
+          "caught": true,
+          "violations_count": 10,
+          "first_invariant_violated": "S2_barrier_crash_recovery",
+          "first_transition": "ControlRestartLostPending"
+        },
+        "M6_unlocked_split_store_revoke_race": {
+          "caught": true,
+          "violations_count": 10,
+          "first_invariant_violated": "S1_revocation_and_msid_linearization",
+          "first_transition": "TargetCommitStore2(op1,E1)"
+        }
+      },
+      "mutants_caught": 6,
+      "mutants_total": 6
+    },
+    "model_b_global_mode_indexed_safety": {
+      "clean_reject_mode": {
+        "contract_mode": "reject",
+        "mutant": "clean",
+        "states_explored": 378,
+        "transitions_checked": 1403,
+        "transition_class_counts": {
+          "T_effect": 270,
+          "T_env_mod": 120,
+          "T_gov_mod": 1013
+        },
+        "violations_count": 0,
+        "sample_violations": [],
+        "passed": true
+      },
+      "clean_drain_mode": {
+        "contract_mode": "drain",
+        "mutant": "clean",
+        "states_explored": 648,
+        "transitions_checked": 3450,
+        "transition_class_counts": {
+          "T_effect": 606,
+          "T_env_mod": 288,
+          "T_gov_mod": 2556
+        },
+        "violations_count": 0,
+        "sample_violations": [],
+        "passed": true
+      },
+      "mutants": {
+        "GM1_unverified_recover": {
+          "caught": true,
+          "violations_count": 10,
+          "first_error": "PHYSICAL_EXCEEDS_LIABILITY(C_phys=1, L=0)"
+        },
+        "GM2_drain_admits_reserve": {
+          "caught": true,
+          "violations_count": 10,
+          "first_error": "NON_CONTRACTION_EXPANDED_EXCESS(X:1->3)"
+        },
+        "GM3_unmediated_effect_bypass": {
+          "caught": true,
+          "violations_count": 10,
+          "first_error": "PHYSICAL_EXCEEDS_LIABILITY(C_phys=1, L=0)"
+        }
+      },
+      "mutants_caught": 3,
+      "mutants_total": 3
+    },
+    "all_clean_passed": true
+  },
+  "status": "PASSED"
+}

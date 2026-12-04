@@ -8,6 +8,11 @@ The adapter selects three explicit cumulative tiers from independently executed
 joint evidence. It keeps the M21 SQLite registration and its proof gates under
 their own contract. [Disposable replay and exact provider pins](../../qualification/m22d/README.md)
 
+KedgeSpec implementation `bf5468c7c8376e860ae4ba8c340be6191e0b7d6d`
+was built twice into the identical `0.9.0a5.dev0` development wheel.
+The evidence identifies the installed artifact and the separate native
+and conformance results. [Qualification manifest](../../qualification/m22d/results/manifest.json)
+
 ## What was reviewed and observed
 
 | Coverage | Native protection and evidence | KedgeSpec result |
@@ -76,3 +81,13 @@ absence and issuing without a verified terminal proof. The native
 experiments supply the current refinement evidence. The formal proof
 assumptions for general cross-store coordination and the published
 research artifact pins remain separate from this operational evidence.
+
+The installed wheel passed 231 product tests and 428 subtests with zero
+skipped product tests. All five portable replay suites and the independent
+Node interchange client passed. The prior TLC and Z3 gates passed and the
+research checker verified 71 frozen Revision 7.1 references. The new bounded
+consumer model exhausted nine states and found both expected mutants.
+[SQL evidence](../../qualification/m22d/results/native-sql.json) ·
+[Signed issuer evidence](../../qualification/m22d/results/native-issuer.log) ·
+[Formal evidence](../../qualification/m22d/results/formal.json) ·
+[Consumer counterexamples](../../qualification/m22d/results/consumer-model.json)

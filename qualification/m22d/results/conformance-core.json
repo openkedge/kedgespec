@@ -1,0 +1,341 @@
+{
+  "specification_version": "0.1",
+  "protocol": "acac-conformance/1",
+  "semantic_profile": "acac-portable/0.1",
+  "semantic_profile_commit": "dfc9859631ef336f13ab3b2c4d154c66bf1de98c",
+  "reference_specification": "acac-spec/0.8-draft",
+  "claims_reference_specification_conformance": false,
+  "implementation": "wheel@bf5468c",
+  "claimed_profiles": [
+    "CORE"
+  ],
+  "profile_results": {
+    "CORE": "PASSED"
+  },
+  "counts": {
+    "PASSED": 11,
+    "SKIPPED": 15
+  },
+  "executed_vectors": 11,
+  "vectors": [
+    {
+      "id": "default-deny",
+      "profile": "CORE",
+      "requirements": [
+        "CORE-001"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "DENIED",
+        "justification": [],
+        "outstanding_requirements": []
+      }
+    },
+    {
+      "id": "prohibition-overrides-mandate",
+      "profile": "CORE",
+      "requirements": [
+        "CORE-002"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "DENIED",
+        "justification": [
+          "may-restart",
+          "protected"
+        ],
+        "outstanding_requirements": []
+      }
+    },
+    {
+      "id": "conditional-mandate-established",
+      "profile": "CORE",
+      "requirements": [
+        "CORE-001",
+        "CORE-003"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "PERMITTED",
+        "justification": [
+          "may-restart"
+        ],
+        "outstanding_requirements": [
+          "health"
+        ]
+      }
+    },
+    {
+      "id": "conditional-mandate-false",
+      "profile": "CORE",
+      "requirements": [
+        "CORE-001"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "DENIED",
+        "justification": [
+          "may-restart"
+        ],
+        "outstanding_requirements": []
+      }
+    },
+    {
+      "id": "missing-evidence",
+      "profile": "CORE",
+      "requirements": [
+        "CORE-003"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "UNKNOWN",
+        "justification": [
+          "may-restart"
+        ],
+        "outstanding_requirements": [
+          "health"
+        ]
+      }
+    },
+    {
+      "id": "invalid-evidence",
+      "profile": "CORE",
+      "requirements": [
+        "CORE-003"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "INVALID_EVIDENCE",
+        "justification": [
+          "may-restart"
+        ],
+        "outstanding_requirements": [
+          "health"
+        ]
+      }
+    },
+    {
+      "id": "tenet-change-keeps-authority",
+      "profile": "CORE",
+      "requirements": [
+        "CORE-002",
+        "CORE-004"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "PERMITTED",
+        "justification": [
+          "may-restart"
+        ],
+        "outstanding_requirements": [],
+        "alternative_authorization": "PERMITTED",
+        "preference": "LEFT_PREFERRED",
+        "without_tenets": "PERMITTED"
+      }
+    },
+    {
+      "id": "tenet-cannot-grant",
+      "profile": "CORE",
+      "requirements": [
+        "CORE-002"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "DENIED",
+        "justification": [],
+        "outstanding_requirements": []
+      }
+    },
+    {
+      "id": "incomparable",
+      "profile": "CORE",
+      "requirements": [
+        "CORE-004"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "PERMITTED",
+        "justification": [
+          "may-restart"
+        ],
+        "outstanding_requirements": [],
+        "alternative_authorization": "PERMITTED",
+        "preference": "INCOMPARABLE"
+      }
+    },
+    {
+      "id": "unknown-preference",
+      "profile": "CORE",
+      "requirements": [
+        "CORE-004"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "PERMITTED",
+        "justification": [
+          "may-restart"
+        ],
+        "outstanding_requirements": [],
+        "alternative_authorization": "PERMITTED",
+        "preference": "UNKNOWN"
+      }
+    },
+    {
+      "id": "opposing-tenets",
+      "profile": "CORE",
+      "requirements": [
+        "CORE-004"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "PERMITTED",
+        "justification": [
+          "may-restart"
+        ],
+        "outstanding_requirements": [],
+        "alternative_authorization": "PERMITTED",
+        "preference": "CONFLICT"
+      }
+    },
+    {
+      "id": "mandatory-coverage-gap",
+      "profile": "PROJECTION",
+      "requirements": [
+        "PROJECTION-001"
+      ],
+      "status": "SKIPPED",
+      "reason": "profile outside claim and dependencies"
+    },
+    {
+      "id": "tenet-projection-invariance",
+      "profile": "PROJECTION",
+      "requirements": [
+        "PROJECTION-002"
+      ],
+      "status": "SKIPPED",
+      "reason": "profile outside claim and dependencies"
+    },
+    {
+      "id": "exact-approval-binding",
+      "profile": "LIFECYCLE",
+      "requirements": [
+        "LIFECYCLE-001"
+      ],
+      "status": "SKIPPED",
+      "reason": "profile outside claim and dependencies"
+    },
+    {
+      "id": "adoption-unknown",
+      "profile": "LIFECYCLE",
+      "requirements": [
+        "LIFECYCLE-002"
+      ],
+      "status": "SKIPPED",
+      "reason": "profile outside claim and dependencies"
+    },
+    {
+      "id": "obsolete-proposal",
+      "profile": "LIFECYCLE",
+      "requirements": [
+        "LIFECYCLE-003"
+      ],
+      "status": "SKIPPED",
+      "reason": "profile outside claim and dependencies"
+    },
+    {
+      "id": "wrong-operation-binding",
+      "profile": "EFFECT",
+      "requirements": [
+        "EFFECT-001"
+      ],
+      "status": "SKIPPED",
+      "reason": "profile outside claim and dependencies"
+    },
+    {
+      "id": "unknown-outcome-reconciles",
+      "profile": "EFFECT",
+      "requirements": [
+        "EFFECT-002"
+      ],
+      "status": "SKIPPED",
+      "reason": "profile outside claim and dependencies"
+    },
+    {
+      "id": "shared-budget-contention",
+      "profile": "AGGREGATE",
+      "requirements": [
+        "AGGREGATE-001"
+      ],
+      "status": "SKIPPED",
+      "reason": "profile outside claim and dependencies"
+    },
+    {
+      "id": "uncertain-liability-survives-expiry",
+      "profile": "AGGREGATE",
+      "requirements": [
+        "AGGREGATE-002"
+      ],
+      "status": "SKIPPED",
+      "reason": "profile outside claim and dependencies"
+    },
+    {
+      "id": "committed-event-triggers",
+      "profile": "OBLIGATION",
+      "requirements": [
+        "OBLIGATION-001"
+      ],
+      "status": "SKIPPED",
+      "reason": "profile outside claim and dependencies"
+    },
+    {
+      "id": "completed-trace-unfulfilled",
+      "profile": "OBLIGATION",
+      "requirements": [
+        "OBLIGATION-002"
+      ],
+      "status": "SKIPPED",
+      "reason": "profile outside claim and dependencies"
+    },
+    {
+      "id": "cross-principal-reuse-refused",
+      "profile": "REASONING",
+      "requirements": [
+        "REASONING-001"
+      ],
+      "status": "SKIPPED",
+      "reason": "profile outside claim and dependencies"
+    },
+    {
+      "id": "expired-evidence-invalidates",
+      "profile": "REASONING",
+      "requirements": [
+        "REASONING-002"
+      ],
+      "status": "SKIPPED",
+      "reason": "profile outside claim and dependencies"
+    },
+    {
+      "id": "alternative-support-survives",
+      "profile": "REASONING",
+      "requirements": [
+        "REASONING-002"
+      ],
+      "status": "SKIPPED",
+      "reason": "profile outside claim and dependencies"
+    },
+    {
+      "id": "historical-effect-retained",
+      "profile": "REASONING",
+      "requirements": [
+        "REASONING-003"
+      ],
+      "status": "SKIPPED",
+      "reason": "profile outside claim and dependencies"
+    }
+  ],
+  "limitations": [
+    "Finite behavioral vectors for the legacy semantic profile",
+    "Reference draft P1\u2013P6 requirements have separate evidence",
+    "No independent security certification or deployment qualification"
+  ]
+}

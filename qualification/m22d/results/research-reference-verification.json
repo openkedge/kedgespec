@@ -1,0 +1,382 @@
+{
+  "version": "acac-research-references/1",
+  "revision_7_reference": "0fed0b8731ba176b49dc7684e24e3f224c323ca7",
+  "revision_71": {
+    "status": "BOUND_REFERENCES_VERIFIED",
+    "harness": "61b6d743ba704be081bf2cca3b9899a207d59b80",
+    "snapshot": "286180400f581a3c76bbc908d6f82a87d1842c16",
+    "native": "93329cadafb2705795300fbb3574cafd86c56cc2",
+    "historical": "97ecd67b8e8c44ddf9a9dbe60184259c50113c60",
+    "historical_raw_files": 7,
+    "historical_raw_reference": "6a01be0a950819bf14562dda5bc3c7f063246f96",
+    "checks": [
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "SPEC.md",
+        "sha256": "56b99f8b64ac8862c11e32788e1dc06158a2fabbc044827d7c6cd59155e1f446"
+      },
+      {
+        "commit": "61b6d743ba704be081bf2cca3b9899a207d59b80",
+        "path": "eval/coordination_benchmark.py",
+        "sha256": "c162199fb63b5868fc16495db1ec83742563652f89618437a5b64eac08d62708"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/coordination_benchmark.py",
+        "sha256": "c162199fb63b5868fc16495db1ec83742563652f89618437a5b64eac08d62708"
+      },
+      {
+        "commit": "61b6d743ba704be081bf2cca3b9899a207d59b80",
+        "path": "eval/llm_study.py",
+        "sha256": "d5b0e85acf3915f5fb465f5d6df23483eec2aff8c7687755b01ae00a28518632"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/llm_study.py",
+        "sha256": "d5b0e85acf3915f5fb465f5d6df23483eec2aff8c7687755b01ae00a28518632"
+      },
+      {
+        "commit": "61b6d743ba704be081bf2cca3b9899a207d59b80",
+        "path": "eval/oracles.py",
+        "sha256": "1d39dae088895d5d6bee4df2dddba5d586415b910e3dbc0c36d34b75e6e75de6"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/oracles.py",
+        "sha256": "1d39dae088895d5d6bee4df2dddba5d586415b910e3dbc0c36d34b75e6e75de6"
+      },
+      {
+        "commit": "61b6d743ba704be081bf2cca3b9899a207d59b80",
+        "path": "eval/pin_loader.py",
+        "sha256": "e0f6073f990c0313375f63efab4bc23ba0e524922e6a9851c81320957c860919"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/pin_loader.py",
+        "sha256": "e0f6073f990c0313375f63efab4bc23ba0e524922e6a9851c81320957c860919"
+      },
+      {
+        "commit": "61b6d743ba704be081bf2cca3b9899a207d59b80",
+        "path": "eval/process_results.py",
+        "sha256": "cdfa41e33beef6c5438256fcc0a8d7d2639f62a4a0d12d57dbd540b2156f03e6"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/process_results.py",
+        "sha256": "cdfa41e33beef6c5438256fcc0a8d7d2639f62a4a0d12d57dbd540b2156f03e6"
+      },
+      {
+        "commit": "61b6d743ba704be081bf2cca3b9899a207d59b80",
+        "path": "eval/protected_restart_scenarios.py",
+        "sha256": "63b35d61f026c7ad89572b31bf0648c48f535be0e8e38db67eda00e61f008fda"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/protected_restart_scenarios.py",
+        "sha256": "63b35d61f026c7ad89572b31bf0648c48f535be0e8e38db67eda00e61f008fda"
+      },
+      {
+        "commit": "61b6d743ba704be081bf2cca3b9899a207d59b80",
+        "path": "eval/run_all.py",
+        "sha256": "1f648cf89bd3c5e3edfb94299f857da463c4c15edcf73b5a3752196998dc3913"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/run_all.py",
+        "sha256": "1f648cf89bd3c5e3edfb94299f857da463c4c15edcf73b5a3752196998dc3913"
+      },
+      {
+        "commit": "61b6d743ba704be081bf2cca3b9899a207d59b80",
+        "path": "eval/run_e1_evolution.py",
+        "sha256": "fcc3df56d7c080741d5d58294a7172c65dfcf26678ecd0b47df95053575c830e"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/run_e1_evolution.py",
+        "sha256": "fcc3df56d7c080741d5d58294a7172c65dfcf26678ecd0b47df95053575c830e"
+      },
+      {
+        "commit": "61b6d743ba704be081bf2cca3b9899a207d59b80",
+        "path": "eval/run_e2_modality.py",
+        "sha256": "56458abb0e60a136b766454a5f4d5069dfb1983237a3c75f38cb0f7f4a7b0ce0"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/run_e2_modality.py",
+        "sha256": "56458abb0e60a136b766454a5f4d5069dfb1983237a3c75f38cb0f7f4a7b0ce0"
+      },
+      {
+        "commit": "61b6d743ba704be081bf2cca3b9899a207d59b80",
+        "path": "eval/run_e3_aggregate.py",
+        "sha256": "00ca0c7e92ba2d32a5aba9bbdd7bb94abafcc35901d030a76ae823f5d31e02ba"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/run_e3_aggregate.py",
+        "sha256": "00ca0c7e92ba2d32a5aba9bbdd7bb94abafcc35901d030a76ae823f5d31e02ba"
+      },
+      {
+        "commit": "61b6d743ba704be081bf2cca3b9899a207d59b80",
+        "path": "eval/run_e4_reasoning.py",
+        "sha256": "72780cad4b3edd28afe0f56b6d003635c04cdf431ec092f2837516b2bc0807aa"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/run_e4_reasoning.py",
+        "sha256": "72780cad4b3edd28afe0f56b6d003635c04cdf431ec092f2837516b2bc0807aa"
+      },
+      {
+        "commit": "61b6d743ba704be081bf2cca3b9899a207d59b80",
+        "path": "eval/run_e5_llm_pilot.py",
+        "sha256": "3c0bed44688ece9b41adbf6fa668a274d386b6604b9031be600470fae8e3f614"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/run_e5_llm_pilot.py",
+        "sha256": "3c0bed44688ece9b41adbf6fa668a274d386b6604b9031be600470fae8e3f614"
+      },
+      {
+        "commit": "61b6d743ba704be081bf2cca3b9899a207d59b80",
+        "path": "eval/run_e6_distributed_rpc.py",
+        "sha256": "72311371e379f84e84fda1cb74dab2b438cfcc8ca3517bbbb6b4f2c5ecab7512"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/run_e6_distributed_rpc.py",
+        "sha256": "72311371e379f84e84fda1cb74dab2b438cfcc8ca3517bbbb6b4f2c5ecab7512"
+      },
+      {
+        "commit": "61b6d743ba704be081bf2cca3b9899a207d59b80",
+        "path": "eval/scc_reference.py",
+        "sha256": "137b3f96308cafda322b7d9bc1b9bbd681e80ae230d86900df5cd38dfc5199fd"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/scc_reference.py",
+        "sha256": "137b3f96308cafda322b7d9bc1b9bbd681e80ae230d86900df5cd38dfc5199fd"
+      },
+      {
+        "commit": "61b6d743ba704be081bf2cca3b9899a207d59b80",
+        "path": "eval/test_adversarial_witnesses.py",
+        "sha256": "31ffd59a01af4eaa4954753025797bf1474c62cbf45895e0f55d1496f09bf09a"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/test_adversarial_witnesses.py",
+        "sha256": "31ffd59a01af4eaa4954753025797bf1474c62cbf45895e0f55d1496f09bf09a"
+      },
+      {
+        "commit": "61b6d743ba704be081bf2cca3b9899a207d59b80",
+        "path": "eval/test_conformance.py",
+        "sha256": "19566e1a1181fe0b7e4b08bcc1e1fb8f1c6472a01de72f29402aed01d26e2fbd"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/test_conformance.py",
+        "sha256": "19566e1a1181fe0b7e4b08bcc1e1fb8f1c6472a01de72f29402aed01d26e2fbd"
+      },
+      {
+        "commit": "61b6d743ba704be081bf2cca3b9899a207d59b80",
+        "path": "eval/test_pin_loader.py",
+        "sha256": "bb35b5782b1087064b3f7fb97421565d2317552e0be1eb93c293bdd69c0c93c7"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/test_pin_loader.py",
+        "sha256": "bb35b5782b1087064b3f7fb97421565d2317552e0be1eb93c293bdd69c0c93c7"
+      },
+      {
+        "commit": "61b6d743ba704be081bf2cca3b9899a207d59b80",
+        "path": "eval/verify_cedar_refinement.py",
+        "sha256": "3452dc7b8f32128b3de43974a506bc2836e061b376355d4eb56fafc9597bb64e"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/verify_cedar_refinement.py",
+        "sha256": "3452dc7b8f32128b3de43974a506bc2836e061b376355d4eb56fafc9597bb64e"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/e3_workload.json",
+        "sha256": "7fbb5758ccbd681c446d0834fb10b0009904767eed5474994043427391ab3f1e"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/env_manifest.json",
+        "sha256": "53320238c1dfbbf0ff38b0affd5b758715f1db7927e933d5f8a3f2d5cfb7fbaf"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/generated/e5_table.tex",
+        "sha256": "312c88929f651fdec3dc61e8cf6519ca8c0758c2b813120d2478a516fbac151f"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/generated/e5b_table.tex",
+        "sha256": "1d59c1612d68d57518d669fb2cf9bb182e72657f729fb0c18e75f0f231a9400f"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/generated/e6_table.tex",
+        "sha256": "89463e98a736c6bc3aa844cdafb428940a0f48fa4ba265a35e71166845011b34"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/generated/eval_tables.tex",
+        "sha256": "96b6a838c5a3a455bcaa39463bc3d92c37da33de36518cb1d4f4d19fde70db34"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/historical_llm_manifest.json",
+        "sha256": "7b91bed9255fdef9d2d1a63225a23c89749201049d5434fb6df00bd38c1193d8"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/results/adversarial_witness_matrix.json",
+        "sha256": "7bfcb784fb831438378b8b9f0bf5cd01dd454a1dacedbeb03043af160893b4fb"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/results/e1_raw.json",
+        "sha256": "06b180b60db924db63a1c4c3e82fd4dd629138f20942bc127a229e346fd2df22"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/results/e2_raw.json",
+        "sha256": "b9f9ff8fefb9e4c7e8b44d8b7c91da71084d75fba3ec116f66c370eadf6357be"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/results/e3_raw.json",
+        "sha256": "db3fd669f6edaf6c75f9664dad182f2921a87905012ca732fd40a141e2e8ba78"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/results/e4_raw.json",
+        "sha256": "e3d67059c228e12782fe82c85ca7817be1975a076dab720ceb85d6e983d589b7"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/results/e6_raw.json",
+        "sha256": "6aa45fc8caaa882685479681747fdd77c92dda48c5921ce6ff8ab24a8f4cabe4"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/results/llm_harness_validation.json",
+        "sha256": "d762a5af5b774b48e956ff55222ce1f506b0f21a7d789b3fdb9a6991baaf00c5"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/results/proof_regression_vectors.json",
+        "sha256": "e401632c6a9cdac3fbd5513c9f2009f89cd5a493ffd8d740645eaed70c9a9148"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/results/prop3_model_check.json",
+        "sha256": "9ecfadd79e92b03ec07c78089dee1ab6ea38d03acce496c19a0ff6bee2b12faf"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/results/protected_restart_raw.json",
+        "sha256": "f291ba77b47c02c52b04e87e0a29a8acb2e0b7414e6d6c85daaebf12258827a0"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/results/refinement_raw.json",
+        "sha256": "a2caeb5264bd387d01b487214ef021b0048605aefd9ef44ceebcc275dc9da892"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/results/summary.json",
+        "sha256": "c6f3ba505758e776c1d019d3d9f3b7827ab197a81719106a70ab92ccc48d7f52"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/E5_LLM_EXECUTION_GUIDE.md",
+        "sha256": "881618490334ecc97be9608724ede7388b60444b5f33a114faaea2d58b942bbe"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/e5_result_schema.json",
+        "sha256": "4aebdd457e45d2ca55ccaa4108e6df94407be7cfbe2f362628c7d10760fa185a"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/generated/e5_table.tex",
+        "sha256": "312c88929f651fdec3dc61e8cf6519ca8c0758c2b813120d2478a516fbac151f"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/generated/e5b_table.tex",
+        "sha256": "1d59c1612d68d57518d669fb2cf9bb182e72657f729fb0c18e75f0f231a9400f"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/llm_study_protocol.md",
+        "sha256": "284bf009a00de5777a9bb7d4e14c84d9ce6498b134eb1cc27e88385808124f90"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/process_results.py",
+        "sha256": "cdfa41e33beef6c5438256fcc0a8d7d2639f62a4a0d12d57dbd540b2156f03e6"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/results/e5_claude_cli.json",
+        "sha256": "fa372a11f2c037130f1b6c6337c4592fd9fa7b12204dd7ac95c48c2ea1f832b7"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/results/e5_codex_cli.json",
+        "sha256": "d4831a2efdbf822528b4ebd2783e6c4c6a5cc003c719bc989817791c0892fd2c"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/results/e5_sglang_qwen3_8b.json",
+        "sha256": "255d53d32602d2b840ffd6ab5c884aa4c0b9ef960fd70691da36d16e13ca1920"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/results/e5_sglang_qwen3_8b_notemp.json",
+        "sha256": "f125234c21a8ab38b59d8eaebfb12f9687d55f0cb9a1bf4512e78463687ce3ce"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/results/e5b_claude_cli.json",
+        "sha256": "c50c7b46f124151472a3887353f08918cff0eb646d99de533763224ac4cbd91a"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/results/e5b_codex_cli.json",
+        "sha256": "efa1aa0f2530dd5088135059d2280b522fa087940c6ac84a4e8b1f6c3e6451aa"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/results/e5b_sglang_qwen3_8b.json",
+        "sha256": "a2674f4daf2739a2f8b3a9b9fcca2ccd4757a75b7091ff09dbe75c32c492e798"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/run_e5_llm_pilot.py",
+        "sha256": "3c0bed44688ece9b41adbf6fa668a274d386b6604b9031be600470fae8e3f614"
+      },
+      {
+        "commit": "286180400f581a3c76bbc908d6f82a87d1842c16",
+        "path": "eval/run_e5b_package.sh",
+        "sha256": "06c5dca5af34a16ecfcbd259a37ca9269025ae84c432a031ac191a4db50bcc88"
+      }
+    ]
+  },
+  "revision_8": {
+    "status": "EXTENSION_INPUTS_ATTRIBUTED",
+    "source": "450cdca056b5d38674c5b86be5d4dcbe290421c4",
+    "inputs": {
+      "eval/contrastive_j4.py": "f86eedd4de447b29ac6099965ed0c19f8cb86d692ac3408a59262e56c7c158d0",
+      "eval/run_e5_llm_pilot.py": "86e9d107514e87da1fab4628ccf6adf74d197c58b088e725b86989b460ef51da",
+      "eval/verify_distributed_composition.py": "dd6607a0e6dc8663dfa0007574f7827f32996ef7b0576a9f17640428564a853a",
+      "eval/results/distributed_composition_bmc.json": "321ee715a8ff77acde1e9476b4bda6770e3ff2cf77fe07ebd3f5cc8de1161df6",
+      "eval/test_peer_review_extensions.py": "3ee25f82183b3c40b2476583b2ecd54415baea3f3c060ea84e94f618664a66da"
+    },
+    "evaluation_manifest": "Merged publication manifest retains Revision 7.1 identity."
+  }
+}

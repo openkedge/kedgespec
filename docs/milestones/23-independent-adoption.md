@@ -23,7 +23,12 @@ budget without matching qualification and a missing independent review.
 The original-outcome receipt and duty remained traceable to their native
 operation. The process-level and first-compilation timings measure a
 prepared fixture. Human integration and recovery effort remain unmeasured.
+From fixture entry, the median first registration took 7.13 ms, the median
+first useful compilation took 15.98 ms, and the median first protected effect
+took 52.64 ms. The respective ranges were 6.76–7.81 ms, 15.41–39.66 ms, and
+52.18–78.91 ms.
 [Separate allocation consumer](../../examples/independent-provider-trial/README.md#portable-composition-trial)
+· [Five installed candidate replays](../../qualification/m22d/results/adoption-replay.json)
 
 The concrete workflow issue was the separation between the artifact and
 composition pins and the configuration needed to exercise them. The new

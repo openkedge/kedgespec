@@ -1,0 +1,1482 @@
+{
+  "application_code_changes": 0,
+  "candidate": {
+    "sha256": "5ee048c4da70464b92ff857d9b4f64f8af3173b18faa30daf60b315ba07c9ea0",
+    "version": "0.9.0a5.dev0",
+    "wheel": "kedgespec-0.9.0a5.dev0-py3-none-any.whl"
+  },
+  "independent_participants": 0,
+  "review_steps": [
+    "inspect the plan",
+    "review the installation pin",
+    "review the composition identity"
+  ],
+  "runs": [
+    {
+      "plan_process_ms": 118.748084,
+      "result": {
+        "after_recovery": {
+          "allocations": [
+            {
+              "operation_digest": "sha256:c020fdc109d7f5aa101225d98de246d6798dc7089da293fdb46751cf19fb8b33",
+              "operation_id": "alternative-job",
+              "pool": "standard",
+              "released_at": null,
+              "units": 2
+            },
+            {
+              "operation_digest": "sha256:9755832a5c7e551d97bdfd7a01907a6ed66ceef9254c4885ec353145a9047a92",
+              "operation_id": "concurrent-job",
+              "pool": "reserve",
+              "released_at": 1796427724,
+              "units": 4
+            }
+          ],
+          "approval": {
+            "concurrent-job": "CONSUMED",
+            "preferred-job": "GRANTED"
+          },
+          "duties": [
+            {
+              "deadline": 1796427844,
+              "operation_id": "alternative-job",
+              "receipt_id": "sha256:b242c7476da4e361a5d9ea37a344e863e6c59ac998f638885432b4d6086e69c1",
+              "recovery": null,
+              "responsible": "scheduler-a",
+              "state": "PENDING"
+            },
+            {
+              "deadline": 1796427844,
+              "operation_id": "concurrent-job",
+              "receipt_id": "sha256:9c42778918193efccc9d6fc2d4dc82c6f2b2f01cb7b3cc96e7d40fe526a3656f",
+              "recovery": "sha256:792d903662021eacf6ea7a484977ca6d9adec5aa013b69c46c2f126384739d04",
+              "responsible": "scheduler-b",
+              "state": "SATISFIED"
+            }
+          ],
+          "pools": {
+            "priority": {
+              "id": "priority",
+              "incarnation": "f063819deeb7bf970cc3ad44d766c50d",
+              "maximum": 4,
+              "used": 0,
+              "version": 0
+            },
+            "reserve": {
+              "id": "reserve",
+              "incarnation": "ca7c659bec2f52334a708569fd633d63",
+              "maximum": 4,
+              "used": 0,
+              "version": 2
+            },
+            "standard": {
+              "id": "standard",
+              "incarnation": "d0d4d102e21a1b0c1d841506a3ccf220",
+              "maximum": 3,
+              "used": 2,
+              "version": 1
+            }
+          }
+        },
+        "before_recovery": {
+          "allocations": [
+            {
+              "operation_digest": "sha256:c020fdc109d7f5aa101225d98de246d6798dc7089da293fdb46751cf19fb8b33",
+              "operation_id": "alternative-job",
+              "pool": "standard",
+              "released_at": null,
+              "units": 2
+            },
+            {
+              "operation_digest": "sha256:9755832a5c7e551d97bdfd7a01907a6ed66ceef9254c4885ec353145a9047a92",
+              "operation_id": "concurrent-job",
+              "pool": "reserve",
+              "released_at": null,
+              "units": 4
+            }
+          ],
+          "approval": {
+            "concurrent-job": "CONSUMED",
+            "preferred-job": "GRANTED"
+          },
+          "duties": [
+            {
+              "deadline": 1796427844,
+              "operation_id": "alternative-job",
+              "receipt_id": "sha256:b242c7476da4e361a5d9ea37a344e863e6c59ac998f638885432b4d6086e69c1",
+              "recovery": null,
+              "responsible": "scheduler-a",
+              "state": "PENDING"
+            },
+            {
+              "deadline": 1796427844,
+              "operation_id": "concurrent-job",
+              "receipt_id": "sha256:9c42778918193efccc9d6fc2d4dc82c6f2b2f01cb7b3cc96e7d40fe526a3656f",
+              "recovery": null,
+              "responsible": "scheduler-b",
+              "state": "PENDING"
+            }
+          ],
+          "pools": {
+            "priority": {
+              "id": "priority",
+              "incarnation": "f063819deeb7bf970cc3ad44d766c50d",
+              "maximum": 4,
+              "used": 0,
+              "version": 0
+            },
+            "reserve": {
+              "id": "reserve",
+              "incarnation": "ca7c659bec2f52334a708569fd633d63",
+              "maximum": 4,
+              "used": 4,
+              "version": 1
+            },
+            "standard": {
+              "id": "standard",
+              "incarnation": "d0d4d102e21a1b0c1d841506a3ccf220",
+              "maximum": 3,
+              "used": 2,
+              "version": 1
+            }
+          }
+        },
+        "built_in_action_changes": 0,
+        "competing_allocations": [
+          {
+            "code": "APP_CAPACITY_EXHAUSTED",
+            "status": "REFUSED",
+            "total": 7,
+            "used": 6
+          },
+          {
+            "code": "FIXTURE_DROPPED_RESPONSE",
+            "status": "OUTCOME_UNKNOWN"
+          }
+        ],
+        "compiler_changes": 0,
+        "environment": {
+          "local_archive": "kedgespec-0.9.0a5.dev0-py3-none-any.whl",
+          "package": "0.9.0a5.dev0",
+          "python": "3.13.9"
+        },
+        "normative_evaluator_changes": 0,
+        "reconciled": {
+          "receipt": {
+            "authorization": "sha256:973c39f7893e043e0813c0d7bad625ec0db4ae4cdf0f2c5a7f1967d55813a10c",
+            "budget": "shared-trial-capacity",
+            "budget_epoch": "sha256:b868e59b8b2b1220cbea680c6617cb7d9ef76780bd2bb2042837777146a605cf",
+            "committed_at": 1796427724,
+            "id": "sha256:9c42778918193efccc9d6fc2d4dc82c6f2b2f01cb7b3cc96e7d40fe526a3656f",
+            "incarnation": "ca7c659bec2f52334a708569fd633d63",
+            "observation": "sha256:02e9876962b94f4342f4659f397712ebf4512b54d4d4224aa16171b7c100d189",
+            "operation": "sha256:9755832a5c7e551d97bdfd7a01907a6ed66ceef9254c4885ec353145a9047a92",
+            "operation_id": "concurrent-job",
+            "pool": "reserve",
+            "principal": "scheduler-b",
+            "units": 4,
+            "version": 1
+          },
+          "status": "HISTORICAL_RESULT"
+        },
+        "registered_coverage": {
+          "composition": {
+            "accounting": "concurrent_occupancy",
+            "boundary": "allocation-trial-sqlite",
+            "qualification": "sha256:8947153ec039e720855b8cb1fef85f3a7b0bfa492048baff2c65eaa0a96f90e6",
+            "recovery": "query_original_only",
+            "status": "QUALIFIED_ATOMIC_COMPOSITION"
+          },
+          "identity": "sha256:82e72837d0693f725ff9bbb4dadac81916213cbd434223d77108fbeede3e74da",
+          "profile": "0.6",
+          "projections": [
+            {
+              "digest": "sha256:4a9dbc11b608138c6af8583b6356fac5306dd14cd02956adf94c170588b0c4fa",
+              "name": "cedar.bindings.json",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:80c84dbca7ea67885f7944155bfe503382bc985b5251b5011a9dc1c66282adea",
+              "name": "cedar.policies.cedar",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:e2e1f54506eb75c4e25af50b4abca22b3130357c4ce2dc9e2587317436ad33cc",
+              "name": "cedar.schema.json",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:b80d1e33e94066cb33f47601c274fea7164e36609b7c71754bccd179668c8ca8",
+              "name": "harness.bundle.json",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:abddcdfb1d1108e935f31152e02694d1c4823f5def0680dca5d75118664741e1",
+              "name": "harness.guidance.txt",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:b584b4684422814ffe5902e412c724d6812489482a07a8700e1b0809f49da8af",
+              "name": "source.nir.json",
+              "status": "validated"
+            }
+          ],
+          "provider_binding": "sha256:8d4cf0047c0ba2ff53d7396e9fcc77cfccc87475211d7575b5b3bee1629dc562",
+          "qualification": "sha256:0761c46dd07cc9837ec9e55924adf74ed3276bdb18152da86912ee58eb3fb2db",
+          "requirements": [
+            {
+              "id": "current-pool",
+              "kind": "fresh_evidence",
+              "payload": {
+                "fact": "within_pool_limit",
+                "max_age_seconds": 30,
+                "source_profile": "pool-observer",
+                "subject": "action_resource"
+              },
+              "rule": "high-impact-allocation"
+            },
+            {
+              "id": "operator-review",
+              "kind": "approval",
+              "payload": {
+                "approval_type": "capacity-impact-review",
+                "authority": "capacity-operator",
+                "binding": "exact_action"
+              },
+              "rule": "high-impact-allocation"
+            },
+            {
+              "id": "shared-allocation",
+              "kind": "reservation",
+              "payload": {
+                "budget": "shared-trial-capacity",
+                "quantity": {
+                  "name": "requested_units",
+                  "op": "fact"
+                },
+                "scope": "action_resource",
+                "unit": "unit"
+              },
+              "rule": "high-impact-allocation"
+            },
+            {
+              "id": "current-pool",
+              "kind": "fresh_evidence",
+              "payload": {
+                "fact": "within_pool_limit",
+                "max_age_seconds": 30,
+                "source_profile": "pool-observer",
+                "subject": "action_resource"
+              },
+              "rule": "ordinary-allocation"
+            },
+            {
+              "id": "shared-allocation",
+              "kind": "reservation",
+              "payload": {
+                "budget": "shared-trial-capacity",
+                "quantity": {
+                  "name": "requested_units",
+                  "op": "fact"
+                },
+                "scope": "action_resource",
+                "unit": "unit"
+              },
+              "rule": "ordinary-allocation"
+            }
+          ],
+          "status": "STATIC_COMPATIBLE"
+        },
+        "release": {
+          "receipt": "sha256:9c42778918193efccc9d6fc2d4dc82c6f2b2f01cb7b3cc96e7d40fe526a3656f",
+          "status": "RELEASED",
+          "units": 4
+        },
+        "timings_from_run_start": {
+          "first_compilation_seconds": 0.03965579206123948,
+          "first_protected_effect_seconds": 0.07890670793130994,
+          "first_registration_seconds": 0.006873417180031538
+        },
+        "trial": "MAINTAINER_RUN_INDEPENDENT_CODEBASE",
+        "unsupported": {
+          "missing_independent_review": "registered composition has no separately approved qualification",
+          "unqualified_accounting": "unqualified accounting parameters for budget shared-trial-capacity"
+        }
+      },
+      "run_process_ms": 207.427667
+    },
+    {
+      "plan_process_ms": 102.373875,
+      "result": {
+        "after_recovery": {
+          "allocations": [
+            {
+              "operation_digest": "sha256:444f10a007ede80968fd17e53aa847206a66487b43a98f4f3f87a76c5bc1997d",
+              "operation_id": "alternative-job",
+              "pool": "standard",
+              "released_at": null,
+              "units": 2
+            },
+            {
+              "operation_digest": "sha256:2156fcc5eec548022babcc3650dad09c5792d0f7449d6001ee662f9c241f4dd4",
+              "operation_id": "concurrent-job",
+              "pool": "reserve",
+              "released_at": 1796427724,
+              "units": 4
+            }
+          ],
+          "approval": {
+            "concurrent-job": "CONSUMED",
+            "preferred-job": "GRANTED"
+          },
+          "duties": [
+            {
+              "deadline": 1796427844,
+              "operation_id": "alternative-job",
+              "receipt_id": "sha256:3209527bb25c5a58900912babc7342e0fd6e1b36bc4cc4172a8983ce103b8df5",
+              "recovery": null,
+              "responsible": "scheduler-a",
+              "state": "PENDING"
+            },
+            {
+              "deadline": 1796427844,
+              "operation_id": "concurrent-job",
+              "receipt_id": "sha256:61ea8d0b2552be4a3b681a1c18d44b0e57421ab419d9829292638317dd34f2af",
+              "recovery": "sha256:d40c8ae69297048baca21133465f67a7eb0cb9ab8348f454f469a7580de15703",
+              "responsible": "scheduler-b",
+              "state": "SATISFIED"
+            }
+          ],
+          "pools": {
+            "priority": {
+              "id": "priority",
+              "incarnation": "ae87483a2291707950d83ea36b65e699",
+              "maximum": 4,
+              "used": 0,
+              "version": 0
+            },
+            "reserve": {
+              "id": "reserve",
+              "incarnation": "e2ddb62e7cef29e704951bdfb29255e9",
+              "maximum": 4,
+              "used": 0,
+              "version": 2
+            },
+            "standard": {
+              "id": "standard",
+              "incarnation": "cd9ae33ef8410f31da4597844dfa9df7",
+              "maximum": 3,
+              "used": 2,
+              "version": 1
+            }
+          }
+        },
+        "before_recovery": {
+          "allocations": [
+            {
+              "operation_digest": "sha256:444f10a007ede80968fd17e53aa847206a66487b43a98f4f3f87a76c5bc1997d",
+              "operation_id": "alternative-job",
+              "pool": "standard",
+              "released_at": null,
+              "units": 2
+            },
+            {
+              "operation_digest": "sha256:2156fcc5eec548022babcc3650dad09c5792d0f7449d6001ee662f9c241f4dd4",
+              "operation_id": "concurrent-job",
+              "pool": "reserve",
+              "released_at": null,
+              "units": 4
+            }
+          ],
+          "approval": {
+            "concurrent-job": "CONSUMED",
+            "preferred-job": "GRANTED"
+          },
+          "duties": [
+            {
+              "deadline": 1796427844,
+              "operation_id": "alternative-job",
+              "receipt_id": "sha256:3209527bb25c5a58900912babc7342e0fd6e1b36bc4cc4172a8983ce103b8df5",
+              "recovery": null,
+              "responsible": "scheduler-a",
+              "state": "PENDING"
+            },
+            {
+              "deadline": 1796427844,
+              "operation_id": "concurrent-job",
+              "receipt_id": "sha256:61ea8d0b2552be4a3b681a1c18d44b0e57421ab419d9829292638317dd34f2af",
+              "recovery": null,
+              "responsible": "scheduler-b",
+              "state": "PENDING"
+            }
+          ],
+          "pools": {
+            "priority": {
+              "id": "priority",
+              "incarnation": "ae87483a2291707950d83ea36b65e699",
+              "maximum": 4,
+              "used": 0,
+              "version": 0
+            },
+            "reserve": {
+              "id": "reserve",
+              "incarnation": "e2ddb62e7cef29e704951bdfb29255e9",
+              "maximum": 4,
+              "used": 4,
+              "version": 1
+            },
+            "standard": {
+              "id": "standard",
+              "incarnation": "cd9ae33ef8410f31da4597844dfa9df7",
+              "maximum": 3,
+              "used": 2,
+              "version": 1
+            }
+          }
+        },
+        "built_in_action_changes": 0,
+        "competing_allocations": [
+          {
+            "code": "APP_CAPACITY_EXHAUSTED",
+            "status": "REFUSED",
+            "total": 7,
+            "used": 6
+          },
+          {
+            "code": "FIXTURE_DROPPED_RESPONSE",
+            "status": "OUTCOME_UNKNOWN"
+          }
+        ],
+        "compiler_changes": 0,
+        "environment": {
+          "local_archive": "kedgespec-0.9.0a5.dev0-py3-none-any.whl",
+          "package": "0.9.0a5.dev0",
+          "python": "3.13.9"
+        },
+        "normative_evaluator_changes": 0,
+        "reconciled": {
+          "receipt": {
+            "authorization": "sha256:0f57fc1803e9e58fc68b4cfe1d533411290c76f651d330d4194785f3cdc05750",
+            "budget": "shared-trial-capacity",
+            "budget_epoch": "sha256:b868e59b8b2b1220cbea680c6617cb7d9ef76780bd2bb2042837777146a605cf",
+            "committed_at": 1796427724,
+            "id": "sha256:61ea8d0b2552be4a3b681a1c18d44b0e57421ab419d9829292638317dd34f2af",
+            "incarnation": "e2ddb62e7cef29e704951bdfb29255e9",
+            "observation": "sha256:0b0e1e1fb6f555985f8782d069416e1dab13585c5a455228290c7f10cc4d88b6",
+            "operation": "sha256:2156fcc5eec548022babcc3650dad09c5792d0f7449d6001ee662f9c241f4dd4",
+            "operation_id": "concurrent-job",
+            "pool": "reserve",
+            "principal": "scheduler-b",
+            "units": 4,
+            "version": 1
+          },
+          "status": "HISTORICAL_RESULT"
+        },
+        "registered_coverage": {
+          "composition": {
+            "accounting": "concurrent_occupancy",
+            "boundary": "allocation-trial-sqlite",
+            "qualification": "sha256:8947153ec039e720855b8cb1fef85f3a7b0bfa492048baff2c65eaa0a96f90e6",
+            "recovery": "query_original_only",
+            "status": "QUALIFIED_ATOMIC_COMPOSITION"
+          },
+          "identity": "sha256:82e72837d0693f725ff9bbb4dadac81916213cbd434223d77108fbeede3e74da",
+          "profile": "0.6",
+          "projections": [
+            {
+              "digest": "sha256:4a9dbc11b608138c6af8583b6356fac5306dd14cd02956adf94c170588b0c4fa",
+              "name": "cedar.bindings.json",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:80c84dbca7ea67885f7944155bfe503382bc985b5251b5011a9dc1c66282adea",
+              "name": "cedar.policies.cedar",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:e2e1f54506eb75c4e25af50b4abca22b3130357c4ce2dc9e2587317436ad33cc",
+              "name": "cedar.schema.json",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:b80d1e33e94066cb33f47601c274fea7164e36609b7c71754bccd179668c8ca8",
+              "name": "harness.bundle.json",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:abddcdfb1d1108e935f31152e02694d1c4823f5def0680dca5d75118664741e1",
+              "name": "harness.guidance.txt",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:b584b4684422814ffe5902e412c724d6812489482a07a8700e1b0809f49da8af",
+              "name": "source.nir.json",
+              "status": "validated"
+            }
+          ],
+          "provider_binding": "sha256:8d4cf0047c0ba2ff53d7396e9fcc77cfccc87475211d7575b5b3bee1629dc562",
+          "qualification": "sha256:0761c46dd07cc9837ec9e55924adf74ed3276bdb18152da86912ee58eb3fb2db",
+          "requirements": [
+            {
+              "id": "current-pool",
+              "kind": "fresh_evidence",
+              "payload": {
+                "fact": "within_pool_limit",
+                "max_age_seconds": 30,
+                "source_profile": "pool-observer",
+                "subject": "action_resource"
+              },
+              "rule": "high-impact-allocation"
+            },
+            {
+              "id": "operator-review",
+              "kind": "approval",
+              "payload": {
+                "approval_type": "capacity-impact-review",
+                "authority": "capacity-operator",
+                "binding": "exact_action"
+              },
+              "rule": "high-impact-allocation"
+            },
+            {
+              "id": "shared-allocation",
+              "kind": "reservation",
+              "payload": {
+                "budget": "shared-trial-capacity",
+                "quantity": {
+                  "name": "requested_units",
+                  "op": "fact"
+                },
+                "scope": "action_resource",
+                "unit": "unit"
+              },
+              "rule": "high-impact-allocation"
+            },
+            {
+              "id": "current-pool",
+              "kind": "fresh_evidence",
+              "payload": {
+                "fact": "within_pool_limit",
+                "max_age_seconds": 30,
+                "source_profile": "pool-observer",
+                "subject": "action_resource"
+              },
+              "rule": "ordinary-allocation"
+            },
+            {
+              "id": "shared-allocation",
+              "kind": "reservation",
+              "payload": {
+                "budget": "shared-trial-capacity",
+                "quantity": {
+                  "name": "requested_units",
+                  "op": "fact"
+                },
+                "scope": "action_resource",
+                "unit": "unit"
+              },
+              "rule": "ordinary-allocation"
+            }
+          ],
+          "status": "STATIC_COMPATIBLE"
+        },
+        "release": {
+          "receipt": "sha256:61ea8d0b2552be4a3b681a1c18d44b0e57421ab419d9829292638317dd34f2af",
+          "status": "RELEASED",
+          "units": 4
+        },
+        "timings_from_run_start": {
+          "first_compilation_seconds": 0.015414834022521973,
+          "first_protected_effect_seconds": 0.05218370910733938,
+          "first_registration_seconds": 0.007131666876375675
+        },
+        "trial": "MAINTAINER_RUN_INDEPENDENT_CODEBASE",
+        "unsupported": {
+          "missing_independent_review": "registered composition has no separately approved qualification",
+          "unqualified_accounting": "unqualified accounting parameters for budget shared-trial-capacity"
+        }
+      },
+      "run_process_ms": 175.022458
+    },
+    {
+      "plan_process_ms": 96.313042,
+      "result": {
+        "after_recovery": {
+          "allocations": [
+            {
+              "operation_digest": "sha256:d6bbf9c7801a342d79379b971f026fe08b892dd1232c53daaba9de8ea872754d",
+              "operation_id": "alternative-job",
+              "pool": "standard",
+              "released_at": null,
+              "units": 2
+            },
+            {
+              "operation_digest": "sha256:002ab57e4d007d328f3c89ca913d9a14f98bf61dad5449ed82face76aefb414e",
+              "operation_id": "concurrent-job",
+              "pool": "reserve",
+              "released_at": 1796427725,
+              "units": 4
+            }
+          ],
+          "approval": {
+            "concurrent-job": "CONSUMED",
+            "preferred-job": "GRANTED"
+          },
+          "duties": [
+            {
+              "deadline": 1796427845,
+              "operation_id": "alternative-job",
+              "receipt_id": "sha256:38ce5708165ca09d2add8bc76f0fa2e2266894af07a9d2ba76461bec43d6385e",
+              "recovery": null,
+              "responsible": "scheduler-a",
+              "state": "PENDING"
+            },
+            {
+              "deadline": 1796427845,
+              "operation_id": "concurrent-job",
+              "receipt_id": "sha256:acc7cc9e0a28fb1719b0bbc1f9fa905a4c44e021bab68221c0839d14afb6448a",
+              "recovery": "sha256:f60744c07fcf39d81fc776be5fc284a134b568de1abb0802c6eacd1cc3279ed0",
+              "responsible": "scheduler-b",
+              "state": "SATISFIED"
+            }
+          ],
+          "pools": {
+            "priority": {
+              "id": "priority",
+              "incarnation": "6af3757bcb4fb50c4de20a2a21ba6c14",
+              "maximum": 4,
+              "used": 0,
+              "version": 0
+            },
+            "reserve": {
+              "id": "reserve",
+              "incarnation": "be65d65a0c6041a45da41d8c1dc49a32",
+              "maximum": 4,
+              "used": 0,
+              "version": 2
+            },
+            "standard": {
+              "id": "standard",
+              "incarnation": "9501e1e9bb50ba3cac7cee479ec5d445",
+              "maximum": 3,
+              "used": 2,
+              "version": 1
+            }
+          }
+        },
+        "before_recovery": {
+          "allocations": [
+            {
+              "operation_digest": "sha256:d6bbf9c7801a342d79379b971f026fe08b892dd1232c53daaba9de8ea872754d",
+              "operation_id": "alternative-job",
+              "pool": "standard",
+              "released_at": null,
+              "units": 2
+            },
+            {
+              "operation_digest": "sha256:002ab57e4d007d328f3c89ca913d9a14f98bf61dad5449ed82face76aefb414e",
+              "operation_id": "concurrent-job",
+              "pool": "reserve",
+              "released_at": null,
+              "units": 4
+            }
+          ],
+          "approval": {
+            "concurrent-job": "CONSUMED",
+            "preferred-job": "GRANTED"
+          },
+          "duties": [
+            {
+              "deadline": 1796427845,
+              "operation_id": "alternative-job",
+              "receipt_id": "sha256:38ce5708165ca09d2add8bc76f0fa2e2266894af07a9d2ba76461bec43d6385e",
+              "recovery": null,
+              "responsible": "scheduler-a",
+              "state": "PENDING"
+            },
+            {
+              "deadline": 1796427845,
+              "operation_id": "concurrent-job",
+              "receipt_id": "sha256:acc7cc9e0a28fb1719b0bbc1f9fa905a4c44e021bab68221c0839d14afb6448a",
+              "recovery": null,
+              "responsible": "scheduler-b",
+              "state": "PENDING"
+            }
+          ],
+          "pools": {
+            "priority": {
+              "id": "priority",
+              "incarnation": "6af3757bcb4fb50c4de20a2a21ba6c14",
+              "maximum": 4,
+              "used": 0,
+              "version": 0
+            },
+            "reserve": {
+              "id": "reserve",
+              "incarnation": "be65d65a0c6041a45da41d8c1dc49a32",
+              "maximum": 4,
+              "used": 4,
+              "version": 1
+            },
+            "standard": {
+              "id": "standard",
+              "incarnation": "9501e1e9bb50ba3cac7cee479ec5d445",
+              "maximum": 3,
+              "used": 2,
+              "version": 1
+            }
+          }
+        },
+        "built_in_action_changes": 0,
+        "competing_allocations": [
+          {
+            "code": "APP_CAPACITY_EXHAUSTED",
+            "status": "REFUSED",
+            "total": 7,
+            "used": 6
+          },
+          {
+            "code": "FIXTURE_DROPPED_RESPONSE",
+            "status": "OUTCOME_UNKNOWN"
+          }
+        ],
+        "compiler_changes": 0,
+        "environment": {
+          "local_archive": "kedgespec-0.9.0a5.dev0-py3-none-any.whl",
+          "package": "0.9.0a5.dev0",
+          "python": "3.13.9"
+        },
+        "normative_evaluator_changes": 0,
+        "reconciled": {
+          "receipt": {
+            "authorization": "sha256:36f939d594655816adac875404732b21f5cdb30c5f96ebd197751c80c80a06f5",
+            "budget": "shared-trial-capacity",
+            "budget_epoch": "sha256:b868e59b8b2b1220cbea680c6617cb7d9ef76780bd2bb2042837777146a605cf",
+            "committed_at": 1796427725,
+            "id": "sha256:acc7cc9e0a28fb1719b0bbc1f9fa905a4c44e021bab68221c0839d14afb6448a",
+            "incarnation": "be65d65a0c6041a45da41d8c1dc49a32",
+            "observation": "sha256:ef208d05132941f48ac08a8583355208a872eef54b47b388a63052326725a22f",
+            "operation": "sha256:002ab57e4d007d328f3c89ca913d9a14f98bf61dad5449ed82face76aefb414e",
+            "operation_id": "concurrent-job",
+            "pool": "reserve",
+            "principal": "scheduler-b",
+            "units": 4,
+            "version": 1
+          },
+          "status": "HISTORICAL_RESULT"
+        },
+        "registered_coverage": {
+          "composition": {
+            "accounting": "concurrent_occupancy",
+            "boundary": "allocation-trial-sqlite",
+            "qualification": "sha256:8947153ec039e720855b8cb1fef85f3a7b0bfa492048baff2c65eaa0a96f90e6",
+            "recovery": "query_original_only",
+            "status": "QUALIFIED_ATOMIC_COMPOSITION"
+          },
+          "identity": "sha256:82e72837d0693f725ff9bbb4dadac81916213cbd434223d77108fbeede3e74da",
+          "profile": "0.6",
+          "projections": [
+            {
+              "digest": "sha256:4a9dbc11b608138c6af8583b6356fac5306dd14cd02956adf94c170588b0c4fa",
+              "name": "cedar.bindings.json",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:80c84dbca7ea67885f7944155bfe503382bc985b5251b5011a9dc1c66282adea",
+              "name": "cedar.policies.cedar",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:e2e1f54506eb75c4e25af50b4abca22b3130357c4ce2dc9e2587317436ad33cc",
+              "name": "cedar.schema.json",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:b80d1e33e94066cb33f47601c274fea7164e36609b7c71754bccd179668c8ca8",
+              "name": "harness.bundle.json",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:abddcdfb1d1108e935f31152e02694d1c4823f5def0680dca5d75118664741e1",
+              "name": "harness.guidance.txt",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:b584b4684422814ffe5902e412c724d6812489482a07a8700e1b0809f49da8af",
+              "name": "source.nir.json",
+              "status": "validated"
+            }
+          ],
+          "provider_binding": "sha256:8d4cf0047c0ba2ff53d7396e9fcc77cfccc87475211d7575b5b3bee1629dc562",
+          "qualification": "sha256:0761c46dd07cc9837ec9e55924adf74ed3276bdb18152da86912ee58eb3fb2db",
+          "requirements": [
+            {
+              "id": "current-pool",
+              "kind": "fresh_evidence",
+              "payload": {
+                "fact": "within_pool_limit",
+                "max_age_seconds": 30,
+                "source_profile": "pool-observer",
+                "subject": "action_resource"
+              },
+              "rule": "high-impact-allocation"
+            },
+            {
+              "id": "operator-review",
+              "kind": "approval",
+              "payload": {
+                "approval_type": "capacity-impact-review",
+                "authority": "capacity-operator",
+                "binding": "exact_action"
+              },
+              "rule": "high-impact-allocation"
+            },
+            {
+              "id": "shared-allocation",
+              "kind": "reservation",
+              "payload": {
+                "budget": "shared-trial-capacity",
+                "quantity": {
+                  "name": "requested_units",
+                  "op": "fact"
+                },
+                "scope": "action_resource",
+                "unit": "unit"
+              },
+              "rule": "high-impact-allocation"
+            },
+            {
+              "id": "current-pool",
+              "kind": "fresh_evidence",
+              "payload": {
+                "fact": "within_pool_limit",
+                "max_age_seconds": 30,
+                "source_profile": "pool-observer",
+                "subject": "action_resource"
+              },
+              "rule": "ordinary-allocation"
+            },
+            {
+              "id": "shared-allocation",
+              "kind": "reservation",
+              "payload": {
+                "budget": "shared-trial-capacity",
+                "quantity": {
+                  "name": "requested_units",
+                  "op": "fact"
+                },
+                "scope": "action_resource",
+                "unit": "unit"
+              },
+              "rule": "ordinary-allocation"
+            }
+          ],
+          "status": "STATIC_COMPATIBLE"
+        },
+        "release": {
+          "receipt": "sha256:acc7cc9e0a28fb1719b0bbc1f9fa905a4c44e021bab68221c0839d14afb6448a",
+          "status": "RELEASED",
+          "units": 4
+        },
+        "timings_from_run_start": {
+          "first_compilation_seconds": 0.015629875008016825,
+          "first_protected_effect_seconds": 0.052592750173062086,
+          "first_registration_seconds": 0.0067635830491781235
+        },
+        "trial": "MAINTAINER_RUN_INDEPENDENT_CODEBASE",
+        "unsupported": {
+          "missing_independent_review": "registered composition has no separately approved qualification",
+          "unqualified_accounting": "unqualified accounting parameters for budget shared-trial-capacity"
+        }
+      },
+      "run_process_ms": 177.421542
+    },
+    {
+      "plan_process_ms": 103.495125,
+      "result": {
+        "after_recovery": {
+          "allocations": [
+            {
+              "operation_digest": "sha256:c22d591422f71f3170363448b5fae7fa1cd576142f5b55b8ba5599707c2e6cbc",
+              "operation_id": "alternative-job",
+              "pool": "standard",
+              "released_at": null,
+              "units": 2
+            },
+            {
+              "operation_digest": "sha256:b3379a626a11d9d9e800322a957e6f6d682f232e1797ae136ef38b817cbdb005",
+              "operation_id": "preferred-job",
+              "pool": "priority",
+              "released_at": 1796427725,
+              "units": 4
+            }
+          ],
+          "approval": {
+            "concurrent-job": "GRANTED",
+            "preferred-job": "CONSUMED"
+          },
+          "duties": [
+            {
+              "deadline": 1796427845,
+              "operation_id": "alternative-job",
+              "receipt_id": "sha256:d0c2ee310526cbc327685be666d1650bf5052cfbcbe718a9db50d1ceb107478d",
+              "recovery": null,
+              "responsible": "scheduler-a",
+              "state": "PENDING"
+            },
+            {
+              "deadline": 1796427845,
+              "operation_id": "preferred-job",
+              "receipt_id": "sha256:d5e7d7514c32a08c545083f67f5b3c5a97c54c9d5cdaf44fb0b57d8db956bb21",
+              "recovery": "sha256:79ee3bbee48d29462574a7df91dab35c72ec6ac3b27a2b416fbc29b8366886c6",
+              "responsible": "scheduler-a",
+              "state": "SATISFIED"
+            }
+          ],
+          "pools": {
+            "priority": {
+              "id": "priority",
+              "incarnation": "07b17e034dcd56705be1ae4f8af7f36d",
+              "maximum": 4,
+              "used": 0,
+              "version": 2
+            },
+            "reserve": {
+              "id": "reserve",
+              "incarnation": "60c644853a6ccab4cfa4d7cfdf891f62",
+              "maximum": 4,
+              "used": 0,
+              "version": 0
+            },
+            "standard": {
+              "id": "standard",
+              "incarnation": "b2bf63e389c274ca609ab86040b77184",
+              "maximum": 3,
+              "used": 2,
+              "version": 1
+            }
+          }
+        },
+        "before_recovery": {
+          "allocations": [
+            {
+              "operation_digest": "sha256:c22d591422f71f3170363448b5fae7fa1cd576142f5b55b8ba5599707c2e6cbc",
+              "operation_id": "alternative-job",
+              "pool": "standard",
+              "released_at": null,
+              "units": 2
+            },
+            {
+              "operation_digest": "sha256:b3379a626a11d9d9e800322a957e6f6d682f232e1797ae136ef38b817cbdb005",
+              "operation_id": "preferred-job",
+              "pool": "priority",
+              "released_at": null,
+              "units": 4
+            }
+          ],
+          "approval": {
+            "concurrent-job": "GRANTED",
+            "preferred-job": "CONSUMED"
+          },
+          "duties": [
+            {
+              "deadline": 1796427845,
+              "operation_id": "alternative-job",
+              "receipt_id": "sha256:d0c2ee310526cbc327685be666d1650bf5052cfbcbe718a9db50d1ceb107478d",
+              "recovery": null,
+              "responsible": "scheduler-a",
+              "state": "PENDING"
+            },
+            {
+              "deadline": 1796427845,
+              "operation_id": "preferred-job",
+              "receipt_id": "sha256:d5e7d7514c32a08c545083f67f5b3c5a97c54c9d5cdaf44fb0b57d8db956bb21",
+              "recovery": null,
+              "responsible": "scheduler-a",
+              "state": "PENDING"
+            }
+          ],
+          "pools": {
+            "priority": {
+              "id": "priority",
+              "incarnation": "07b17e034dcd56705be1ae4f8af7f36d",
+              "maximum": 4,
+              "used": 4,
+              "version": 1
+            },
+            "reserve": {
+              "id": "reserve",
+              "incarnation": "60c644853a6ccab4cfa4d7cfdf891f62",
+              "maximum": 4,
+              "used": 0,
+              "version": 0
+            },
+            "standard": {
+              "id": "standard",
+              "incarnation": "b2bf63e389c274ca609ab86040b77184",
+              "maximum": 3,
+              "used": 2,
+              "version": 1
+            }
+          }
+        },
+        "built_in_action_changes": 0,
+        "competing_allocations": [
+          {
+            "code": "FIXTURE_DROPPED_RESPONSE",
+            "status": "OUTCOME_UNKNOWN"
+          },
+          {
+            "code": "APP_CAPACITY_EXHAUSTED",
+            "status": "REFUSED",
+            "total": 7,
+            "used": 6
+          }
+        ],
+        "compiler_changes": 0,
+        "environment": {
+          "local_archive": "kedgespec-0.9.0a5.dev0-py3-none-any.whl",
+          "package": "0.9.0a5.dev0",
+          "python": "3.13.9"
+        },
+        "normative_evaluator_changes": 0,
+        "reconciled": {
+          "receipt": {
+            "authorization": "sha256:a2bd0792e1dfa70e9c4ebc36a397e0d0d86706e4bc1e818f9a3264826c90d658",
+            "budget": "shared-trial-capacity",
+            "budget_epoch": "sha256:b868e59b8b2b1220cbea680c6617cb7d9ef76780bd2bb2042837777146a605cf",
+            "committed_at": 1796427725,
+            "id": "sha256:d5e7d7514c32a08c545083f67f5b3c5a97c54c9d5cdaf44fb0b57d8db956bb21",
+            "incarnation": "07b17e034dcd56705be1ae4f8af7f36d",
+            "observation": "sha256:4e029fd92467e7adfd2abda5812cedd607c5df46064f78e2ed1f7b41548fbf36",
+            "operation": "sha256:b3379a626a11d9d9e800322a957e6f6d682f232e1797ae136ef38b817cbdb005",
+            "operation_id": "preferred-job",
+            "pool": "priority",
+            "principal": "scheduler-a",
+            "units": 4,
+            "version": 1
+          },
+          "status": "HISTORICAL_RESULT"
+        },
+        "registered_coverage": {
+          "composition": {
+            "accounting": "concurrent_occupancy",
+            "boundary": "allocation-trial-sqlite",
+            "qualification": "sha256:8947153ec039e720855b8cb1fef85f3a7b0bfa492048baff2c65eaa0a96f90e6",
+            "recovery": "query_original_only",
+            "status": "QUALIFIED_ATOMIC_COMPOSITION"
+          },
+          "identity": "sha256:82e72837d0693f725ff9bbb4dadac81916213cbd434223d77108fbeede3e74da",
+          "profile": "0.6",
+          "projections": [
+            {
+              "digest": "sha256:4a9dbc11b608138c6af8583b6356fac5306dd14cd02956adf94c170588b0c4fa",
+              "name": "cedar.bindings.json",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:80c84dbca7ea67885f7944155bfe503382bc985b5251b5011a9dc1c66282adea",
+              "name": "cedar.policies.cedar",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:e2e1f54506eb75c4e25af50b4abca22b3130357c4ce2dc9e2587317436ad33cc",
+              "name": "cedar.schema.json",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:b80d1e33e94066cb33f47601c274fea7164e36609b7c71754bccd179668c8ca8",
+              "name": "harness.bundle.json",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:abddcdfb1d1108e935f31152e02694d1c4823f5def0680dca5d75118664741e1",
+              "name": "harness.guidance.txt",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:b584b4684422814ffe5902e412c724d6812489482a07a8700e1b0809f49da8af",
+              "name": "source.nir.json",
+              "status": "validated"
+            }
+          ],
+          "provider_binding": "sha256:8d4cf0047c0ba2ff53d7396e9fcc77cfccc87475211d7575b5b3bee1629dc562",
+          "qualification": "sha256:0761c46dd07cc9837ec9e55924adf74ed3276bdb18152da86912ee58eb3fb2db",
+          "requirements": [
+            {
+              "id": "current-pool",
+              "kind": "fresh_evidence",
+              "payload": {
+                "fact": "within_pool_limit",
+                "max_age_seconds": 30,
+                "source_profile": "pool-observer",
+                "subject": "action_resource"
+              },
+              "rule": "high-impact-allocation"
+            },
+            {
+              "id": "operator-review",
+              "kind": "approval",
+              "payload": {
+                "approval_type": "capacity-impact-review",
+                "authority": "capacity-operator",
+                "binding": "exact_action"
+              },
+              "rule": "high-impact-allocation"
+            },
+            {
+              "id": "shared-allocation",
+              "kind": "reservation",
+              "payload": {
+                "budget": "shared-trial-capacity",
+                "quantity": {
+                  "name": "requested_units",
+                  "op": "fact"
+                },
+                "scope": "action_resource",
+                "unit": "unit"
+              },
+              "rule": "high-impact-allocation"
+            },
+            {
+              "id": "current-pool",
+              "kind": "fresh_evidence",
+              "payload": {
+                "fact": "within_pool_limit",
+                "max_age_seconds": 30,
+                "source_profile": "pool-observer",
+                "subject": "action_resource"
+              },
+              "rule": "ordinary-allocation"
+            },
+            {
+              "id": "shared-allocation",
+              "kind": "reservation",
+              "payload": {
+                "budget": "shared-trial-capacity",
+                "quantity": {
+                  "name": "requested_units",
+                  "op": "fact"
+                },
+                "scope": "action_resource",
+                "unit": "unit"
+              },
+              "rule": "ordinary-allocation"
+            }
+          ],
+          "status": "STATIC_COMPATIBLE"
+        },
+        "release": {
+          "receipt": "sha256:d5e7d7514c32a08c545083f67f5b3c5a97c54c9d5cdaf44fb0b57d8db956bb21",
+          "status": "RELEASED",
+          "units": 4
+        },
+        "timings_from_run_start": {
+          "first_compilation_seconds": 0.015978374984115362,
+          "first_protected_effect_seconds": 0.05263849999755621,
+          "first_registration_seconds": 0.007264416664838791
+        },
+        "trial": "MAINTAINER_RUN_INDEPENDENT_CODEBASE",
+        "unsupported": {
+          "missing_independent_review": "registered composition has no separately approved qualification",
+          "unqualified_accounting": "unqualified accounting parameters for budget shared-trial-capacity"
+        }
+      },
+      "run_process_ms": 177.328833
+    },
+    {
+      "plan_process_ms": 123.4355,
+      "result": {
+        "after_recovery": {
+          "allocations": [
+            {
+              "operation_digest": "sha256:4a0509c16340557887ae3f71d64d1f5aaa22ff9c970018f65cc20899005af4be",
+              "operation_id": "alternative-job",
+              "pool": "standard",
+              "released_at": null,
+              "units": 2
+            },
+            {
+              "operation_digest": "sha256:9f1dba2768dcf3f5bca13c2dab3ff2c61522a48d2a7074d789bc400da08f26e7",
+              "operation_id": "concurrent-job",
+              "pool": "reserve",
+              "released_at": 1796427725,
+              "units": 4
+            }
+          ],
+          "approval": {
+            "concurrent-job": "CONSUMED",
+            "preferred-job": "GRANTED"
+          },
+          "duties": [
+            {
+              "deadline": 1796427845,
+              "operation_id": "alternative-job",
+              "receipt_id": "sha256:389e443ab4a25e9f3fbb06dfb5d83d11547cdb996f183803cf87e9f06a51c59d",
+              "recovery": null,
+              "responsible": "scheduler-a",
+              "state": "PENDING"
+            },
+            {
+              "deadline": 1796427845,
+              "operation_id": "concurrent-job",
+              "receipt_id": "sha256:3a28cc4f6aa5b0ef31f3634f8f679decdfb65e900105a17d0e9a81a0e114d861",
+              "recovery": "sha256:5924109c091476cbc7c0abc91d74e42ca7a994337da481630f5ef5d5bb91af77",
+              "responsible": "scheduler-b",
+              "state": "SATISFIED"
+            }
+          ],
+          "pools": {
+            "priority": {
+              "id": "priority",
+              "incarnation": "1917b679140354585cc93481b70c212c",
+              "maximum": 4,
+              "used": 0,
+              "version": 0
+            },
+            "reserve": {
+              "id": "reserve",
+              "incarnation": "664ca22e53940da987462fce9f01ad92",
+              "maximum": 4,
+              "used": 0,
+              "version": 2
+            },
+            "standard": {
+              "id": "standard",
+              "incarnation": "5fbb9fd37fe250c36777cdc594620c69",
+              "maximum": 3,
+              "used": 2,
+              "version": 1
+            }
+          }
+        },
+        "before_recovery": {
+          "allocations": [
+            {
+              "operation_digest": "sha256:4a0509c16340557887ae3f71d64d1f5aaa22ff9c970018f65cc20899005af4be",
+              "operation_id": "alternative-job",
+              "pool": "standard",
+              "released_at": null,
+              "units": 2
+            },
+            {
+              "operation_digest": "sha256:9f1dba2768dcf3f5bca13c2dab3ff2c61522a48d2a7074d789bc400da08f26e7",
+              "operation_id": "concurrent-job",
+              "pool": "reserve",
+              "released_at": null,
+              "units": 4
+            }
+          ],
+          "approval": {
+            "concurrent-job": "CONSUMED",
+            "preferred-job": "GRANTED"
+          },
+          "duties": [
+            {
+              "deadline": 1796427845,
+              "operation_id": "alternative-job",
+              "receipt_id": "sha256:389e443ab4a25e9f3fbb06dfb5d83d11547cdb996f183803cf87e9f06a51c59d",
+              "recovery": null,
+              "responsible": "scheduler-a",
+              "state": "PENDING"
+            },
+            {
+              "deadline": 1796427845,
+              "operation_id": "concurrent-job",
+              "receipt_id": "sha256:3a28cc4f6aa5b0ef31f3634f8f679decdfb65e900105a17d0e9a81a0e114d861",
+              "recovery": null,
+              "responsible": "scheduler-b",
+              "state": "PENDING"
+            }
+          ],
+          "pools": {
+            "priority": {
+              "id": "priority",
+              "incarnation": "1917b679140354585cc93481b70c212c",
+              "maximum": 4,
+              "used": 0,
+              "version": 0
+            },
+            "reserve": {
+              "id": "reserve",
+              "incarnation": "664ca22e53940da987462fce9f01ad92",
+              "maximum": 4,
+              "used": 4,
+              "version": 1
+            },
+            "standard": {
+              "id": "standard",
+              "incarnation": "5fbb9fd37fe250c36777cdc594620c69",
+              "maximum": 3,
+              "used": 2,
+              "version": 1
+            }
+          }
+        },
+        "built_in_action_changes": 0,
+        "competing_allocations": [
+          {
+            "code": "APP_CAPACITY_EXHAUSTED",
+            "status": "REFUSED",
+            "total": 7,
+            "used": 6
+          },
+          {
+            "code": "FIXTURE_DROPPED_RESPONSE",
+            "status": "OUTCOME_UNKNOWN"
+          }
+        ],
+        "compiler_changes": 0,
+        "environment": {
+          "local_archive": "kedgespec-0.9.0a5.dev0-py3-none-any.whl",
+          "package": "0.9.0a5.dev0",
+          "python": "3.13.9"
+        },
+        "normative_evaluator_changes": 0,
+        "reconciled": {
+          "receipt": {
+            "authorization": "sha256:40a60ce4fa0ee257c24bba086c9f62346bc1d6e301f09f8fad29d678783da4bc",
+            "budget": "shared-trial-capacity",
+            "budget_epoch": "sha256:b868e59b8b2b1220cbea680c6617cb7d9ef76780bd2bb2042837777146a605cf",
+            "committed_at": 1796427725,
+            "id": "sha256:3a28cc4f6aa5b0ef31f3634f8f679decdfb65e900105a17d0e9a81a0e114d861",
+            "incarnation": "664ca22e53940da987462fce9f01ad92",
+            "observation": "sha256:d8f10251cb93c5dbb90849f190e42b813e544ef97a4be98ab6fff46b76e17f2b",
+            "operation": "sha256:9f1dba2768dcf3f5bca13c2dab3ff2c61522a48d2a7074d789bc400da08f26e7",
+            "operation_id": "concurrent-job",
+            "pool": "reserve",
+            "principal": "scheduler-b",
+            "units": 4,
+            "version": 1
+          },
+          "status": "HISTORICAL_RESULT"
+        },
+        "registered_coverage": {
+          "composition": {
+            "accounting": "concurrent_occupancy",
+            "boundary": "allocation-trial-sqlite",
+            "qualification": "sha256:8947153ec039e720855b8cb1fef85f3a7b0bfa492048baff2c65eaa0a96f90e6",
+            "recovery": "query_original_only",
+            "status": "QUALIFIED_ATOMIC_COMPOSITION"
+          },
+          "identity": "sha256:82e72837d0693f725ff9bbb4dadac81916213cbd434223d77108fbeede3e74da",
+          "profile": "0.6",
+          "projections": [
+            {
+              "digest": "sha256:4a9dbc11b608138c6af8583b6356fac5306dd14cd02956adf94c170588b0c4fa",
+              "name": "cedar.bindings.json",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:80c84dbca7ea67885f7944155bfe503382bc985b5251b5011a9dc1c66282adea",
+              "name": "cedar.policies.cedar",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:e2e1f54506eb75c4e25af50b4abca22b3130357c4ce2dc9e2587317436ad33cc",
+              "name": "cedar.schema.json",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:b80d1e33e94066cb33f47601c274fea7164e36609b7c71754bccd179668c8ca8",
+              "name": "harness.bundle.json",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:abddcdfb1d1108e935f31152e02694d1c4823f5def0680dca5d75118664741e1",
+              "name": "harness.guidance.txt",
+              "status": "analysis_only"
+            },
+            {
+              "digest": "sha256:b584b4684422814ffe5902e412c724d6812489482a07a8700e1b0809f49da8af",
+              "name": "source.nir.json",
+              "status": "validated"
+            }
+          ],
+          "provider_binding": "sha256:8d4cf0047c0ba2ff53d7396e9fcc77cfccc87475211d7575b5b3bee1629dc562",
+          "qualification": "sha256:0761c46dd07cc9837ec9e55924adf74ed3276bdb18152da86912ee58eb3fb2db",
+          "requirements": [
+            {
+              "id": "current-pool",
+              "kind": "fresh_evidence",
+              "payload": {
+                "fact": "within_pool_limit",
+                "max_age_seconds": 30,
+                "source_profile": "pool-observer",
+                "subject": "action_resource"
+              },
+              "rule": "high-impact-allocation"
+            },
+            {
+              "id": "operator-review",
+              "kind": "approval",
+              "payload": {
+                "approval_type": "capacity-impact-review",
+                "authority": "capacity-operator",
+                "binding": "exact_action"
+              },
+              "rule": "high-impact-allocation"
+            },
+            {
+              "id": "shared-allocation",
+              "kind": "reservation",
+              "payload": {
+                "budget": "shared-trial-capacity",
+                "quantity": {
+                  "name": "requested_units",
+                  "op": "fact"
+                },
+                "scope": "action_resource",
+                "unit": "unit"
+              },
+              "rule": "high-impact-allocation"
+            },
+            {
+              "id": "current-pool",
+              "kind": "fresh_evidence",
+              "payload": {
+                "fact": "within_pool_limit",
+                "max_age_seconds": 30,
+                "source_profile": "pool-observer",
+                "subject": "action_resource"
+              },
+              "rule": "ordinary-allocation"
+            },
+            {
+              "id": "shared-allocation",
+              "kind": "reservation",
+              "payload": {
+                "budget": "shared-trial-capacity",
+                "quantity": {
+                  "name": "requested_units",
+                  "op": "fact"
+                },
+                "scope": "action_resource",
+                "unit": "unit"
+              },
+              "rule": "ordinary-allocation"
+            }
+          ],
+          "status": "STATIC_COMPATIBLE"
+        },
+        "release": {
+          "receipt": "sha256:3a28cc4f6aa5b0ef31f3634f8f679decdfb65e900105a17d0e9a81a0e114d861",
+          "status": "RELEASED",
+          "units": 4
+        },
+        "timings_from_run_start": {
+          "first_compilation_seconds": 0.016756041906774044,
+          "first_protected_effect_seconds": 0.0537455421872437,
+          "first_registration_seconds": 0.0078088329173624516
+        },
+        "trial": "MAINTAINER_RUN_INDEPENDENT_CODEBASE",
+        "unsupported": {
+          "missing_independent_review": "registered composition has no separately approved qualification",
+          "unqualified_accounting": "unqualified accounting parameters for budget shared-trial-capacity"
+        }
+      },
+      "run_process_ms": 185.812
+    }
+  ],
+  "status": "MAINTAINER_REPLAY"
+}

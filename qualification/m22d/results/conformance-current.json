@@ -1,0 +1,949 @@
+{
+  "protocol": "acac-conformance/2",
+  "semantic_profile": "acac-portable/0.2",
+  "reference_specification": "acac-spec/0.8-draft",
+  "implementation": "wheel@bf5468c",
+  "claimed_profiles": [
+    "PROJECTION",
+    "TRUST",
+    "OBLIGATION-MODEL"
+  ],
+  "profile_results": {
+    "CORE": "PASSED",
+    "OBLIGATION-MODEL": "PASSED",
+    "PROJECTION": "PASSED",
+    "TRUST": "PASSED"
+  },
+  "unclaimed_profiles": [
+    "AGGREGATE-MODEL",
+    "PRESERVATION-MODEL",
+    "REUSE-MODEL"
+  ],
+  "counts": {
+    "PASSED": 38,
+    "UNCLAIMED": 27
+  },
+  "unsupported_requirements": [],
+  "operational_qualification": "NOT_ASSESSED",
+  "vectors": [
+    {
+      "id": "default-deny",
+      "profile": "CORE",
+      "category": "PURE",
+      "requirements": [
+        "D08-001"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "DENIED",
+        "justification": [],
+        "outstanding_requirements": []
+      }
+    },
+    {
+      "id": "prohibition-overrides-mandate",
+      "profile": "CORE",
+      "category": "PURE",
+      "requirements": [
+        "D08-001"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "DENIED",
+        "justification": [
+          "may-restart",
+          "protected"
+        ],
+        "outstanding_requirements": []
+      }
+    },
+    {
+      "id": "conditional-mandate-established",
+      "profile": "CORE",
+      "category": "PURE",
+      "requirements": [
+        "D08-001",
+        "D08-013"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "PERMITTED",
+        "justification": [
+          "may-restart"
+        ],
+        "outstanding_requirements": [
+          "health"
+        ]
+      }
+    },
+    {
+      "id": "conditional-mandate-false",
+      "profile": "CORE",
+      "category": "PURE",
+      "requirements": [
+        "D08-001"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "DENIED",
+        "justification": [
+          "may-restart"
+        ],
+        "outstanding_requirements": []
+      }
+    },
+    {
+      "id": "missing-evidence",
+      "profile": "CORE",
+      "category": "PURE",
+      "requirements": [
+        "D08-006"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "UNKNOWN",
+        "justification": [
+          "may-restart"
+        ],
+        "outstanding_requirements": [
+          "health"
+        ]
+      }
+    },
+    {
+      "id": "invalid-evidence",
+      "profile": "CORE",
+      "category": "PURE",
+      "requirements": [
+        "D08-006"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "INVALID_EVIDENCE",
+        "justification": [
+          "may-restart"
+        ],
+        "outstanding_requirements": [
+          "health"
+        ]
+      }
+    },
+    {
+      "id": "tenet-change-keeps-authority",
+      "profile": "CORE",
+      "category": "PURE",
+      "requirements": [
+        "D08-002"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "PERMITTED",
+        "justification": [
+          "may-restart"
+        ],
+        "outstanding_requirements": [],
+        "alternative_authorization": "PERMITTED",
+        "preference": "LEFT_PREFERRED",
+        "without_tenets": "PERMITTED"
+      }
+    },
+    {
+      "id": "tenet-cannot-grant",
+      "profile": "CORE",
+      "category": "PURE",
+      "requirements": [
+        "D08-002"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "DENIED",
+        "justification": [],
+        "outstanding_requirements": []
+      }
+    },
+    {
+      "id": "incomparable",
+      "profile": "CORE",
+      "category": "PURE",
+      "requirements": [
+        "D08-008"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "PERMITTED",
+        "justification": [
+          "may-restart"
+        ],
+        "outstanding_requirements": [],
+        "alternative_authorization": "PERMITTED",
+        "preference": "INCOMPARABLE"
+      }
+    },
+    {
+      "id": "unknown-preference",
+      "profile": "CORE",
+      "category": "PURE",
+      "requirements": [
+        "D08-008"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "PERMITTED",
+        "justification": [
+          "may-restart"
+        ],
+        "outstanding_requirements": [],
+        "alternative_authorization": "PERMITTED",
+        "preference": "UNKNOWN"
+      }
+    },
+    {
+      "id": "opposing-tenets",
+      "profile": "CORE",
+      "category": "PURE",
+      "requirements": [
+        "D08-008"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "PERMITTED",
+        "justification": [
+          "may-restart"
+        ],
+        "outstanding_requirements": [],
+        "alternative_authorization": "PERMITTED",
+        "preference": "CONFLICT"
+      }
+    },
+    {
+      "id": "advisory-prose-cannot-grant",
+      "profile": "CORE",
+      "category": "PURE",
+      "requirements": [
+        "D08-002",
+        "D08-001"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "DENIED",
+        "justification": [],
+        "outstanding_requirements": []
+      }
+    },
+    {
+      "id": "unknown-cannot-prove-permission",
+      "profile": "CORE",
+      "category": "PURE",
+      "requirements": [
+        "D08-006"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "authorization": "UNKNOWN",
+        "justification": [
+          "grant"
+        ],
+        "outstanding_requirements": []
+      }
+    },
+    {
+      "id": "scc-unbeaten-cycle",
+      "profile": "CORE",
+      "category": "PURE",
+      "requirements": [
+        "D08-002",
+        "D08-008"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "eligible": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "choice": [
+          "a",
+          "b",
+          "c"
+        ],
+        "components": [
+          [
+            "a",
+            "b",
+            "c"
+          ],
+          [
+            "d"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "scc-ineligible-favorite",
+      "profile": "CORE",
+      "category": "PURE",
+      "requirements": [
+        "D08-002",
+        "D08-008"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "eligible": [
+          "a",
+          "b",
+          "c"
+        ],
+        "choice": [
+          "a",
+          "b"
+        ],
+        "components": [
+          [
+            "a"
+          ],
+          [
+            "b"
+          ],
+          [
+            "c"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "scc-opposing-tenets-stay-conflict",
+      "profile": "CORE",
+      "category": "PURE",
+      "requirements": [
+        "D08-002",
+        "D08-008"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "eligible": [
+          "a",
+          "b"
+        ],
+        "choice": [
+          "a",
+          "b"
+        ],
+        "components": [
+          [
+            "a"
+          ],
+          [
+            "b"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "coverage-qualified",
+      "profile": "PROJECTION",
+      "category": "PURE",
+      "requirements": [
+        "D08-010"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "outcome": "COMPATIBLE_AND_QUALIFIED",
+        "deployment_ready": true
+      }
+    },
+    {
+      "id": "coverage-advertised",
+      "profile": "PROJECTION",
+      "category": "PURE",
+      "requirements": [
+        "D08-010"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "outcome": "STATICALLY_COMPATIBLE_UNQUALIFIED",
+        "deployment_ready": false
+      }
+    },
+    {
+      "id": "coverage-unsupported",
+      "profile": "PROJECTION",
+      "category": "PURE",
+      "requirements": [
+        "D08-010"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "outcome": "UNSUPPORTED",
+        "deployment_ready": false
+      }
+    },
+    {
+      "id": "coverage-incompatible",
+      "profile": "PROJECTION",
+      "category": "PURE",
+      "requirements": [
+        "D08-010"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "outcome": "INCOMPATIBLE",
+        "deployment_ready": false
+      }
+    },
+    {
+      "id": "coverage-unresolved",
+      "profile": "PROJECTION",
+      "category": "PURE",
+      "requirements": [
+        "D08-010"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "outcome": "UNRESOLVED",
+        "deployment_ready": false
+      }
+    },
+    {
+      "id": "immutable-bound-content",
+      "profile": "PRESERVATION-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-009",
+        "D08-013"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "immutable-binding-changed",
+      "profile": "PRESERVATION-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-009",
+        "D08-013"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "history-append",
+      "profile": "PRESERVATION-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-009",
+        "D08-013"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "history-removal",
+      "profile": "PRESERVATION-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-009",
+        "D08-013"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "lease-clock-within",
+      "profile": "PRESERVATION-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-009",
+        "D08-013"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "lease-clock-expired",
+      "profile": "PRESERVATION-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-009",
+        "D08-013"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "revocation-epoch-change",
+      "profile": "PRESERVATION-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-009",
+        "D08-013"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "revocation-with-new-validation",
+      "profile": "PRESERVATION-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-009",
+        "D08-013"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "reservation-quantity-increase",
+      "profile": "PRESERVATION-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-009",
+        "D08-013"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "reservation-epoch-change",
+      "profile": "PRESERVATION-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-009",
+        "D08-013"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "reservation-maintained",
+      "profile": "PRESERVATION-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-009",
+        "D08-013"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "commit-revalidation-required",
+      "profile": "PRESERVATION-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-009",
+        "D08-013"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "commit-revalidation-succeeds",
+      "profile": "PRESERVATION-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-009",
+        "D08-013"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "atomic-target-version-changes",
+      "profile": "PRESERVATION-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-009",
+        "D08-013"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "atomic-target-check",
+      "profile": "PRESERVATION-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-009",
+        "D08-013"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "witness-valid",
+      "profile": "TRUST",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-012",
+        "D08-013",
+        "D08-014"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "admissions": [
+          true
+        ]
+      }
+    },
+    {
+      "id": "witness-self-asserted",
+      "profile": "TRUST",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-012",
+        "D08-013",
+        "D08-014"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "admissions": [
+          false
+        ]
+      }
+    },
+    {
+      "id": "witness-issuer",
+      "profile": "TRUST",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-012",
+        "D08-013",
+        "D08-014"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "admissions": [
+          false
+        ]
+      }
+    },
+    {
+      "id": "witness-signature",
+      "profile": "TRUST",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-012",
+        "D08-013",
+        "D08-014"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "admissions": [
+          false
+        ]
+      }
+    },
+    {
+      "id": "witness-operation",
+      "profile": "TRUST",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-012",
+        "D08-013",
+        "D08-014"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "admissions": [
+          false
+        ]
+      }
+    },
+    {
+      "id": "witness-incarnation",
+      "profile": "TRUST",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-012",
+        "D08-013",
+        "D08-014"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "admissions": [
+          false
+        ]
+      }
+    },
+    {
+      "id": "witness-epoch",
+      "profile": "TRUST",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-012",
+        "D08-013",
+        "D08-014"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "admissions": [
+          false
+        ]
+      }
+    },
+    {
+      "id": "witness-unfavorable",
+      "profile": "TRUST",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-012",
+        "D08-013",
+        "D08-014"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "admissions": [
+          false
+        ]
+      }
+    },
+    {
+      "id": "witness-expired",
+      "profile": "TRUST",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-012",
+        "D08-013",
+        "D08-014"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "admissions": [
+          false
+        ]
+      }
+    },
+    {
+      "id": "witness-governance",
+      "profile": "TRUST",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-012",
+        "D08-013",
+        "D08-014"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "admissions": [
+          false
+        ]
+      }
+    },
+    {
+      "id": "witness-no-verifier",
+      "profile": "TRUST",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-012",
+        "D08-013",
+        "D08-014"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "admissions": [
+          false
+        ]
+      }
+    },
+    {
+      "id": "witness-single-use-replay",
+      "profile": "TRUST",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-012",
+        "D08-013",
+        "D08-014"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "admissions": [
+          true,
+          false
+        ]
+      }
+    },
+    {
+      "id": "proposal-cannot-trigger",
+      "profile": "OBLIGATION-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-003",
+        "D08-017",
+        "D08-018"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "duties": 0
+      }
+    },
+    {
+      "id": "deduplicate-effect-trigger",
+      "profile": "OBLIGATION-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-003",
+        "D08-017",
+        "D08-018"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "duties": 1,
+        "fulfillment": "UNKNOWN",
+        "delivery": "AWAITING_EVIDENCE",
+        "overdue": false
+      }
+    },
+    {
+      "id": "overdue-without-completeness",
+      "profile": "OBLIGATION-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-003",
+        "D08-017",
+        "D08-018"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "duties": 1,
+        "fulfillment": "UNKNOWN",
+        "delivery": "DELIVERY_VIOLATED",
+        "overdue": true
+      }
+    },
+    {
+      "id": "late-arrival-timely-event",
+      "profile": "OBLIGATION-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-003",
+        "D08-017",
+        "D08-018"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "duties": 1,
+        "fulfillment": "TIMELY_FULFILLED",
+        "delivery": "DELIVERED_LATE",
+        "overdue": true
+      }
+    },
+    {
+      "id": "late-actual-fulfillment",
+      "profile": "OBLIGATION-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-003",
+        "D08-017",
+        "D08-018"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "duties": 1,
+        "fulfillment": "LATE_FULFILLED",
+        "delivery": "DELIVERED_LATE",
+        "overdue": true
+      }
+    },
+    {
+      "id": "contending-reservations",
+      "profile": "AGGREGATE-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-019",
+        "D08-020"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "duplicate-commit",
+      "profile": "AGGREGATE-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-019",
+        "D08-020"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "terminal-hold-not-reused",
+      "profile": "AGGREGATE-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-019",
+        "D08-020"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "unknown-liability-needs-fence",
+      "profile": "AGGREGATE-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-019",
+        "D08-020"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "fenced-noncommit",
+      "profile": "AGGREGATE-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-019",
+        "D08-020"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "drain-recovery-bound",
+      "profile": "AGGREGATE-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-019",
+        "D08-020"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "drain-exits-on-expansion",
+      "profile": "AGGREGATE-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-019",
+        "D08-020"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "invalid-quantities",
+      "profile": "AGGREGATE-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-019",
+        "D08-020"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "support-current",
+      "profile": "REUSE-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-021"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "support-expires",
+      "profile": "REUSE-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-021"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "support-invalidated",
+      "profile": "REUSE-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-021"
+      ],
+      "status": "UNCLAIMED"
+    },
+    {
+      "id": "history-is-not-permission",
+      "profile": "REUSE-MODEL",
+      "category": "STATEFUL",
+      "requirements": [
+        "D08-021"
+      ],
+      "status": "UNCLAIMED"
+    }
+  ]
+}

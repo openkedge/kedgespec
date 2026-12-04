@@ -1,0 +1,251 @@
+{
+  "protocol": "acac-conformance/2",
+  "semantic_profile": "acac-registered/0.1",
+  "reference_specification": "acac-spec/0.8-draft",
+  "implementation": "wheel@bf5468c",
+  "claimed_profiles": [
+    "APPROVAL-STATE",
+    "NATIVE-LOCAL-RECOVERY"
+  ],
+  "profile_results": {
+    "APPROVAL-STATE": "PASSED",
+    "NATIVE-LOCAL-RECOVERY": "PASSED",
+    "REGISTRATION": "PASSED"
+  },
+  "unclaimed_profiles": [],
+  "counts": {
+    "PASSED": 16
+  },
+  "unsupported_requirements": [],
+  "operational_qualification": "NOT_ASSESSED",
+  "vectors": [
+    {
+      "id": "qualified-installation",
+      "profile": "REGISTRATION",
+      "category": "PURE",
+      "requirements": [
+        "REG01"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "self-attestation",
+      "profile": "REGISTRATION",
+      "category": "PURE",
+      "requirements": [
+        "REG01"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "missing-descriptor",
+      "profile": "REGISTRATION",
+      "category": "PURE",
+      "requirements": [
+        "REG01"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "unqualified-boundary",
+      "profile": "REGISTRATION",
+      "category": "PURE",
+      "requirements": [
+        "REG01"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "qualification-provider-mismatch",
+      "profile": "REGISTRATION",
+      "category": "PURE",
+      "requirements": [
+        "REG01"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "unbounded-scope",
+      "profile": "REGISTRATION",
+      "category": "PURE",
+      "requirements": [
+        "REG01"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "governance-tenet",
+      "profile": "REGISTRATION",
+      "category": "PURE",
+      "requirements": [
+        "REG02"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "same_mandatory_identity": true
+      }
+    },
+    {
+      "id": "governance-hard",
+      "profile": "REGISTRATION",
+      "category": "PURE",
+      "requirements": [
+        "REG02"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "same_mandatory_identity": false
+      }
+    },
+    {
+      "id": "approval-missing",
+      "profile": "APPROVAL-STATE",
+      "category": "STATEFUL",
+      "requirements": [
+        "APP01"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "statuses": [
+          "APPROVAL_OUTSTANDING"
+        ],
+        "effects": 0,
+        "durable_duties": 0
+      }
+    },
+    {
+      "id": "approval-valid",
+      "profile": "APPROVAL-STATE",
+      "category": "STATEFUL",
+      "requirements": [
+        "APP01"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "statuses": [
+          "EFFECT_COMMITTED"
+        ],
+        "effects": 1,
+        "durable_duties": 1
+      }
+    },
+    {
+      "id": "approval-replay",
+      "profile": "APPROVAL-STATE",
+      "category": "STATEFUL",
+      "requirements": [
+        "APP01"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "statuses": [
+          "EFFECT_COMMITTED",
+          "HISTORICAL_RESULT"
+        ],
+        "effects": 1,
+        "durable_duties": 1
+      }
+    },
+    {
+      "id": "approval-revocation",
+      "profile": "APPROVAL-STATE",
+      "category": "STATEFUL",
+      "requirements": [
+        "APP01"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "statuses": [
+          "APPROVAL_REVOKED"
+        ],
+        "effects": 0,
+        "durable_duties": 0
+      }
+    },
+    {
+      "id": "approval-expiration",
+      "profile": "APPROVAL-STATE",
+      "category": "STATEFUL",
+      "requirements": [
+        "APP01"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "statuses": [
+          "APPROVAL_EXPIRED"
+        ],
+        "effects": 0,
+        "durable_duties": 0
+      }
+    },
+    {
+      "id": "approval-substitution",
+      "profile": "APPROVAL-STATE",
+      "category": "STATEFUL",
+      "requirements": [
+        "APP01"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "statuses": [
+          "APPROVAL_BINDING_MISMATCH"
+        ],
+        "effects": 0,
+        "durable_duties": 0
+      }
+    },
+    {
+      "id": "approved-prohibition",
+      "profile": "APPROVAL-STATE",
+      "category": "STATEFUL",
+      "requirements": [
+        "APP01"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "statuses": [
+          "CURRENT_MANDATORY_DENIED"
+        ],
+        "effects": 0,
+        "durable_duties": 0
+      }
+    },
+    {
+      "id": "fenced-local-draining",
+      "profile": "NATIVE-LOCAL-RECOVERY",
+      "category": "STATEFUL",
+      "requirements": [
+        "REC01"
+      ],
+      "status": "PASSED",
+      "observed": {
+        "original_outcome_known": true,
+        "unknown_hold_retained": true,
+        "draining_mode": "DRAINING",
+        "draining_liability": 4,
+        "new_availability": 0,
+        "final_mode": "NORMAL",
+        "final_liability": 0,
+        "terminal": "PROVEN_NON_COMMIT"
+      }
+    }
+  ]
+}

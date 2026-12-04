@@ -1,0 +1,20 @@
+{
+  "model": {
+    "states": 9,
+    "status": "PASSED"
+  },
+  "mutants": {
+    "trust_absence": {
+      "trace": [
+        "collapse absence to terminal"
+      ],
+      "violation": "unresolved liability released"
+    },
+    "unqualified_issuance": {
+      "trace": [
+        "issue without exact terminal evidence"
+      ],
+      "violation": "successor issued without authoritative evidence"
+    }
+  }
+}

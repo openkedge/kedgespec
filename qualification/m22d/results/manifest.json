@@ -1,0 +1,54 @@
+{
+  "candidate": {
+    "sha256": "5ee048c4da70464b92ff857d9b4f64f8af3173b18faa30daf60b315ba07c9ea0",
+    "version": "0.9.0a5.dev0",
+    "wheel": "kedgespec-0.9.0a5.dev0-py3-none-any.whl"
+  },
+  "prepared_fixture_timing_ms_min_median_max": {
+    "first_compilation_seconds": [
+      15.41,
+      15.98,
+      39.66
+    ],
+    "first_protected_effect_seconds": [
+      52.18,
+      52.64,
+      78.91
+    ],
+    "first_registration_seconds": [
+      6.76,
+      7.13,
+      7.81
+    ]
+  },
+  "product_tests": {
+    "passed": 231,
+    "skipped": 0,
+    "subtests_passed": 428
+  },
+  "qualification": {
+    "cross_host": "BLOCKED_REMOTE_ENVIRONMENT",
+    "hosted_exact_provider": "NO_MATCHING_WORKFLOW_RUNS_OBSERVED",
+    "independent_participants": "BLOCKED_INDEPENDENT_PARTICIPANTS",
+    "local_signed_issuer": "PASSED",
+    "local_sql_adapter": "PASSED"
+  },
+  "source": {
+    "kedgeflow_delivery": "9d43ef3cff1c6ed3b39d1a27e1d142874dd9f307",
+    "kedgeflow_implementation": "80be19d12e60b9727db367807d460f9d7495894d",
+    "kedgeflow_tree": "53082433e0b71c71a7acb7d18c11596d9b57aa4e",
+    "kedgespec_implementation": "bf5468c7c8376e860ae4ba8c340be6191e0b7d6d",
+    "kedgespec_tree": "e2697e3b90332941951dd57cfc0bd57032641006"
+  },
+  "tools": {
+    "cedarpy": "4.12.2",
+    "etcd": "3.6.5",
+    "node": "25.2.1",
+    "opa": "1.23.0",
+    "postgresql": "18.3",
+    "python": "3.13.9",
+    "rust": "1.98.0",
+    "setuptools": "84.1.0"
+  },
+  "wheel_byte_identical_rebuild": true
+}

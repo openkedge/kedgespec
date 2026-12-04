@@ -1,0 +1,1012 @@
+{
+  "cross_host": "BLOCKED_REMOTE_ENVIRONMENT",
+  "evidence": {
+    "concurrent_requests": [
+      {
+        "hold": {
+          "accounting_epoch": 1,
+          "allocation_epoch": 1,
+          "budget": "native-slots",
+          "context": {
+            "action": {
+              "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+              "id": "postgres.reservation.set.v1",
+              "version": "1.0"
+            },
+            "authority": {
+              "ownership_epoch": 5,
+              "policy": {
+                "digest": "5af34cdd0cee41f20589b6310a9b9d79270d77efac11c201c90d0eb1b61d1514",
+                "epoch": 7,
+                "id": "reservation-policy"
+              }
+            },
+            "proposal_digest": "be49b3d314a687bef5b3483efb96329917e3d4457e7de181159c1e68e41649e1",
+            "target": "https://m22d-target.invalid/dispatch"
+          },
+          "id": "f42e3cebf3fb10bc5b339d7f1a97eef5c60ff6f922076f252cc182aae6d05fac",
+          "operation": {
+            "action": "postgres.reservation.set.v1",
+            "attempt_id": "m22d-alpha",
+            "conflict_domain": "disposable-bookings",
+            "expected_version": 1,
+            "fence": 11,
+            "gateway_workload": "spiffe://m22d.test/gateway",
+            "grant_digest": "180d44260b9033c84c4081fce68793fd8519a346d6cb32b6d5d5808056eb1bfa",
+            "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+            "reservation": "booking:pilot",
+            "resource": {
+              "id": "m22d-alpha",
+              "incarnation": "m22d-generation-1"
+            },
+            "root_id": "root-m22d-alpha",
+            "tenant": "sandbox"
+          },
+          "principal": "enr_22d06_exec",
+          "profile": "KF-POSTGRES-OCCUPANCY-HOLD-0.1-draft",
+          "quantity": 1,
+          "unit": "slot"
+        },
+        "state": "RESERVED"
+      },
+      {
+        "state": "RESERVATION_UNCONFIRMED"
+      }
+    ],
+    "credit": {
+      "id": "cdf29e756357fc943f7045efdb904018b5ee35d75720732fd5c060fb6ab77b20",
+      "native_receipt": {
+        "post_version": 3,
+        "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+        "request": {
+          "action": "postgres.reservation.set.v1",
+          "attempt_id": "recovery",
+          "conflict_domain": "disposable-bookings",
+          "expected_version": 2,
+          "expires_at": 1796427762531,
+          "fence": 13,
+          "gateway_workload": "spiffe://m22d.test/gateway",
+          "grant_digest": "8c585378513f5f7a2e1456ee54042605fdb890392becefadd2ab180fd02fb341",
+          "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+          "reservation": "free",
+          "resource": {
+            "id": "m22d-alpha",
+            "incarnation": "m22d-generation-1"
+          },
+          "root_id": "root-recovery",
+          "tenant": "sandbox"
+        },
+        "status": "committed"
+      },
+      "profile": "KF-POSTGRES-OCCUPANCY-CREDIT-0.1-draft",
+      "quantity": 1,
+      "recovery": {
+        "accounting_epoch": 1,
+        "budget": "native-slots",
+        "context": {
+          "action": {
+            "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+            "id": "postgres.reservation.set.v1",
+            "version": "1.0"
+          },
+          "authority": {
+            "ownership_epoch": 5,
+            "policy": {
+              "digest": "5af34cdd0cee41f20589b6310a9b9d79270d77efac11c201c90d0eb1b61d1514",
+              "epoch": 7,
+              "id": "reservation-policy"
+            }
+          },
+          "proposal_digest": "73804e326dbc7400459eee9e6f3e2f6752578f69834b787f77e57070ba2a2760",
+          "target": "https://m22d-target.invalid/dispatch"
+        },
+        "id": "30b77175f44385e1d26245c6c23917d7ef8e5a280380869fcd6568ca09dfbf91",
+        "issuer": "enr_22d08_exec",
+        "operation": {
+          "action": "postgres.reservation.set.v1",
+          "attempt_id": "recovery",
+          "conflict_domain": "disposable-bookings",
+          "expected_version": 2,
+          "fence": 13,
+          "gateway_workload": "spiffe://m22d.test/gateway",
+          "grant_digest": "8c585378513f5f7a2e1456ee54042605fdb890392becefadd2ab180fd02fb341",
+          "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+          "reservation": "free",
+          "resource": {
+            "id": "m22d-alpha",
+            "incarnation": "m22d-generation-1"
+          },
+          "root_id": "root-recovery",
+          "tenant": "sandbox"
+        },
+        "original_epoch": 1,
+        "original_hold": "5c58e8a31d56282006ace211ddd58804bd4b643582970d45a7e5c230564cb12e",
+        "original_receipt": {
+          "post_version": 2,
+          "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+          "request": {
+            "action": "postgres.reservation.set.v1",
+            "attempt_id": "successor",
+            "conflict_domain": "disposable-bookings",
+            "expected_version": 1,
+            "expires_at": 1796427762389,
+            "fence": 12,
+            "gateway_workload": "spiffe://m22d.test/gateway",
+            "grant_digest": "548e56fceb6ba189d7cd154c1a0af13de44f8cbfdb454a98ee9ebf3c10d30479",
+            "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+            "reservation": "booking:pilot",
+            "resource": {
+              "id": "m22d-alpha",
+              "incarnation": "m22d-generation-1"
+            },
+            "root_id": "root-successor",
+            "tenant": "sandbox"
+          },
+          "status": "committed"
+        },
+        "profile": "KF-POSTGRES-OCCUPANCY-RECOVERY-0.1-draft",
+        "quantity": 1,
+        "unit": "slot",
+        "valid_until_ms": 1796427752512
+      },
+      "sampled_at_ms": 1796427732538
+    },
+    "duplicate_recovery_plan": "refused against an already credited original liability",
+    "duties": [
+      {
+        "deadline_seconds": 5,
+        "due_at_ms": 1796427737396,
+        "id": "sha256:fcc3f967387982f319905ba108ae1781f7697b064a69caacd1cba736b2b362a8",
+        "occurred_at_ms": 1796427732396,
+        "operation": "sha256:85b11bb88a7c082148891f908539d9fe339bb010c14deb5cb41be533dd2872d4",
+        "outcome": "reservation_reviewed",
+        "responsible": "reservation-agent",
+        "rule": "review-native-effect",
+        "trigger": "c4691a96e2381e5d50133963d82a96b837dc6318d24c57c495f2f8aca25f78c2",
+        "violation_disposition": "operator_review"
+      }
+    ],
+    "expired_evidence": "protected write rolled back and the exact hold survived until fenced",
+    "rows": {
+      "m22d-alpha": "3|free",
+      "m22d-beta": "1|free"
+    },
+    "successor_receipt": {
+      "post_version": 2,
+      "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+      "request": {
+        "action": "postgres.reservation.set.v1",
+        "attempt_id": "successor",
+        "conflict_domain": "disposable-bookings",
+        "expected_version": 1,
+        "expires_at": 1796427762389,
+        "fence": 12,
+        "gateway_workload": "spiffe://m22d.test/gateway",
+        "grant_digest": "548e56fceb6ba189d7cd154c1a0af13de44f8cbfdb454a98ee9ebf3c10d30479",
+        "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+        "reservation": "booking:pilot",
+        "resource": {
+          "id": "m22d-alpha",
+          "incarnation": "m22d-generation-1"
+        },
+        "root_id": "root-successor",
+        "tenant": "sandbox"
+      },
+      "status": "committed"
+    },
+    "successor_selection": {
+      "resolution": {
+        "authority_publication": "1111111111111111111111111111111111111111111111111111111111111111",
+        "boundary": "acknowledged-postgres-resource",
+        "context": {
+          "action": {
+            "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+            "id": "postgres.reservation.set.v1",
+            "version": "1.0"
+          },
+          "authority": {
+            "ownership_epoch": 5,
+            "policy": {
+              "digest": "5af34cdd0cee41f20589b6310a9b9d79270d77efac11c201c90d0eb1b61d1514",
+              "epoch": 7,
+              "id": "reservation-policy"
+            }
+          },
+          "proposal_digest": "be49b3d314a687bef5b3483efb96329917e3d4457e7de181159c1e68e41649e1",
+          "target": "https://m22d-target.invalid/dispatch"
+        },
+        "disposition": "terminal_non_commit",
+        "id": "723dc0bb3ca4c6403aa05708653e3ee9f2de3e069be6f024df81dc765b6ac461",
+        "issuer": {
+          "resolver": "enr_22d02_exec",
+          "target": "https://m22d-target.invalid/dispatch"
+        },
+        "native_receipt": null,
+        "original": {
+          "action": "postgres.reservation.set.v1",
+          "attempt_id": "m22d-alpha",
+          "conflict_domain": "disposable-bookings",
+          "expected_version": 1,
+          "fence": 11,
+          "gateway_workload": "spiffe://m22d.test/gateway",
+          "grant_digest": "180d44260b9033c84c4081fce68793fd8519a346d6cb32b6d5d5808056eb1bfa",
+          "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+          "reservation": "booking:pilot",
+          "resource": {
+            "id": "m22d-alpha",
+            "incarnation": "m22d-generation-1"
+          },
+          "root_id": "root-m22d-alpha",
+          "tenant": "sandbox"
+        },
+        "profile": "KF-POSTGRES-TERMINAL-RESOLUTION-0.1-draft",
+        "resolution_time_ms": 1796427732269,
+        "source": "enr_22d01_exec"
+      },
+      "successor": {
+        "proposal_digest": "54add8c01ebd85542912d374eecd2f8c718a99a124e51cb5f0153c3aca3c2571",
+        "resolved_by": "enr_22d02_exec"
+      }
+    },
+    "terminal_hold": {
+      "hold": {
+        "accounting_epoch": 1,
+        "allocation_epoch": 1,
+        "budget": "native-slots",
+        "context": {
+          "action": {
+            "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+            "id": "postgres.reservation.set.v1",
+            "version": "1.0"
+          },
+          "authority": {
+            "ownership_epoch": 5,
+            "policy": {
+              "digest": "5af34cdd0cee41f20589b6310a9b9d79270d77efac11c201c90d0eb1b61d1514",
+              "epoch": 7,
+              "id": "reservation-policy"
+            }
+          },
+          "proposal_digest": "be49b3d314a687bef5b3483efb96329917e3d4457e7de181159c1e68e41649e1",
+          "target": "https://m22d-target.invalid/dispatch"
+        },
+        "id": "f42e3cebf3fb10bc5b339d7f1a97eef5c60ff6f922076f252cc182aae6d05fac",
+        "operation": {
+          "action": "postgres.reservation.set.v1",
+          "attempt_id": "m22d-alpha",
+          "conflict_domain": "disposable-bookings",
+          "expected_version": 1,
+          "fence": 11,
+          "gateway_workload": "spiffe://m22d.test/gateway",
+          "grant_digest": "180d44260b9033c84c4081fce68793fd8519a346d6cb32b6d5d5808056eb1bfa",
+          "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+          "reservation": "booking:pilot",
+          "resource": {
+            "id": "m22d-alpha",
+            "incarnation": "m22d-generation-1"
+          },
+          "root_id": "root-m22d-alpha",
+          "tenant": "sandbox"
+        },
+        "principal": "enr_22d06_exec",
+        "profile": "KF-POSTGRES-OCCUPANCY-HOLD-0.1-draft",
+        "quantity": 1,
+        "unit": "slot"
+      },
+      "native_receipt": null,
+      "status": "terminal"
+    },
+    "unknown_liability": {
+      "hold": {
+        "accounting_epoch": 1,
+        "allocation_epoch": 1,
+        "budget": "native-slots",
+        "context": {
+          "action": {
+            "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+            "id": "postgres.reservation.set.v1",
+            "version": "1.0"
+          },
+          "authority": {
+            "ownership_epoch": 5,
+            "policy": {
+              "digest": "5af34cdd0cee41f20589b6310a9b9d79270d77efac11c201c90d0eb1b61d1514",
+              "epoch": 7,
+              "id": "reservation-policy"
+            }
+          },
+          "proposal_digest": "be49b3d314a687bef5b3483efb96329917e3d4457e7de181159c1e68e41649e1",
+          "target": "https://m22d-target.invalid/dispatch"
+        },
+        "id": "f42e3cebf3fb10bc5b339d7f1a97eef5c60ff6f922076f252cc182aae6d05fac",
+        "operation": {
+          "action": "postgres.reservation.set.v1",
+          "attempt_id": "m22d-alpha",
+          "conflict_domain": "disposable-bookings",
+          "expected_version": 1,
+          "fence": 11,
+          "gateway_workload": "spiffe://m22d.test/gateway",
+          "grant_digest": "180d44260b9033c84c4081fce68793fd8519a346d6cb32b6d5d5808056eb1bfa",
+          "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+          "reservation": "booking:pilot",
+          "resource": {
+            "id": "m22d-alpha",
+            "incarnation": "m22d-generation-1"
+          },
+          "root_id": "root-m22d-alpha",
+          "tenant": "sandbox"
+        },
+        "principal": "enr_22d06_exec",
+        "profile": "KF-POSTGRES-OCCUPANCY-HOLD-0.1-draft",
+        "quantity": 1,
+        "unit": "slot"
+      },
+      "native_receipt": null,
+      "status": "reserved"
+    },
+    "witness_consumption": {
+      "consumed": [
+        "f122371cdf44430048cb255d480b1b9c33c0e5c0736374cc2ef4472acbdfc876"
+      ],
+      "native_receipt": {
+        "post_version": 2,
+        "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+        "request": {
+          "action": "postgres.reservation.set.v1",
+          "attempt_id": "successor",
+          "conflict_domain": "disposable-bookings",
+          "expected_version": 1,
+          "expires_at": 1796427762389,
+          "fence": 12,
+          "gateway_workload": "spiffe://m22d.test/gateway",
+          "grant_digest": "548e56fceb6ba189d7cd154c1a0af13de44f8cbfdb454a98ee9ebf3c10d30479",
+          "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+          "reservation": "booking:pilot",
+          "resource": {
+            "id": "m22d-alpha",
+            "incarnation": "m22d-generation-1"
+          },
+          "root_id": "root-successor",
+          "tenant": "sandbox"
+        },
+        "status": "committed"
+      },
+      "profile": "KF-POSTGRES-WITNESS-RECEIPT-0.1-draft",
+      "sampled_at_ms": 1796427732399,
+      "set": {
+        "context": {
+          "action": {
+            "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+            "id": "postgres.reservation.set.v1",
+            "version": "1.0"
+          },
+          "authority": {
+            "ownership_epoch": 5,
+            "policy": {
+              "digest": "5af34cdd0cee41f20589b6310a9b9d79270d77efac11c201c90d0eb1b61d1514",
+              "epoch": 7,
+              "id": "reservation-policy"
+            }
+          },
+          "proposal_digest": "54add8c01ebd85542912d374eecd2f8c718a99a124e51cb5f0153c3aca3c2571",
+          "target": "https://m22d-target.invalid/dispatch"
+        },
+        "id": "251fc2a4330805ba0080573db1e3dcc766a35106d894d43d07608d2c305f0e09",
+        "operation": {
+          "action": "postgres.reservation.set.v1",
+          "attempt_id": "successor",
+          "conflict_domain": "disposable-bookings",
+          "expected_version": 1,
+          "fence": 12,
+          "gateway_workload": "spiffe://m22d.test/gateway",
+          "grant_digest": "548e56fceb6ba189d7cd154c1a0af13de44f8cbfdb454a98ee9ebf3c10d30479",
+          "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+          "reservation": "booking:pilot",
+          "resource": {
+            "id": "m22d-alpha",
+            "incarnation": "m22d-generation-1"
+          },
+          "root_id": "root-successor",
+          "tenant": "sandbox"
+        },
+        "profile": "KF-POSTGRES-WITNESS-SET-0.1-draft",
+        "required": {
+          "approval": "f122371cdf44430048cb255d480b1b9c33c0e5c0736374cc2ef4472acbdfc876",
+          "evidence": "c222d2559a65e8c070ff115c720f39c90f27df7252594a5f3b6a8d4490bfbad5"
+        }
+      },
+      "verified_facts": [
+        "c222d2559a65e8c070ff115c720f39c90f27df7252594a5f3b6a8d4490bfbad5"
+      ]
+    }
+  },
+  "legacy_sql_regressions": 23,
+  "profile": "postgres-occupancy",
+  "provider": {
+    "action": "postgres.reservation.set.v1",
+    "action_descriptor_version": "1.0",
+    "commit": "80be19d12e60b9727db367807d460f9d7495894d",
+    "evidence": "m22-evidence/local-run.json",
+    "evidence_checksums": "m22-evidence/SHA256SUMS",
+    "tree": "53082433e0b71c71a7acb7d18c11596d9b57aa4e"
+  },
+  "status": "PASSED_DISPOSABLE_CONSUMER",
+  "trace": [
+    {
+      "entries": [
+        {
+          "depends_on": [],
+          "evidence": {
+            "authority": {
+              "ownership_epoch": 5,
+              "policy": {
+                "digest": "5af34cdd0cee41f20589b6310a9b9d79270d77efac11c201c90d0eb1b61d1514",
+                "epoch": 7,
+                "id": "reservation-policy"
+              }
+            },
+            "grant": "180d44260b9033c84c4081fce68793fd8519a346d6cb32b6d5d5808056eb1bfa",
+            "proposal": "be49b3d314a687bef5b3483efb96329917e3d4457e7de181159c1e68e41649e1",
+            "resource": {
+              "id": "m22d-alpha",
+              "incarnation": "m22d-generation-1"
+            },
+            "root": "root-m22d-alpha"
+          },
+          "id": "sha256:aafd03d8f0beb82e8ca8c005a6f5e7c3b4c7389c7cba8e40cbf00a72267d0edc",
+          "kind": "original_attempt",
+          "native_id": "m22d-alpha",
+          "operation": "sha256:3ac8d2d69f24f038aac442a30416e585dfcad8031ff0f09d727ae9b6027898ba"
+        },
+        {
+          "depends_on": [
+            "sha256:aafd03d8f0beb82e8ca8c005a6f5e7c3b4c7389c7cba8e40cbf00a72267d0edc"
+          ],
+          "evidence": {
+            "authority_publication": "1111111111111111111111111111111111111111111111111111111111111111",
+            "boundary": "acknowledged-postgres-resource",
+            "context": {
+              "action": {
+                "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+                "id": "postgres.reservation.set.v1",
+                "version": "1.0"
+              },
+              "authority": {
+                "ownership_epoch": 5,
+                "policy": {
+                  "digest": "5af34cdd0cee41f20589b6310a9b9d79270d77efac11c201c90d0eb1b61d1514",
+                  "epoch": 7,
+                  "id": "reservation-policy"
+                }
+              },
+              "proposal_digest": "be49b3d314a687bef5b3483efb96329917e3d4457e7de181159c1e68e41649e1",
+              "target": "https://m22d-target.invalid/dispatch"
+            },
+            "disposition": "terminal_non_commit",
+            "id": "723dc0bb3ca4c6403aa05708653e3ee9f2de3e069be6f024df81dc765b6ac461",
+            "issuer": {
+              "resolver": "enr_22d02_exec",
+              "target": "https://m22d-target.invalid/dispatch"
+            },
+            "native_receipt": null,
+            "original": {
+              "action": "postgres.reservation.set.v1",
+              "attempt_id": "m22d-alpha",
+              "conflict_domain": "disposable-bookings",
+              "expected_version": 1,
+              "fence": 11,
+              "gateway_workload": "spiffe://m22d.test/gateway",
+              "grant_digest": "180d44260b9033c84c4081fce68793fd8519a346d6cb32b6d5d5808056eb1bfa",
+              "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+              "reservation": "booking:pilot",
+              "resource": {
+                "id": "m22d-alpha",
+                "incarnation": "m22d-generation-1"
+              },
+              "root_id": "root-m22d-alpha",
+              "tenant": "sandbox"
+            },
+            "profile": "KF-POSTGRES-TERMINAL-RESOLUTION-0.1-draft",
+            "resolution_time_ms": 1796427732269,
+            "source": "enr_22d01_exec"
+          },
+          "id": "sha256:ca6a11d6d97270539675b2c1c7271d2e2ec84b39268bd00bc96aab4bb9426b1f",
+          "kind": "terminal_proof",
+          "native_id": "723dc0bb3ca4c6403aa05708653e3ee9f2de3e069be6f024df81dc765b6ac461",
+          "operation": "sha256:3ac8d2d69f24f038aac442a30416e585dfcad8031ff0f09d727ae9b6027898ba"
+        },
+        {
+          "depends_on": [
+            "sha256:ca6a11d6d97270539675b2c1c7271d2e2ec84b39268bd00bc96aab4bb9426b1f",
+            "sha256:aafd03d8f0beb82e8ca8c005a6f5e7c3b4c7389c7cba8e40cbf00a72267d0edc"
+          ],
+          "evidence": "723dc0bb3ca4c6403aa05708653e3ee9f2de3e069be6f024df81dc765b6ac461",
+          "id": "sha256:606fdb80e731562cc939cc99df7ba3ad141ff3110e8b39ee0a2251fe4a0b9710",
+          "kind": "superseded_attempt",
+          "native_id": "m22d-alpha",
+          "operation": "sha256:3ac8d2d69f24f038aac442a30416e585dfcad8031ff0f09d727ae9b6027898ba"
+        },
+        {
+          "depends_on": [
+            "sha256:ca6a11d6d97270539675b2c1c7271d2e2ec84b39268bd00bc96aab4bb9426b1f"
+          ],
+          "evidence": {
+            "lineage": {
+              "resolution": {
+                "authority_publication": "1111111111111111111111111111111111111111111111111111111111111111",
+                "boundary": "acknowledged-postgres-resource",
+                "context": {
+                  "action": {
+                    "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+                    "id": "postgres.reservation.set.v1",
+                    "version": "1.0"
+                  },
+                  "authority": {
+                    "ownership_epoch": 5,
+                    "policy": {
+                      "digest": "5af34cdd0cee41f20589b6310a9b9d79270d77efac11c201c90d0eb1b61d1514",
+                      "epoch": 7,
+                      "id": "reservation-policy"
+                    }
+                  },
+                  "proposal_digest": "be49b3d314a687bef5b3483efb96329917e3d4457e7de181159c1e68e41649e1",
+                  "target": "https://m22d-target.invalid/dispatch"
+                },
+                "disposition": "terminal_non_commit",
+                "id": "723dc0bb3ca4c6403aa05708653e3ee9f2de3e069be6f024df81dc765b6ac461",
+                "issuer": {
+                  "resolver": "enr_22d02_exec",
+                  "target": "https://m22d-target.invalid/dispatch"
+                },
+                "native_receipt": null,
+                "original": {
+                  "action": "postgres.reservation.set.v1",
+                  "attempt_id": "m22d-alpha",
+                  "conflict_domain": "disposable-bookings",
+                  "expected_version": 1,
+                  "fence": 11,
+                  "gateway_workload": "spiffe://m22d.test/gateway",
+                  "grant_digest": "180d44260b9033c84c4081fce68793fd8519a346d6cb32b6d5d5808056eb1bfa",
+                  "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+                  "reservation": "booking:pilot",
+                  "resource": {
+                    "id": "m22d-alpha",
+                    "incarnation": "m22d-generation-1"
+                  },
+                  "root_id": "root-m22d-alpha",
+                  "tenant": "sandbox"
+                },
+                "profile": "KF-POSTGRES-TERMINAL-RESOLUTION-0.1-draft",
+                "resolution_time_ms": 1796427732269,
+                "source": "enr_22d01_exec"
+              },
+              "successor": {
+                "proposal_digest": "54add8c01ebd85542912d374eecd2f8c718a99a124e51cb5f0153c3aca3c2571",
+                "resolved_by": "enr_22d02_exec"
+              }
+            }
+          },
+          "id": "sha256:aaae0a436f1ba82ca0eae3669232b881055178539e76a1cc2df38f091420b2f8",
+          "kind": "successor_operation",
+          "native_id": "54add8c01ebd85542912d374eecd2f8c718a99a124e51cb5f0153c3aca3c2571",
+          "operation": "sha256:3ac8d2d69f24f038aac442a30416e585dfcad8031ff0f09d727ae9b6027898ba"
+        },
+        {
+          "depends_on": [
+            "sha256:aafd03d8f0beb82e8ca8c005a6f5e7c3b4c7389c7cba8e40cbf00a72267d0edc"
+          ],
+          "evidence": {
+            "hold": {
+              "accounting_epoch": 1,
+              "allocation_epoch": 1,
+              "budget": "native-slots",
+              "context": {
+                "action": {
+                  "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+                  "id": "postgres.reservation.set.v1",
+                  "version": "1.0"
+                },
+                "authority": {
+                  "ownership_epoch": 5,
+                  "policy": {
+                    "digest": "5af34cdd0cee41f20589b6310a9b9d79270d77efac11c201c90d0eb1b61d1514",
+                    "epoch": 7,
+                    "id": "reservation-policy"
+                  }
+                },
+                "proposal_digest": "be49b3d314a687bef5b3483efb96329917e3d4457e7de181159c1e68e41649e1",
+                "target": "https://m22d-target.invalid/dispatch"
+              },
+              "id": "f42e3cebf3fb10bc5b339d7f1a97eef5c60ff6f922076f252cc182aae6d05fac",
+              "operation": {
+                "action": "postgres.reservation.set.v1",
+                "attempt_id": "m22d-alpha",
+                "conflict_domain": "disposable-bookings",
+                "expected_version": 1,
+                "fence": 11,
+                "gateway_workload": "spiffe://m22d.test/gateway",
+                "grant_digest": "180d44260b9033c84c4081fce68793fd8519a346d6cb32b6d5d5808056eb1bfa",
+                "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+                "reservation": "booking:pilot",
+                "resource": {
+                  "id": "m22d-alpha",
+                  "incarnation": "m22d-generation-1"
+                },
+                "root_id": "root-m22d-alpha",
+                "tenant": "sandbox"
+              },
+              "principal": "enr_22d06_exec",
+              "profile": "KF-POSTGRES-OCCUPANCY-HOLD-0.1-draft",
+              "quantity": 1,
+              "unit": "slot"
+            },
+            "native_receipt": null,
+            "status": "terminal"
+          },
+          "id": "sha256:f0e3fb64bb80cb4305204c364e49c3f4365531c350cccd96f56603774a523ad3",
+          "kind": "provider_liability",
+          "native_id": "f42e3cebf3fb10bc5b339d7f1a97eef5c60ff6f922076f252cc182aae6d05fac",
+          "operation": "sha256:3ac8d2d69f24f038aac442a30416e585dfcad8031ff0f09d727ae9b6027898ba"
+        },
+        {
+          "depends_on": [
+            "sha256:ca6a11d6d97270539675b2c1c7271d2e2ec84b39268bd00bc96aab4bb9426b1f",
+            "sha256:f0e3fb64bb80cb4305204c364e49c3f4365531c350cccd96f56603774a523ad3"
+          ],
+          "evidence": 1,
+          "id": "sha256:117910cf1a916c7bfb06e5603430516f3ed14fe5edd13a85794a81d93f238364",
+          "kind": "released_capacity",
+          "native_id": "f42e3cebf3fb10bc5b339d7f1a97eef5c60ff6f922076f252cc182aae6d05fac",
+          "operation": "sha256:3ac8d2d69f24f038aac442a30416e585dfcad8031ff0f09d727ae9b6027898ba"
+        }
+      ],
+      "id": "sha256:f58d60eb33495fcb72e47a0453c6069b05939a7fc5d696d5f4fbb90f4295a538",
+      "operation": "sha256:3ac8d2d69f24f038aac442a30416e585dfcad8031ff0f09d727ae9b6027898ba",
+      "profile": "external-composition-trace/0.1"
+    },
+    {
+      "entries": [
+        {
+          "depends_on": [],
+          "evidence": {
+            "authority": {
+              "ownership_epoch": 5,
+              "policy": {
+                "digest": "5af34cdd0cee41f20589b6310a9b9d79270d77efac11c201c90d0eb1b61d1514",
+                "epoch": 7,
+                "id": "reservation-policy"
+              }
+            },
+            "grant": "548e56fceb6ba189d7cd154c1a0af13de44f8cbfdb454a98ee9ebf3c10d30479",
+            "proposal": "54add8c01ebd85542912d374eecd2f8c718a99a124e51cb5f0153c3aca3c2571",
+            "resource": {
+              "id": "m22d-alpha",
+              "incarnation": "m22d-generation-1"
+            },
+            "root": "root-successor"
+          },
+          "id": "sha256:394c66fac8c9c9683fa0dbba1c5506249461b113ebbf3438a339df5ea0cd70b0",
+          "kind": "original_attempt",
+          "native_id": "successor",
+          "operation": "sha256:85b11bb88a7c082148891f908539d9fe339bb010c14deb5cb41be533dd2872d4"
+        },
+        {
+          "depends_on": [
+            "sha256:394c66fac8c9c9683fa0dbba1c5506249461b113ebbf3438a339df5ea0cd70b0"
+          ],
+          "evidence": {
+            "post_version": 2,
+            "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+            "request": {
+              "action": "postgres.reservation.set.v1",
+              "attempt_id": "successor",
+              "conflict_domain": "disposable-bookings",
+              "expected_version": 1,
+              "expires_at": 1796427762389,
+              "fence": 12,
+              "gateway_workload": "spiffe://m22d.test/gateway",
+              "grant_digest": "548e56fceb6ba189d7cd154c1a0af13de44f8cbfdb454a98ee9ebf3c10d30479",
+              "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+              "reservation": "booking:pilot",
+              "resource": {
+                "id": "m22d-alpha",
+                "incarnation": "m22d-generation-1"
+              },
+              "root_id": "root-successor",
+              "tenant": "sandbox"
+            },
+            "status": "committed"
+          },
+          "id": "sha256:5f9e7a649de52d3decaeac93070e6636090bd4efb84cd5bfe921b8e3a73cb5a4",
+          "kind": "historical_effect",
+          "native_id": "successor",
+          "operation": "sha256:85b11bb88a7c082148891f908539d9fe339bb010c14deb5cb41be533dd2872d4"
+        },
+        {
+          "depends_on": [
+            "sha256:394c66fac8c9c9683fa0dbba1c5506249461b113ebbf3438a339df5ea0cd70b0"
+          ],
+          "evidence": {
+            "context": {
+              "action": {
+                "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+                "id": "postgres.reservation.set.v1",
+                "version": "1.0"
+              },
+              "authority": {
+                "ownership_epoch": 5,
+                "policy": {
+                  "digest": "5af34cdd0cee41f20589b6310a9b9d79270d77efac11c201c90d0eb1b61d1514",
+                  "epoch": 7,
+                  "id": "reservation-policy"
+                }
+              },
+              "proposal_digest": "54add8c01ebd85542912d374eecd2f8c718a99a124e51cb5f0153c3aca3c2571",
+              "target": "https://m22d-target.invalid/dispatch"
+            },
+            "id": "251fc2a4330805ba0080573db1e3dcc766a35106d894d43d07608d2c305f0e09",
+            "operation": {
+              "action": "postgres.reservation.set.v1",
+              "attempt_id": "successor",
+              "conflict_domain": "disposable-bookings",
+              "expected_version": 1,
+              "fence": 12,
+              "gateway_workload": "spiffe://m22d.test/gateway",
+              "grant_digest": "548e56fceb6ba189d7cd154c1a0af13de44f8cbfdb454a98ee9ebf3c10d30479",
+              "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+              "reservation": "booking:pilot",
+              "resource": {
+                "id": "m22d-alpha",
+                "incarnation": "m22d-generation-1"
+              },
+              "root_id": "root-successor",
+              "tenant": "sandbox"
+            },
+            "profile": "KF-POSTGRES-WITNESS-SET-0.1-draft",
+            "required": {
+              "approval": "f122371cdf44430048cb255d480b1b9c33c0e5c0736374cc2ef4472acbdfc876",
+              "evidence": "c222d2559a65e8c070ff115c720f39c90f27df7252594a5f3b6a8d4490bfbad5"
+            }
+          },
+          "id": "sha256:14cf85812227cc465f9efb1e82b8647aab7971e3fe05b9d8815b7c72ff89ea9b",
+          "kind": "verified_witness_set",
+          "native_id": "251fc2a4330805ba0080573db1e3dcc766a35106d894d43d07608d2c305f0e09",
+          "operation": "sha256:85b11bb88a7c082148891f908539d9fe339bb010c14deb5cb41be533dd2872d4"
+        },
+        {
+          "depends_on": [
+            "sha256:14cf85812227cc465f9efb1e82b8647aab7971e3fe05b9d8815b7c72ff89ea9b"
+          ],
+          "evidence": {
+            "post_version": 2,
+            "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+            "request": {
+              "action": "postgres.reservation.set.v1",
+              "attempt_id": "successor",
+              "conflict_domain": "disposable-bookings",
+              "expected_version": 1,
+              "expires_at": 1796427762389,
+              "fence": 12,
+              "gateway_workload": "spiffe://m22d.test/gateway",
+              "grant_digest": "548e56fceb6ba189d7cd154c1a0af13de44f8cbfdb454a98ee9ebf3c10d30479",
+              "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+              "reservation": "booking:pilot",
+              "resource": {
+                "id": "m22d-alpha",
+                "incarnation": "m22d-generation-1"
+              },
+              "root_id": "root-successor",
+              "tenant": "sandbox"
+            },
+            "status": "committed"
+          },
+          "id": "sha256:45b65c03eb0377ecbbb999f03c7686ba35c0c8de1b12cd7decf3c098e23051ea",
+          "kind": "consumed_witness",
+          "native_id": "f122371cdf44430048cb255d480b1b9c33c0e5c0736374cc2ef4472acbdfc876",
+          "operation": "sha256:85b11bb88a7c082148891f908539d9fe339bb010c14deb5cb41be533dd2872d4"
+        },
+        {
+          "depends_on": [
+            "sha256:394c66fac8c9c9683fa0dbba1c5506249461b113ebbf3438a339df5ea0cd70b0"
+          ],
+          "evidence": {
+            "hold": {
+              "accounting_epoch": 1,
+              "allocation_epoch": 1,
+              "budget": "native-slots",
+              "context": {
+                "action": {
+                  "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+                  "id": "postgres.reservation.set.v1",
+                  "version": "1.0"
+                },
+                "authority": {
+                  "ownership_epoch": 5,
+                  "policy": {
+                    "digest": "5af34cdd0cee41f20589b6310a9b9d79270d77efac11c201c90d0eb1b61d1514",
+                    "epoch": 7,
+                    "id": "reservation-policy"
+                  }
+                },
+                "proposal_digest": "54add8c01ebd85542912d374eecd2f8c718a99a124e51cb5f0153c3aca3c2571",
+                "target": "https://m22d-target.invalid/dispatch"
+              },
+              "id": "5c58e8a31d56282006ace211ddd58804bd4b643582970d45a7e5c230564cb12e",
+              "operation": {
+                "action": "postgres.reservation.set.v1",
+                "attempt_id": "successor",
+                "conflict_domain": "disposable-bookings",
+                "expected_version": 1,
+                "fence": 12,
+                "gateway_workload": "spiffe://m22d.test/gateway",
+                "grant_digest": "548e56fceb6ba189d7cd154c1a0af13de44f8cbfdb454a98ee9ebf3c10d30479",
+                "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+                "reservation": "booking:pilot",
+                "resource": {
+                  "id": "m22d-alpha",
+                  "incarnation": "m22d-generation-1"
+                },
+                "root_id": "root-successor",
+                "tenant": "sandbox"
+              },
+              "principal": "enr_22d06_exec",
+              "profile": "KF-POSTGRES-OCCUPANCY-HOLD-0.1-draft",
+              "quantity": 1,
+              "unit": "slot"
+            },
+            "native_receipt": {
+              "post_version": 2,
+              "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+              "request": {
+                "action": "postgres.reservation.set.v1",
+                "attempt_id": "successor",
+                "conflict_domain": "disposable-bookings",
+                "expected_version": 1,
+                "expires_at": 1796427762389,
+                "fence": 12,
+                "gateway_workload": "spiffe://m22d.test/gateway",
+                "grant_digest": "548e56fceb6ba189d7cd154c1a0af13de44f8cbfdb454a98ee9ebf3c10d30479",
+                "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+                "reservation": "booking:pilot",
+                "resource": {
+                  "id": "m22d-alpha",
+                  "incarnation": "m22d-generation-1"
+                },
+                "root_id": "root-successor",
+                "tenant": "sandbox"
+              },
+              "status": "committed"
+            },
+            "status": "recovered"
+          },
+          "id": "sha256:4ea948929be63e755d75cdefaf8f8c408d089c93d12e1482838243f6ecb21fbf",
+          "kind": "provider_liability",
+          "native_id": "5c58e8a31d56282006ace211ddd58804bd4b643582970d45a7e5c230564cb12e",
+          "operation": "sha256:85b11bb88a7c082148891f908539d9fe339bb010c14deb5cb41be533dd2872d4"
+        },
+        {
+          "depends_on": [
+            "sha256:4ea948929be63e755d75cdefaf8f8c408d089c93d12e1482838243f6ecb21fbf"
+          ],
+          "evidence": {
+            "id": "cdf29e756357fc943f7045efdb904018b5ee35d75720732fd5c060fb6ab77b20",
+            "native_receipt": {
+              "post_version": 3,
+              "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+              "request": {
+                "action": "postgres.reservation.set.v1",
+                "attempt_id": "recovery",
+                "conflict_domain": "disposable-bookings",
+                "expected_version": 2,
+                "expires_at": 1796427762531,
+                "fence": 13,
+                "gateway_workload": "spiffe://m22d.test/gateway",
+                "grant_digest": "8c585378513f5f7a2e1456ee54042605fdb890392becefadd2ab180fd02fb341",
+                "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+                "reservation": "free",
+                "resource": {
+                  "id": "m22d-alpha",
+                  "incarnation": "m22d-generation-1"
+                },
+                "root_id": "root-recovery",
+                "tenant": "sandbox"
+              },
+              "status": "committed"
+            },
+            "profile": "KF-POSTGRES-OCCUPANCY-CREDIT-0.1-draft",
+            "quantity": 1,
+            "recovery": {
+              "accounting_epoch": 1,
+              "budget": "native-slots",
+              "context": {
+                "action": {
+                  "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+                  "id": "postgres.reservation.set.v1",
+                  "version": "1.0"
+                },
+                "authority": {
+                  "ownership_epoch": 5,
+                  "policy": {
+                    "digest": "5af34cdd0cee41f20589b6310a9b9d79270d77efac11c201c90d0eb1b61d1514",
+                    "epoch": 7,
+                    "id": "reservation-policy"
+                  }
+                },
+                "proposal_digest": "73804e326dbc7400459eee9e6f3e2f6752578f69834b787f77e57070ba2a2760",
+                "target": "https://m22d-target.invalid/dispatch"
+              },
+              "id": "30b77175f44385e1d26245c6c23917d7ef8e5a280380869fcd6568ca09dfbf91",
+              "issuer": "enr_22d08_exec",
+              "operation": {
+                "action": "postgres.reservation.set.v1",
+                "attempt_id": "recovery",
+                "conflict_domain": "disposable-bookings",
+                "expected_version": 2,
+                "fence": 13,
+                "gateway_workload": "spiffe://m22d.test/gateway",
+                "grant_digest": "8c585378513f5f7a2e1456ee54042605fdb890392becefadd2ab180fd02fb341",
+                "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+                "reservation": "free",
+                "resource": {
+                  "id": "m22d-alpha",
+                  "incarnation": "m22d-generation-1"
+                },
+                "root_id": "root-recovery",
+                "tenant": "sandbox"
+              },
+              "original_epoch": 1,
+              "original_hold": "5c58e8a31d56282006ace211ddd58804bd4b643582970d45a7e5c230564cb12e",
+              "original_receipt": {
+                "post_version": 2,
+                "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+                "request": {
+                  "action": "postgres.reservation.set.v1",
+                  "attempt_id": "successor",
+                  "conflict_domain": "disposable-bookings",
+                  "expected_version": 1,
+                  "expires_at": 1796427762389,
+                  "fence": 12,
+                  "gateway_workload": "spiffe://m22d.test/gateway",
+                  "grant_digest": "548e56fceb6ba189d7cd154c1a0af13de44f8cbfdb454a98ee9ebf3c10d30479",
+                  "profile": "KF-POSTGRES-RESERVATION-0.1-draft",
+                  "reservation": "booking:pilot",
+                  "resource": {
+                    "id": "m22d-alpha",
+                    "incarnation": "m22d-generation-1"
+                  },
+                  "root_id": "root-successor",
+                  "tenant": "sandbox"
+                },
+                "status": "committed"
+              },
+              "profile": "KF-POSTGRES-OCCUPANCY-RECOVERY-0.1-draft",
+              "quantity": 1,
+              "unit": "slot",
+              "valid_until_ms": 1796427752512
+            },
+            "sampled_at_ms": 1796427732538
+          },
+          "id": "sha256:8cce2c9bc954dd41f7ae0e5187c53688e94242b252420e7eca1677b8a43e4b13",
+          "kind": "verified_recovery_credit",
+          "native_id": "cdf29e756357fc943f7045efdb904018b5ee35d75720732fd5c060fb6ab77b20",
+          "operation": "sha256:85b11bb88a7c082148891f908539d9fe339bb010c14deb5cb41be533dd2872d4"
+        },
+        {
+          "depends_on": [
+            "sha256:8cce2c9bc954dd41f7ae0e5187c53688e94242b252420e7eca1677b8a43e4b13",
+            "sha256:4ea948929be63e755d75cdefaf8f8c408d089c93d12e1482838243f6ecb21fbf"
+          ],
+          "evidence": 1,
+          "id": "sha256:de730f16c1419fbe436c28a0fd052123e500012e6c716b599085e2a125f17a58",
+          "kind": "released_capacity",
+          "native_id": "cdf29e756357fc943f7045efdb904018b5ee35d75720732fd5c060fb6ab77b20",
+          "operation": "sha256:85b11bb88a7c082148891f908539d9fe339bb010c14deb5cb41be533dd2872d4"
+        }
+      ],
+      "id": "sha256:30502321b0d00eecb6c5d2d2886de98263bc054077b4508d1daaadbe2372b14c",
+      "operation": "sha256:85b11bb88a7c082148891f908539d9fe339bb010c14deb5cb41be533dd2872d4",
+      "profile": "external-composition-trace/0.1"
+    }
+  ],
+  "upstream_delivery": "9d43ef3cff1c6ed3b39d1a27e1d142874dd9f307"
+}
