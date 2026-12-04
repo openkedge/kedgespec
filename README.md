@@ -1,5 +1,7 @@
 # KedgeSpec — Agent Controls as Code
 
+**Terraform for AI agent control.**
+
 **Declare once. Reason consistently. Enforce everywhere.**
 
 Declare what agents may do, what they must check, what they should prefer,
@@ -33,9 +35,9 @@ approve the exact plan, apply it, and check which artifacts are active.
 
 ## Quickstart
 
-KedgeSpec `0.9.0a2` is a developer prerelease for CPython 3.11–3.13.
-Use the verified wheel from the release assets once published, or use the
-same wheel from a staged candidate. [Release assets](https://github.com/openkedge/kedgespec/releases) · [Release qualification](docs/milestones/18a-public-release.md)
+The published `0.9.0a2` developer prerelease supports CPython 3.11–3.13.
+Download its wheel or source distribution and verify the checksums.
+[Release assets](https://github.com/openkedge/kedgespec/releases/tag/v0.9.0a2) · [Release qualification](docs/milestones/18a-public-release.md)
 
 From the directory containing the verified wheel, install the CLI with uv.
 [Install uv](https://docs.astral.sh/uv/getting-started/installation/)
@@ -57,6 +59,9 @@ Expect `kedgespec 0.9.0a2` and `READY` from `doctor`. Open the plan to see the
 proposed Cedar and agent-harness artifacts and the local approval requirement.
 The examples bundle runs against the installed package with local fixture data.
 [Installation and examples](docs/guides/adoption/README.md) · [Cross-plane SRE walkthrough](examples/cross-plane-sre/README.md) · [Migration guide](docs/guides/upgrade-0.9.md)
+
+Use a pinned source preview or contributor checkout to test development
+changes. [Installation options](docs/guides/adoption/README.md#source-preview-and-contributor-installation)
 
 ## What belongs in the declaration?
 

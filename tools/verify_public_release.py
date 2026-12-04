@@ -63,7 +63,7 @@ def github(path: str) -> dict:
 
 
 def verify_ci(commit: str) -> dict:
-    query = urlencode({"event": "push", "head_sha": commit, "per_page": 100})
+    query = urlencode({"head_sha": commit, "per_page": 100})
     gates = []
     for workflow in WORKFLOWS:
         path = f".github/workflows/{workflow}"
@@ -72,7 +72,7 @@ def verify_ci(commit: str) -> dict:
             run
             for run in runs
             if run["head_sha"] == commit
-            and run["event"] == "push"
+            and run["event"] in {"push", "workflow_dispatch"}
             and run["path"] == path
         ]
         if not exact_runs:

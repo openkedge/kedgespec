@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0a3 — Developer prerelease candidate
+
+- Assign a new package version to the post-M18A source. Preserve the published `0.9.0a2` tag and artifacts.
+- Record the bounded M19B PostgreSQL result and add an exact-source hosted replay gate. The upstream candidate remains unpublished. [M20A source and replay report](docs/milestones/20a-reproducible-upstream-qualification.md)
+
 ## 0.9.0a2 — Developer prerelease
 
 - Qualify exact-operation approval, authenticated evidence, shared capacity and commit-triggered duties together for the opt-in local SQLite restart profile.

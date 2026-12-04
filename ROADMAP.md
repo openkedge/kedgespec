@@ -82,7 +82,22 @@ The `0.9.0a2` release baseline has five distinct qualification outcomes.
 
 ## Milestone 18A — First public developer prerelease
 
-The `0.9.0a2` release baseline binds the artifact checksums and installation
+The published `0.9.0a2` release binds the artifact checksums and installation
 evidence to one source revision. Observe, Compile and Assure start from
-public artifacts. Maintainers review the staged candidate before publication.
+public artifacts.
 [M18A release report](docs/milestones/18a-public-release.md)
+
+## Milestones 18B and 19B — Separate consumer and native provider trials
+
+A maintainer ran the allocation consumer against the published SDK. M19B
+qualified a bounded PostgreSQL reservation, original-attempt reconciliation
+and event-to-duty delivery on one disposable host. Independent adoption
+and cross-host qualification remain open.
+[Consumer trial](docs/milestones/18b-independent-provider-trial.md) · [Native composition](docs/milestones/19-distributed-composition.md)
+
+## Milestone 20 — Reproducibility and release identity
+
+M20A recovered the exact upstream candidate and prepared hosted replay. The
+upstream maintainer must make the commit publicly retrievable. M20B prepares
+`0.9.0a3` with a separate source and distribution identity.
+[M20A](docs/milestones/20a-reproducible-upstream-qualification.md) · [M20B](docs/milestones/20b-release-identity-and-distribution.md)

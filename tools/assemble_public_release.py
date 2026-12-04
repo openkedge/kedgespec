@@ -84,13 +84,16 @@ def main() -> None:
     )
 
     reports = []
+    core_checks = {"observe", "compile", "custom_provider", "composition"}
+    if version != "0.9.0a2":
+        core_checks.update({"starter", "consumer"})
     for kind in ("wheel", "sdist"):
         artifact = f"kedgespec-{version}" + (
             "-py3-none-any.whl" if kind == "wheel" else ".tar.gz"
         )
         for python in ("3.11", "3.12", "3.13"):
             cases = (
-                ("install", False, {"observe", "compile", "custom_provider", "composition"}),
+                ("install", False, core_checks),
                 ("install-assure", True, {"assure"}),
             )
             for prefix, frameworks, checks in cases:

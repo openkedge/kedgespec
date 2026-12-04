@@ -1,4 +1,4 @@
-# Install KedgeSpec 0.9.0a2
+# Install KedgeSpec
 
 KedgeSpec is the reference implementation of Agent Controls as Code.
 The developer prerelease was tested with CPython 3.11, 3.12 and 3.13.
@@ -8,15 +8,16 @@ The commands below use a POSIX shell.
 ## Install
 
 Get the wheel or source archive, the examples bundle and `SHA256SUMS`
-from the verified candidate directory or the GitHub release once published.
+from the GitHub release or the verified candidate directory.
 Use the source archive to build the package locally. [Release assets](https://github.com/openkedge/kedgespec/releases) · [Release qualification](https://github.com/openkedge/kedgespec/blob/main/docs/milestones/18a-public-release.md)
 
 ```sh
 cd /path/to/downloaded/release-assets
 release=$(pwd)
-package=kedgespec-0.9.0a2-py3-none-any.whl
-# package=kedgespec-0.9.0a2.tar.gz
-examples=kedgespec-examples-0.9.0a2.tar.gz
+version=0.9.0a2  # For a candidate, use the version from its verified manifest.
+package="kedgespec-$version-py3-none-any.whl"
+# package="kedgespec-$version.tar.gz"
+examples="kedgespec-examples-$version.tar.gz"
 python3 - "$package" "$examples" <<'PY'
 import hashlib
 import sys
@@ -43,11 +44,28 @@ tar -xf "$release/$examples" -C "$work"
 cd "$work"
 ```
 
-Expect `kedgespec 0.9.0a2` and ready checks for PyYAML, jsonschema,
+Expect `kedgespec` followed by the selected version and ready checks for PyYAML, jsonschema,
 native Cedar and the bundled authoring schema. Pip resolves public runtime
 dependencies and the source archive's build dependencies. Work through the
 examples from the extracted bundle. A source checkout, paid inference and
 production credentials are unnecessary.
+
+## Source preview and contributor installation
+
+Set `preview_revision` to the full, reviewed commit SHA you intend to test.
+This installs a GitHub source snapshot. Record the commit with feedback.
+
+```sh
+uv tool install --python 3.13 "kedgespec @ https://github.com/openkedge/kedgespec/archive/${preview_revision}.tar.gz"
+```
+
+For contributor changes in a source checkout, use an isolated editable install.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -e .
+```
 
 ## Choose an adoption path
 

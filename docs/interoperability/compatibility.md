@@ -27,6 +27,10 @@ disposable CI job. M10 cross-host qualification is still
 `BLOCKED_REMOTE_ENVIRONMENT`. See the
 [external qualification plan](../qualification/external-execution-plan.md).
 
+The `0.9.0a3` candidate includes the M19B adapter. Native qualification
+covers the exact source pair documented by M19B. Hosted replay and
+cross-host qualification remain open. [M20A replay status](../milestones/20a-reproducible-upstream-qualification.md)
+
 ## Requirement composition
 
 | Profile or combination | Individual coverage | Common boundary | Qualification |

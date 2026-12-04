@@ -18,13 +18,13 @@ from kedgespec.serialization import ValidationError
 from . import provider, registration
 
 
-def installed_origin():
+def installed_origin(expected_version="0.9.0a2"):
     package = metadata.distribution("kedgespec")
     direct = json.loads(package.read_text("direct_url.json") or "{}")
     archive = direct.get("url", "").rsplit("/", 1)[-1]
-    if package.version != "0.9.0a2" or "archive_info" not in direct:
+    if package.version != expected_version or "archive_info" not in direct:
         raise RuntimeError(
-            "Install KedgeSpec 0.9.0a2 from its qualified wheel or source archive"
+            f"Install KedgeSpec {expected_version} from its wheel or source archive"
         )
     return {
         "package": package.version,
@@ -57,9 +57,9 @@ def restore_request(compiled, document):
     return original
 
 
-def run(out, approved_pin):
+def run(out, approved_pin, expected_version="0.9.0a2"):
     start = perf_counter()
-    origin = installed_origin()
+    origin = installed_origin(expected_version)
     records = registration.review()
     registry = registration.register(records, approved_pin)
     timing = {"first_registration_seconds": perf_counter() - start}
@@ -304,6 +304,7 @@ def run(out, approved_pin):
 
 def main():
     parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--expected-version", default="0.9.0a2")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser(
         "plan", help="Show the manifest, qualification and operator pin for review"
@@ -318,10 +319,10 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == "plan":
-            installed_origin()
+            installed_origin(args.expected_version)
             report = registration.review()
         else:
-            report = run(args.out, args.approved_pin)
+            report = run(args.out, args.approved_pin, args.expected_version)
             (args.out / "trial.json").write_text(json.dumps(report, indent=2) + "\n")
     except ValidationError as error:
         parser.exit(2, f"Registration or policy rejected: {error}\n")

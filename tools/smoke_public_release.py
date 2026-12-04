@@ -25,6 +25,26 @@ def cli(root: Path, *arguments: str) -> str:
     return run(root, "-m", "kedgespec", *arguments)
 
 
+def starter(root: Path, work: Path) -> str:
+    workspace, plan = work / "starter", work / "starter.plan.json"
+    require(json.loads(cli(root, "doctor"))["status"] == "READY", "Install diagnostics failed")
+    cli(root, "init", "--workspace", str(workspace))
+    cli(root, "plan", "--workspace", str(workspace), "--out", str(plan))
+    require(plan.is_file() and json.loads(plan.read_text()), "Starter plan missing")
+    return "READY; initialized a workspace and wrote a plan"
+
+
+def consumer(root: Path, work: Path, version: str) -> str:
+    trial = root / "examples/independent-provider-trial"
+    command = ("-m", "allocation_trial", "--expected-version", version)
+    review = json.loads(run(trial, *command, "plan"))
+    report = json.loads(run(trial, *command, "run", "--approved-pin", review["pin"],
+                            "--out", str(work / "consumer")))
+    require(report["built_in_action_changes"] == 0 and report["reconciled"] and report["release"],
+            "Separate consumer did not retain the original outcome and release capacity")
+    return "separate allocation consumer recovered an original receipt and verified release"
+
+
 def observe(root: Path, work: Path) -> str:
     policy = work / "policy.json"
     tools = work / "tools.json"
@@ -221,6 +241,8 @@ def main() -> None:
                 "compile": compile_policy(root, work),
                 "custom_provider": provider(root),
                 "composition": composed(root),
+                **({"starter": starter(root, work), "consumer": consumer(root, work, args.version)}
+                   if args.version != "0.9.0a2" else {}),
             }
         )
     report = {
