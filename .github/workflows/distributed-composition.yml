@@ -1,0 +1,88 @@
+name: Disposable native distributed composition
+
+on:
+  workflow_dispatch:
+    inputs:
+      downstream_commit:
+        description: Exact KedgeSpec source revision
+        required: true
+        default: '07449ab86daad6366ef28c7c32acad9592ed3276'
+
+permissions:
+  contents: read
+
+jobs:
+  native-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      UPSTREAM: '493989c606a0e51b81c2d0af36b86a26ade47e6f'
+      DOWNSTREAM: ${{ inputs.downstream_commit }}
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      RUSTUP_TOOLCHAIN: '1.98.0'
+    steps:
+      - name: Retrieve and verify exact public provider source
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/evidence" upstream
+          git -C upstream init --quiet
+          if ! git -C upstream fetch --no-tags --depth=1 https://github.com/openkedge/kedgeflow.git "$UPSTREAM"; then
+            printf '{"status":"BLOCKED_PROVIDER_SOURCE_UNAVAILABLE","upstream":"%s"}\n' "$UPSTREAM" > "$RUNNER_TEMP/evidence/source-blocker.json"
+            exit 1
+          fi
+          git -C upstream checkout --quiet --detach FETCH_HEAD
+          test "$(git -C upstream rev-parse HEAD)" = "$UPSTREAM"
+          [[ "$DOWNSTREAM" =~ ^[0-9a-f]{40}$ ]]
+      - uses: actions/checkout@v4
+        with:
+          path: control
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.downstream_commit }}
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.9'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '25.2.1'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install pinned test prerequisites
+        run: |
+          test "$(git -C product rev-parse HEAD)" = "$DOWNSTREAM"
+          python -m pip install ./product z3-solver==4.15.4.0
+          npm ci --prefix upstream/tests/sdk
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          cd "$RUNNER_TEMP"
+          curl --fail --location --retry 3 https://github.com/etcd-io/etcd/releases/download/v3.6.5/etcd-v3.6.5-linux-amd64.tar.gz -o etcd.tar.gz
+          curl --fail --location --retry 3 https://ftp.postgresql.org/pub/source/v18.3/postgresql-18.3.tar.bz2 -o postgresql.tar.bz2
+          sha256sum --check <<'HASH'
+          66bad39ed920f6fc15fd74adcb8bfd38ba9a6412f8c7852d09eb11670e88cac3  etcd.tar.gz
+          d95663fbbf3a80f81a9d98d895266bdcb74ba274bcc04ef6d76630a72dee016f  postgresql.tar.bz2
+          HASH
+          tar -xzf etcd.tar.gz
+          tar -xjf postgresql.tar.bz2
+          sudo apt-get update
+          sudo apt-get install -y bison flex
+          cd postgresql-18.3
+          ./configure --prefix="$RUNNER_TEMP/kf-postgres" --without-icu --without-readline --without-zlib
+          make -j2
+          make install
+      - name: Execute native authority, outbox, SQL, admission and formal campaigns
+        run: |
+          python control/qualification/distributed/replay.py --upstream upstream --downstream product \
+            --downstream-commit "$DOWNSTREAM" --postgres-bindir "$RUNNER_TEMP/kf-postgres/bin" \
+            --etcd "$RUNNER_TEMP/etcd-v3.6.5-linux-amd64/etcd" --out "$RUNNER_TEMP/evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: distributed-composition-evidence
+          path: ${{ runner.temp }}/evidence/
+          if-no-files-found: error
