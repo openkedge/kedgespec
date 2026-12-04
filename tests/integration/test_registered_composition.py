@@ -307,3 +307,21 @@ class RegisteredComposition(unittest.TestCase):
             self.application.reconcile(*missing[:2])["status"],
             EXPECTED["absent_original"],
         )
+
+    def test_unavailable_original_query_preserves_unknown(self):
+        request = self.candidate("unreachable")
+        application = provider.AllocationProvider(
+            provider.Target(self.root / "unreachable.sqlite"),
+            self.compiled,
+            self.application.harness,
+            self.operator,
+            self.observation,
+            self.recovery,
+        )
+        self.assertEqual(
+            application.reconcile(*request[:2]),
+            {
+                "status": EXPECTED["absent_original"],
+                "code": "ORIGINAL_QUERY_UNAVAILABLE",
+            },
+        )

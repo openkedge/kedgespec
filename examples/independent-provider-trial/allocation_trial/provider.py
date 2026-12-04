@@ -652,6 +652,10 @@ class AllocationProvider:
                 }
         except Refused as error:
             return error.result
+        except sqlite3.OperationalError:
+            if self.composition is None:
+                raise
+            return {"status": "OUTCOME_UNKNOWN", "code": "ORIGINAL_QUERY_UNAVAILABLE"}
 
     def release(self, operation, credential, receipt_id, evidence):
         try:
