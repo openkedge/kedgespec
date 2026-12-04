@@ -4,12 +4,12 @@ Each entry is scoped to the pinned implementation profile and evidence
 in the [inventory](integrations.json). A dash marks a phase outside the
 component's role in this composition.
 
-For the `0.9.0a2` developer prerelease, CPython 3.11–3.13 passed core wheel
-and source installation. Native Cedar 4.12.2 ships as a required dependency.
-OpenAI Agents SDK 0.26.2, LangGraph 1.2.24 and telemetry are optional
-extras. OPA 1.23.0 requires an external executable for its restricted
-snapshot profile. See the [installation guide](../guides/adoption/README.md)
-and [release qualification](../milestones/18a-public-release.md).
+For the `0.9.0a2` developer prerelease, CPython 3.11–3.13 passed the installed
+examples from both the wheel and source archive. The core install requires
+PyYAML, jsonschema and native Cedar 4.12.2. The Assure framework fixture uses
+the optional OpenAI Agents SDK 0.26.2 and LangGraph 1.2.24 extras. Telemetry is
+also optional. OPA 1.23.0 requires an external executable for its restricted
+snapshot profile. [Installation guide](../guides/adoption/README.md) · [Release qualification](../milestones/18a-public-release.md)
 
 | Component | Observe | Compile | Authorize | Coordinate | Admit | Reconcile | Monitor obligations | Explain | Deploy and inspect adoption |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

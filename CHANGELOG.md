@@ -5,7 +5,7 @@
 - Qualify exact-operation approval, authenticated evidence, shared capacity and commit-triggered duties together for the opt-in local SQLite restart profile.
 - Report individual compatibility, joint compatibility and atomic qualification in compiler and lifecycle output. Decline deployment for uncovered combinations.
 - Add the compositional governance walkthrough, native recovery tests and bounded formal controls for release and independent evaluation.
-- Prepare checksummed public distributions and an artifact-first installation guide for the reviewed release source. Record exact-revision CI in the [release report](docs/milestones/18a-public-release.md).
+- Prepare checksummed wheel, source and companion bundles from `b3d184e55c4417fe653f55357850a78f2870b612`. Verify the installed examples on CPython 3.11–3.13. [Release report](docs/milestones/18a-public-release.md) · [Release notes](docs/releases/0.9.0a2.md)
 
 ## 0.9.0a1
 

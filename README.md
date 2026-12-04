@@ -1,6 +1,6 @@
-# KedgeSpec · Agent Controls as Code
+# KedgeSpec — Agent Controls as Code
 
-**Terraform for AI agent control.**
+**Declare once. Reason consistently. Enforce everywhere.**
 
 Declare what agents may do, what they must check, what they should prefer,
 and what must happen after they act. KedgeSpec turns one versioned,
@@ -33,11 +33,15 @@ approve the exact plan, apply it, and check which artifacts are active.
 
 ## Quickstart
 
-Install the `0.9.0a2` CLI with uv. This builds a pinned GitHub revision in
-an isolated Python 3.13 environment. [Install uv](https://docs.astral.sh/uv/getting-started/installation/)
+KedgeSpec `0.9.0a2` is a developer prerelease for CPython 3.11–3.13.
+Use the verified wheel from the release assets once published, or use the
+same wheel from a staged candidate. [Release assets](https://github.com/openkedge/kedgespec/releases) · [Release qualification](docs/milestones/18a-public-release.md)
+
+From the directory containing the verified wheel, install the CLI with uv.
+[Install uv](https://docs.astral.sh/uv/getting-started/installation/)
 
 ```sh
-uv tool install --python 3.13 "kedgespec @ https://github.com/openkedge/kedgespec/archive/999458332fe0af330d4d258a235d06e0de65c8c6.tar.gz"
+uv tool install --python 3.13 ./kedgespec-0.9.0a2-py3-none-any.whl
 ```
 
 In a scratch directory, check the installation and plan a starter workspace.
@@ -51,7 +55,7 @@ kedgespec plan --workspace ./kedgespec-demo --out ./kedgespec-demo.plan.json
 
 Expect `kedgespec 0.9.0a2` and `READY` from `doctor`. Open the plan to see the
 proposed Cedar and agent-harness artifacts and the local approval requirement.
-For a worked SRE example with fixture data, use the source checkout.
+The examples bundle runs against the installed package with local fixture data.
 [Installation and examples](docs/guides/adoption/README.md) · [Cross-plane SRE walkthrough](examples/cross-plane-sre/README.md) · [Migration guide](docs/guides/upgrade-0.9.md)
 
 ## What belongs in the declaration?
@@ -66,7 +70,8 @@ For a worked SRE example with fixture data, use the source checkout.
 The typed Normative Intermediate Representation (NIR) captures these controls
 independently of the model, framework or provider. A Normative Execution
 Contract (NEC) binds a supported action to its provider requirements.
-Judgment records connect the source rules, evidence and execution outcomes.
+The Normative Reasoning Ledger (NRL) links judgment records to the source
+rules, evidence and execution outcomes.
 [Reference specification](SPEC.md) · [Compiler contract](spec/compiler.md)
 
 ## Provider coverage
@@ -77,11 +82,11 @@ Judgment records connect the source rules, evidence and execution outcomes.
 - **Local protected execution.** The isolated restart fixture consumes an
   exact approval and commits a capacity hold, the effect, its receipt, and
   its recovery duty in one SQLite transaction. [Local composition](docs/interoperability/compositional-execution.md)
-- **External protected execution.** A pinned KedgeFlow PostgreSQL forward
-  reservation was qualified in a disposable same-host fixture with
-  target-acknowledged revocation, original-attempt recovery, and durable duty
-  creation. Independent cross-host qualification, shared witness consumption,
-  and shared external accounting remain open. [Distributed qualification](docs/milestones/19-distributed-composition.md)
+- **External protected execution.** The `0.9.0a2` baseline qualifies a pinned
+  KedgeFlow PostgreSQL reservation leaf in a disposable fixture. Split-store
+  composition is unsupported, and independent cross-host qualification is
+  pending. Later same-host distributed evidence has its own source revision.
+  [0.9.0a2 qualification](docs/milestones/18a-public-release.md) · [Later distributed qualification](docs/milestones/19-distributed-composition.md)
 
 ## Paper and evidence
 

@@ -66,12 +66,18 @@ trial of the provider and operational paths. [Release report](docs/milestones/16
 
 ## Milestone 17 — Compositional execution assurance
 
-The opt-in local restart profile composes delegated authority, native Cedar,
-authenticated evidence, exact approval and shared capacity with the effect,
-receipt and duty in one SQLite transaction. The pinned KedgeFlow PostgreSQL
-reservation leaf has separate disposable external-provider qualification.
-Split-store composition is unsupported. Independent adoption is pending.
-Cross-host qualification remains `BLOCKED_REMOTE_ENVIRONMENT`.
+The `0.9.0a2` release baseline has five distinct qualification outcomes.
+
+- **Implemented local composition.** The opt-in restart profile composes
+  delegated authority, native Cedar, authenticated evidence, exact approval,
+  shared capacity, the effect, its receipt and its duty in one SQLite transaction.
+- **Disposable external-provider qualification.** The pinned KedgeFlow
+  PostgreSQL reservation leaf passed in a disposable environment.
+- **Unsupported split-store composition.** The KedgeFlow leaf and KedgeSpec
+  approval, accounting and duties have separate ownership and storage boundaries.
+- **Pending independent adoption.** Independent adopter qualification of this release remains open.
+- **Pending cross-host qualification.** The baseline remains
+  `BLOCKED_REMOTE_ENVIRONMENT`.
 [M17 qualification](docs/milestones/17-compositional-execution.md)
 
 ## Milestone 18A — First public developer prerelease

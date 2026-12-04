@@ -7,29 +7,9 @@ The commands below use a POSIX shell.
 
 ## Install
 
-Use the [one-line quickstart](../../../README.md#quickstart) to install the
-standalone CLI. If uv reports that its bin directory is missing from `PATH`,
-run `uv tool update-shell` and open a new shell.
-
-### Run the examples from source
-
-Use a checkout and its Python environment to run the examples in this guide.
-
-```sh
-work=$(mktemp -d)
-git clone https://github.com/openkedge/kedgespec.git "$work/kedgespec"
-python3 -m venv "$work/venv"
-. "$work/venv/bin/activate"
-cd "$work/kedgespec"
-python -m pip install .
-kedgespec doctor
-```
-
-### Install from release artifacts
-
-For a published release, download your choice of package distribution, the
-examples bundle, and `SHA256SUMS` from the [KedgeSpec releases page](https://github.com/openkedge/kedgespec/releases).
-Set `package` to the source archive if you want to build the package locally.
+Get the wheel or source archive, the examples bundle and `SHA256SUMS`
+from the verified candidate directory or the GitHub release once published.
+Use the source archive to build the package locally. [Release assets](https://github.com/openkedge/kedgespec/releases) · [Release qualification](https://github.com/openkedge/kedgespec/blob/main/docs/milestones/18a-public-release.md)
 
 ```sh
 cd /path/to/downloaded/release-assets
@@ -53,7 +33,7 @@ for name in sys.argv[1:]:
 PY
 
 work=$(mktemp -d)
-python3 -m venv "$work/venv"
+python3 -m venv "$work/venv"  # Use CPython 3.11, 3.12 or 3.13.
 . "$work/venv/bin/activate"
 python -m pip install "$release/$package"
 python -m pip check
@@ -75,7 +55,7 @@ production credentials are unnecessary.
 | --- | --- |
 | [Observe existing governance](https://github.com/openkedge/kedgespec/blob/main/docs/guides/adoption/observe.md) | `AUTHORITY_DRIFT` for a visible restart tool whose native Cedar decision is `DENY` |
 | [Compile one normative declaration](https://github.com/openkedge/kedgespec/blob/main/docs/guides/adoption/compile.md) | `READY_FOR_EFFECT_ADMISSION` and a `WITNESSED` contraction after the prohibition expands |
-| [Assure protected execution](https://github.com/openkedge/kedgespec/blob/main/docs/guides/adoption/assure.md) | A refused proposal, a committed alternative, and a durable duty in each optional native framework fixture |
+| [Assure protected execution](https://github.com/openkedge/kedgespec/blob/main/docs/guides/adoption/assure.md) | A refused proposal and a committed alternative in both native framework fixtures, plus an inspected OpenAI Agents SDK duty |
 
 ### Observe and Compile
 
@@ -87,16 +67,27 @@ kedgespec import cedar "$existing/existing.cedar" --bindings "$existing/bindings
 kedgespec import harness "$sample/existing-tools.yaml" > "$review/tools.json"
 kedgespec analyze "$review/policy.json" "$review/tools.json" --inventory "$sample/inventory.json" --format text
 
-kedgespec compile examples/developer-adoption/governance.yaml \
+declaration=examples/developer-adoption/governance.yaml
+kedgespec compile "$declaration" \
   --providers examples/cross-plane-sre/providers.yaml \
   --execution examples/governed-execution/provider.yaml --unit restart-adoption \
   --out "$review/compiled" > "$review/compile.json"
 python -c 'import json,sys; print(json.load(open(sys.argv[1]))["deployment_status"])' "$review/compile.json"
+
+sed -e 's/revision: restart-1/revision: restart-2/' \
+  -e 's/resources: instance-console/resources: [instance-console, instance-b]/' \
+  "$declaration" > "$review/next.yaml"
+kedgespec plan "$declaration" "$review/next.yaml" \
+  --providers examples/cross-plane-sre/providers.yaml \
+  --execution examples/governed-execution/provider.yaml --unit restart-adoption \
+  --finite --review > "$review/plan.json"
+python -c 'import json,sys; print(json.load(open(sys.argv[1]))["review"]["authority"]["contraction"])' "$review/plan.json"
 ```
 
 Observe includes `AUTHORITY_DRIFT`. Compile prints
 `READY_FOR_EFFECT_ADMISSION` and writes the Cedar policies, harness
-bundle and execution contract.
+bundle and execution contract. Planning the expanded prohibition prints
+`WITNESSED` for the contraction in delegated authority.
 
 ### Assure and register a provider
 
@@ -123,13 +114,12 @@ provider and `QUALIFIED_ATOMIC_COMPOSITION EFFECT_COMMITTED APPROVAL_REVOKED`
 from the composed restart. The reports include receipts, duties and
 independently observed target state.
 
-To exercise both optional native framework paths, download the wheel
-alongside the other assets. The Assure fixture uses a deterministic local
+Install the optional framework extras from the same distribution to exercise
+both native framework paths. The Assure fixture uses a deterministic local
 model substitute.
 
 ```sh
-KEDGESPEC_WHEEL="$release/kedgespec-0.9.0a2-py3-none-any.whl"
-python -m pip install "$KEDGESPEC_WHEEL[agents,langgraph]"
+python -m pip install "$release/${package}[agents,langgraph]"
 kedgespec doctor --integration agents --integration langgraph
 python examples/interoperable-agent-governance/demo.py --out "$work/assure" > "$work/assure.json"
 kedgespec obligations --workspace "$work/assure/sdk" list --status pending

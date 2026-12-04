@@ -85,39 +85,36 @@ def main() -> None:
 
     reports = []
     for kind in ("wheel", "sdist"):
+        artifact = f"kedgespec-{version}" + (
+            "-py3-none-any.whl" if kind == "wheel" else ".tar.gz"
+        )
         for python in ("3.11", "3.12", "3.13"):
-            name = f"install-{kind}-{python}.json"
-            report = read(evidence / name)
-            artifact = f"kedgespec-{version}" + (
-                "-py3-none-any.whl" if kind == "wheel" else ".tar.gz"
+            cases = (
+                ("install", False, {"observe", "compile", "custom_provider", "composition"}),
+                ("install-assure", True, {"assure"}),
             )
-            require(
-                report["status"] == "PASSED"
-                and report["version"] == version
-                and report["distribution"] == kind
-                and report["python"].startswith(f"{python}.")
-                and not report["frameworks_installed"]
-                and report["artifact_sha256"] == hash_files[artifact]
-                and set(report["checks"])
-                == {"observe", "compile", "custom_provider", "composition"},
-                f"Clean installation verification is incomplete: {name}",
-            )
-            reports.append(name)
-    framework_report = "install-frameworks-3.13.json"
-    optional = read(evidence / framework_report)
-    require(
-        optional["status"] == "PASSED"
-        and optional["version"] == version
-        and optional["distribution"] == "wheel"
-        and optional["python"].startswith("3.13.")
-        and optional["frameworks_installed"]
-        and "assure" in optional["checks"]
-        and optional["artifact_sha256"]
-        == hash_files[f"kedgespec-{version}-py3-none-any.whl"],
-        "Native framework Assure quickstart has not passed",
+            for prefix, frameworks, checks in cases:
+                name = f"{prefix}-{kind}-{python}.json"
+                report = read(evidence / name)
+                require(
+                    report["status"] == "PASSED"
+                    and report["version"] == version
+                    and report["distribution"] == kind
+                    and report["python"].startswith(f"{python}.")
+                    and report["frameworks_installed"] is frameworks
+                    and report["artifact_sha256"] == hash_files[artifact]
+                    and set(report["checks"]) == checks,
+                    f"Clean installation verification is incomplete: {name}",
+                )
+                reports.append(name)
+    records = (
+        "ci-gates.json",
+        "distribution-audit.json",
+        "research.json",
+        "frozen-publication.log",
+        "twine-check.log",
+        *reports,
     )
-    reports.append(framework_report)
-    records = ("ci-gates.json", "distribution-audit.json", "research.json", *reports)
     for name in records:
         shutil.copyfile(evidence / name, directory / name)
 
@@ -135,7 +132,9 @@ def main() -> None:
         "qualification": {
             "ci": "ci-gates.json",
             "distributions": "distribution-audit.json",
+            "distribution_metadata": "twine-check.log",
             "research": "research.json",
+            "frozen_publication": "frozen-publication.log",
             "installations": reports,
         },
         "assets": {

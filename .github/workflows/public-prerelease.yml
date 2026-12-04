@@ -45,7 +45,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.13.9'
+          python-version: '3.13.12'
       - name: Verify all eight workflows on the release source
         env:
           GH_TOKEN: ${{ github.token }}
@@ -67,6 +67,20 @@ jobs:
           python control/tools/verify_public_release.py distribution --commit "$RELEASE_SOURCE" \
             --version "$RELEASE_VERSION" --source product --directory "$RUNNER_TEMP/product-artifacts" \
             --rebuild "$RUNNER_TEMP/repeat-artifacts" --output "$RUNNER_TEMP/evidence/distribution-audit.json"
+      - name: Verify distribution metadata
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/metadata"
+          metadata="$RUNNER_TEMP/metadata/bin/python"
+          "$metadata" -m pip install twine==6.2.0
+          (cd "$RUNNER_TEMP/product-artifacts" && "$metadata" -m twine check --strict \
+            "kedgespec-$RELEASE_VERSION-py3-none-any.whl" "kedgespec-$RELEASE_VERSION.tar.gz") \
+            | tee "$RUNNER_TEMP/evidence/twine-check.log"
+      - name: Verify frozen research and historical model evidence
+        shell: bash
+        run: |
+          git -C product worktree add --detach "$RUNNER_TEMP/frozen" 0fed0b8731ba176b49dc7684e24e3f224c323ca7
+          python "$RUNNER_TEMP/frozen/tools/verify_publication.py" | tee "$RUNNER_TEMP/evidence/frozen-publication.log"
           (cd product && python tools/verify_research_references.py --output "$RUNNER_TEMP/evidence/research.json")
       - uses: actions/upload-artifact@v4
         with:
@@ -116,13 +130,11 @@ jobs:
           "$installed" tools/smoke_public_release.py --examples "$RUNNER_TEMP/examples" \
             --distribution "$DISTRIBUTION" --version "$RELEASE_VERSION" \
             --output "$RUNNER_TEMP/install-evidence/install-$DISTRIBUTION-$PYTHON_MINOR.json"
-          if [ "$DISTRIBUTION-$PYTHON_MINOR" = wheel-3.13 ]; then
-            "$installed" -m pip install "$artifact[agents,langgraph]"
-            "$installed" -m pip check
-            "$installed" tools/smoke_public_release.py --examples "$RUNNER_TEMP/examples" \
-              --distribution wheel --version "$RELEASE_VERSION" --frameworks \
-              --output "$RUNNER_TEMP/install-evidence/install-frameworks-3.13.json"
-          fi
+          "$installed" -m pip install "$artifact[agents,langgraph]"
+          "$installed" -m pip check
+          "$installed" tools/smoke_public_release.py --examples "$RUNNER_TEMP/examples" \
+            --distribution "$DISTRIBUTION" --version "$RELEASE_VERSION" --frameworks \
+            --output "$RUNNER_TEMP/install-evidence/install-assure-$DISTRIBUTION-$PYTHON_MINOR.json"
       - uses: actions/upload-artifact@v4
         with:
           name: install-${{ matrix.distribution }}-${{ matrix.python }}
@@ -138,7 +150,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.13.9'
+          python-version: '3.13.12'
       - uses: actions/download-artifact@v4
         with:
           name: exact-source-build
