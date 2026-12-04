@@ -73,6 +73,15 @@ campaign independently compared the delivery event to the original receipt
 and refused future acknowledgements. Hosted execution and independent
 third-party reproduction remain outstanding.
 
+The exact M19B downstream replay also passed three SDK scenarios and two
+upstream admission and concurrency checks. Independent reads returned
+`[242, 1, "booking:pilot"]` for the ordinary and lost-response cases, each
+with one duty. Denial left `[241, 0, "unreserved"]`. The original receipt,
+event, refusal, recreated consumer state and preserved event deadline are
+in `build/m20a-qualification/evidence.json` with SHA-256
+`9b2de10d38b3bb95521d13235fac1dbfdee9be651572d655cd3e0acf9abb3adf`.
+`build/m20a-qualification/SHA256SUMS` covers that report and the raw logs.
+
 The bounded profile covers target-acknowledged forward authority, original
 attempt lookup and durable event-to-duty delivery. Shared single-use witness
 consumption, exact approval at the external effect boundary, shared occupancy,
