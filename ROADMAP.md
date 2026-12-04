@@ -101,3 +101,17 @@ M20A recovered the exact upstream candidate and prepared hosted replay. The
 upstream maintainer must make the commit publicly retrievable. M20B prepares
 `0.9.0a3` with a separate source and distribution identity.
 [M20A](docs/milestones/20a-reproducible-upstream-qualification.md) · [M20B](docs/milestones/20b-release-identity-and-distribution.md)
+
+## Milestone 21 — Portable registered requirement composition
+
+The separate capacity allocation consumer exercises declarative freshness,
+conditional approval, shared occupancy and a durable duty in one
+provider-owned writer. The original approval-only registrations remain
+available. [M21 report](docs/milestones/21-portable-requirement-composition.md)
+
+## Milestone 22 proposal — External terminal recovery
+
+Qualify terminal non-commit and safe original-operation recovery first,
+then operation-bound shared witnesses and broader native accounting.
+Independent adoption and authorized cross-host qualification remain open.
+[M22 proposal](docs/qualification/22-upstream-composition-proposal.md)

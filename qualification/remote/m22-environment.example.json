@@ -1,0 +1,16 @@
+{
+  "status": "BLOCKED_REMOTE_ENVIRONMENT",
+  "profile": "m22-terminal-recovery-cross-host",
+  "authorized_hosts": [],
+  "provider_instances": [],
+  "source_commits": {"kedgeflow": null, "kedgespec": null},
+  "trust_roots": [],
+  "identity_owners": [],
+  "database_owners": [],
+  "effect_writers": [],
+  "measured_clock_bounds": [],
+  "authorized_fault_boundaries": {"network": [], "storage": []},
+  "recovery_owners": [],
+  "independent_target_observers": [],
+  "acceptance_authorities": []
+}

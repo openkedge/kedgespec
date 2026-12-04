@@ -15,3 +15,16 @@ Reviewed upstream commit `abfe6a403f6bad56c49637b71c64d4ef64d6b69c` from a detac
 The pinned checkout provides source, schemas, fixtures and tests. This environment has no enrolled restart target, authorized evidence provider, tenant control/issuer credentials, or configured protected gateway and ledger for that action. The upstream protective SQL pilot also expects a co-located PostgreSQL Unix socket and independently configured service identities. The offline mapping cannot establish deployment readiness. The pinned Rust toolchain and service stack were unavailable during this audit. The adapter exercises the declared wire format and canonical identities without generating, forging or dispatching privileged records.
 
 Primary implementation references at the reviewed revision are [admission](https://github.com/openkedge/kedgeflow/blob/abfe6a403f6bad56c49637b71c64d4ef64d6b69c/crates/kedgeflow/src/admission.rs), [issuance](https://github.com/openkedge/kedgeflow/blob/abfe6a403f6bad56c49637b71c64d4ef64d6b69c/crates/kedgeflow/src/issuance.rs), [control wire](https://github.com/openkedge/kedgeflow/blob/abfe6a403f6bad56c49637b71c64d4ef64d6b69c/crates/kedgeflow/src/control.rs), [Cedar ABI](https://github.com/openkedge/kedgeflow/blob/abfe6a403f6bad56c49637b71c64d4ef64d6b69c/docs/rfcs/0005-cedar-leaf-admission.md), [installed control](https://github.com/openkedge/kedgeflow/blob/abfe6a403f6bad56c49637b71c64d4ef64d6b69c/crates/kedgeflow/src/governance_ledger.rs), [gateway](https://github.com/openkedge/kedgeflow/blob/abfe6a403f6bad56c49637b71c64d4ef64d6b69c/crates/kedgeflow/src/gateway.rs), [SQL pilot](https://github.com/openkedge/kedgeflow/blob/abfe6a403f6bad56c49637b71c64d4ef64d6b69c/docs/SQL_PILOT_RELEASE.md), and [lineage verification](https://github.com/openkedge/kedgeflow/blob/abfe6a403f6bad56c49637b71c64d4ef64d6b69c/crates/kedgeflow/src/lineage.rs).
+
+## Remaining composition requirements after M19B
+
+| Capability | State | Required owner |
+| --- | --- | --- |
+| Terminal non-commit fencing and safe original-operation reissue | Unsupported | KedgeFlow writer and issuance, then KedgeSpec recovery adapter |
+| Operation-bound shared consumable witnesses, exact approval and atomic all-or-none consumption | Unsupported | KedgeFlow authority and effect boundary, then KedgeSpec requirement binding |
+| Shared additive occupancy, physical recovery credit, capacity contraction and draining | Unsupported | KedgeFlow accounting and protected writer, then KedgeSpec budget mapping |
+| Effect-bound freshness | Admission-time freshness only | KedgeFlow writer and enrolled observation issuers |
+| External obligation fulfillment and escalation delivery | Durable event-to-duty trigger only | Enrolled consumer and provider completion/delivery owners |
+| Cross-host clocks and fault boundaries | `BLOCKED_REMOTE_ENVIRONMENT` | Authorized environment operators and independent acceptance authority |
+
+[Upstream capability proposal and deployment handoff](qualification/22-upstream-composition-proposal.md)
