@@ -50,9 +50,19 @@ def arguments(commands, explain) -> None:
     lock.add_argument("--providers", required=True, type=Path)
     lock.add_argument("--execution", type=Path)
     lock.add_argument("--out", type=Path)
-    commands.add_parser(
+    providers = commands.add_parser(
         "providers", help="describe provider capabilities and qualification profiles"
     )
+    provider_query = providers.add_subparsers(dest="provider_query")
+    enroll = provider_query.add_parser(
+        "enroll", help="validate and record a reviewed external provider configuration"
+    )
+    enroll.add_argument("configuration", type=Path)
+    enroll.add_argument("--out", type=Path, required=True)
+    inspect = provider_query.add_parser(
+        "inspect", help="inspect external coverage from a verified compilation"
+    )
+    inspect.add_argument("compilation", type=Path)
     doctor = commands.add_parser(
         "doctor", help="check the core installation and selected optional integrations"
     )
@@ -373,6 +383,33 @@ def dispatch(args) -> tuple[dict | str, int]:
         write_json(args.out or args.spec.parent / LOCK, result.lock)
         return result.lock, 0
     if args.command == "providers":
+        if args.provider_query == "enroll":
+            from .adapters.kedgeflow.m22 import register
+            from .serialization import validate_structure
+
+            config = read_document(args.configuration)
+            validate_structure("external-provider-config", config, "0.5")
+            if "external_composition" not in config:
+                raise ValidationError(
+                    "explicit external composition enrollment is required"
+                )
+            review = register(config)
+            write_json(args.out, config)
+            return {"status": "VALIDATED_ENROLLMENT", "record": review}, 0
+        if args.provider_query == "inspect":
+            from .compiler.pipeline import read_compilation
+            from .execution.portable import COMPOSITION
+
+            compiled = read_compilation(args.compilation)
+            data = compiled.artifacts.get(COMPOSITION)
+            return {
+                "status": compiled.manifest["deployment_status"],
+                "configuration": compiled.manifest.get("execution", {}).get(
+                    "configuration"
+                ),
+                "composition": json.loads(data) if data else None,
+                "unsupported": compiled.manifest["unsupported"],
+            }, 0 if compiled.external_compatible else 3
         return {"providers": catalog()}, 0
     if args.command == "interchange":
         result = (

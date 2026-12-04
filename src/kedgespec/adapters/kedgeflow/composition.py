@@ -14,7 +14,7 @@ from ...execution.portable_operations import validate_operation
 from ...execution.profiles import identity, pinned_schema
 from ...lifecycle.external import verify_observation
 from ...serialization import ValidationError, canonical_json
-from .reservation import DISTRIBUTED_COMMIT, DISTRIBUTED_PROFILE, REGISTRATION
+from .reservation import DISTRIBUTED_PROFILE, REGISTRATION
 
 
 def _profile(compiled):
@@ -127,6 +127,9 @@ class EffectJournal:
                 CREATE TABLE IF NOT EXISTS external_duty (
                     id TEXT PRIMARY KEY, operation TEXT NOT NULL, record TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS external_resolution (
+                    operation TEXT PRIMARY KEY, disposition TEXT NOT NULL, evidence TEXT NOT NULL
+                );
             """)
 
     def retain(self, compiled, operation, proposal, publication):
@@ -151,6 +154,11 @@ class EffectJournal:
                 (op["digest"], proposal, slot),
             ).fetchall()
             binding = (op["digest"], proposal, publication, slot)
+            if any(
+                (*binding[:3], f"{state}:{op['digest']}") in prior
+                for state in ("terminal", "committed")
+            ):
+                return
             if not prior:
                 db.execute(
                     "INSERT INTO external_operation VALUES (?,?,?,?,NULL,NULL)", binding
@@ -163,13 +171,76 @@ class EffectJournal:
     def status(self, operation):
         with closing(sqlite3.connect(self.path)) as db:
             row = db.execute(
-                "SELECT effect FROM external_operation WHERE operation=?", (operation,)
+                """SELECT o.effect,r.disposition,r.evidence FROM external_operation o
+                   LEFT JOIN external_resolution r USING(operation) WHERE o.operation=?""",
+                (operation,),
             ).fetchone()
         if row is None:
             return {"state": "UNTRACKED"}
         if row[0] is None:
+            if row[1] is not None:
+                return {
+                    "state": "TERMINAL_NON_COMMIT"
+                    if row[1] == "TERMINAL_NON_COMMIT"
+                    else "HISTORICAL_COMMIT_AWAITING_DELIVERY",
+                    **json.loads(row[2]),
+                }
             return {"state": "UNKNOWN_LIABILITY_RETAINED"}
         return {"state": "COMMITTED", **json.loads(row[0])}
+
+    def recover(self, original, reader, original_reader, *, resolver=None):
+        """Persist a target-confirmed disposition without advancing the event cursor."""
+        from .native import outcome
+
+        value = original.value
+        operation = value["operation"]["digest"]
+        proposal = value["context"]["proposal_digest"]
+        result = outcome(original, reader, original_reader, resolver=resolver)
+        if result["disposition"] == "UNKNOWN":
+            return self.status(operation)
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            saved = db.execute(
+                "SELECT proposal,effect FROM external_operation WHERE operation=?",
+                (operation,),
+            ).fetchone()
+            if saved is None or saved[0] != proposal:
+                raise ValidationError(
+                    "recovery has no matching retained original operation"
+                )
+            if saved[1]:
+                previous = json.loads(saved[1])["delivery"]["event"]["native_receipt"]
+                if (
+                    result["disposition"] != "COMMITTED"
+                    or result["receipt"] != previous
+                ):
+                    raise ValidationError(
+                        "resolution conflicts with the retained historical effect"
+                    )
+            prior = db.execute(
+                "SELECT disposition,evidence FROM external_resolution WHERE operation=?",
+                (operation,),
+            ).fetchone()
+            if prior:
+                evidence = json.loads(prior[1])
+                if prior[0] != result["disposition"] or (
+                    prior[0] == "TERMINAL_NON_COMMIT"
+                    and evidence["proof"] != result["proof"]
+                    or prior[0] == "COMMITTED"
+                    and evidence["receipt"] != result["receipt"]
+                ):
+                    raise ValidationError("conflicting native original resolution")
+            db.execute(
+                """INSERT INTO external_resolution VALUES (?,?,?)
+                   ON CONFLICT(operation) DO UPDATE SET evidence=excluded.evidence""",
+                (operation, result["disposition"], canonical_json(result)),
+            )
+            if result["disposition"] == "TERMINAL_NON_COMMIT":
+                db.execute(
+                    "UPDATE external_operation SET slot=? WHERE operation=?",
+                    (f"terminal:{operation}", operation),
+                )
+        return self.status(operation)
 
     def duties(self, operation):
         with closing(sqlite3.connect(self.path)) as db:
@@ -209,7 +280,7 @@ class EffectJournal:
             or any(
                 native.get(key) != value
                 for key, value in {
-                    "upstream_commit": DISTRIBUTED_COMMIT,
+                    "upstream_commit": registration["upstream_commit"],
                     "status": "committed",
                     "proposal": event["operation"],
                     "grant": event["grant_digest"],
@@ -262,6 +333,17 @@ class EffectJournal:
                 raise ValidationError(
                     "effect has no matching retained original operation"
                 )
+            resolved = db.execute(
+                "SELECT disposition,evidence FROM external_resolution WHERE operation=?",
+                (op["digest"],),
+            ).fetchone()
+            if resolved and (
+                resolved[0] != "COMMITTED"
+                or json.loads(resolved[1])["receipt"] != receipt
+            ):
+                raise ValidationError(
+                    "effect conflicts with retained native resolution"
+                )
             if row[2] is not None:
                 # A later equally valid history graph may contain more observations.
                 if json.loads(row[2])["delivery"] != delivery:
@@ -271,6 +353,11 @@ class EffectJournal:
                     "UPDATE external_operation SET event_id=?,effect=? WHERE operation=?",
                     (event["id"], encoded, op["digest"]),
                 )
+                if "enrollment" in composition:
+                    db.execute(
+                        "UPDATE external_operation SET slot=? WHERE operation=?",
+                        (f"committed:{op['digest']}", op["digest"]),
+                    )
                 for trigger in composition["triggers"]:
                     duty = {
                         **trigger,

@@ -6,11 +6,11 @@ from copy import deepcopy
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from ..adapters.kedgeflow import reservation
+from ..adapters.kedgeflow import m22, reservation
 from ..compiler.analysis import MandatoryRule
 from ..expressions import expression_data
 from ..nir import HardPolicy, requirement_payload_data
-from ..serialization import bytes_digest, validate_structure
+from ..serialization import ValidationError, bytes_digest, validate_structure
 from .contracts import EC_ARTIFACT
 from .profiles import VERSION, identity, select
 
@@ -47,13 +47,19 @@ def extend(compiled: Compilation, config: dict, unit: str) -> Compilation:
     def gap(rule: str, code: str, detail: str) -> None:
         unsupported.append({"rule": rule, "code": code, "detail": detail})
 
-    if spec.budgets:
+    enrollment = None
+    if "external_composition" in config:
+        try:
+            enrollment = m22.register(config)
+        except ValidationError as exc:
+            gap("$provider", "UNSUPPORTED_JOINT_PROFILE", str(exc))
+    if spec.budgets and not enrollment:
         gap(
             "$provider",
             "UNSUPPORTED_AGGREGATE_PROFILE",
             "The SQL leaf sets a single row value without shared accounting.",
         )
-    if spec.version != "0.2":
+    if spec.version not in (("0.2", "0.6") if enrollment else ("0.2",)):
         gap(
             "$execution",
             "TYPED_REQUIREMENTS_REQUIRED",
@@ -65,6 +71,7 @@ def extend(compiled: Compilation, config: dict, unit: str) -> Compilation:
         (rule for rule in mandatory_rules if rule.selector.matches(action)),
         key=lambda rule: rule.id,
     )
+    native_mappings = m22.coverage(spec, enrollment, rules, gap) if enrollment else {}
     requirements = [
         {
             "rule": rule.id,
@@ -105,14 +112,23 @@ def extend(compiled: Compilation, config: dict, unit: str) -> Compilation:
             "requirements": requirements,
             "obligations": triggers if distributed else duty_ids,
             **({"target_audience": config["target_audience"]} if distributed else {}),
+            **({"external_enrollment": enrollment["id"]} if enrollment else {}),
         },
     )
     composition = (
         {"mandatory_digest": mandatory, "triggers": triggers} if distributed else None
     )
     policy, registration, source_map, covered = reservation.project(
-        spec, config, profile, descriptor, gap, composition=composition
+        spec,
+        config,
+        profile,
+        descriptor,
+        gap,
+        composition=composition,
+        native_mappings=native_mappings,
     )
+    if enrollment:
+        registration.update(upstream_commit=enrollment["artifact"])
     body = {
         "version": VERSION,
         "action_descriptor": descriptor["id"],
@@ -166,23 +182,38 @@ def extend(compiled: Compilation, config: dict, unit: str) -> Compilation:
         BINDING: _json_bytes(binding),
     }
     if composition is not None:
-        emitted[COMPOSITION] = _json_bytes(
-            {
-                "profile": "external-postgres-composition/0.1",
-                "governance": body["governance"],
-                "contract": contract["id"],
-                "coverage": {
-                    "admission": "native scoped Cedar and signed evidence current at admission",
-                    "effect": "exact enrolled target; authority, resource mutation, receipt and event share a transaction",
-                    "delivery": "at-least-once provider cursor and durable downstream trigger creation",
-                    "reconciliation": "original attempt only; missing receipt keeps liability unknown",
-                    "shared_consumption": "unsupported",
-                    "shared_accounting": "unsupported",
-                    "terminal_noncommit_and_reissue": "unsupported",
+        record = {
+            "profile": "external-postgres-composition/0.1",
+            "governance": body["governance"],
+            "contract": contract["id"],
+            "coverage": {
+                "admission": "native scoped Cedar and signed evidence current at admission",
+                "effect": "exact enrolled target; authority, resource mutation, receipt and event share a transaction",
+                "delivery": "at-least-once provider cursor and durable downstream trigger creation",
+                "reconciliation": "original attempt only; missing receipt keeps liability unknown",
+                "shared_consumption": "unsupported",
+                "shared_accounting": "unsupported",
+                "terminal_noncommit_and_reissue": "unsupported",
+            },
+            **composition,
+        }
+        if enrollment:
+            record.update(
+                profile="external-postgres-composition/0.2",
+                enrollment=enrollment,
+                native_requirements=[
+                    {"rule": rule, "requirement": requirement, "member": member}
+                    for (rule, requirement), member in sorted(native_mappings.items())
+                ],
+                coverage={
+                    **record["coverage"],
+                    "reconciliation": enrollment["recovery"],
+                    "shared_consumption": enrollment["consumption"] or "unsupported",
+                    "shared_accounting": enrollment["accounting"] or "unsupported",
+                    "terminal_noncommit_and_reissue": enrollment["outcome"],
                 },
-                **composition,
-            }
-        )
+            )
+        emitted[COMPOSITION] = _json_bytes(record)
     if not unsupported:
         emitted.update(
             {
@@ -215,6 +246,10 @@ def extend(compiled: Compilation, config: dict, unit: str) -> Compilation:
             for rule, target in source_map.items()
         )
         manifest["rule_mappings"].extend(
+            {"rule": rule, "artifact": COMPOSITION, "target": f"{member}/{requirement}"}
+            for (rule, requirement), member in sorted(native_mappings.items())
+        )
+        manifest["rule_mappings"].extend(
             {
                 "rule": rule,
                 "artifact": reservation.REGISTRATION,
@@ -236,7 +271,11 @@ def extend(compiled: Compilation, config: dict, unit: str) -> Compilation:
                 assumptions=[
                     "Exact registered tenant, actor, workload, resource and CTD scope."
                 ],
-                limitations=["Single SQL leaf and one verified evidence discharge."],
+                limitations=[
+                    "The deployment requires exact installed enrollment and scoped native observation."
+                    if enrollment
+                    else "Single SQL leaf and one verified evidence discharge."
+                ],
                 status="static_compatible",
                 gap=None,
             )

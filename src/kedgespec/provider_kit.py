@@ -133,6 +133,7 @@ def conformance(
 
 def catalog() -> list[dict]:
     """Report installed built-ins and explicit integration profiles."""
+    from .adapters.kedgeflow.m22 import catalog as external_catalog
     from .adapters.langgraph import MANIFEST as langgraph
     from .adapters.opa import MANIFEST as opa
     from .compiler.coverage import PROFILES
@@ -160,6 +161,7 @@ def catalog() -> list[dict]:
             "category": "effect",
             "qualification": "OBSERVED_DISPOSABLE_FIXTURE",
         },
+        external_catalog(),
         {**opa.document(), "qualification": "RUN_NATIVE_CONFORMANCE"},
         {**langgraph.document(), "qualification": "RUN_NATIVE_CONFORMANCE"},
     ]

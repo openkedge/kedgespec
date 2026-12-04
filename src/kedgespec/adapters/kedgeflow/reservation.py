@@ -67,6 +67,7 @@ def project(
     gap,
     *,
     composition=None,
+    native_mappings=(),
 ) -> tuple:
     """Lower only rules decidable from this scope and a globally required verified fact."""
     action = scoped_action(config)
@@ -89,6 +90,8 @@ def project(
             )
         fresh = False
         for requirement in rule.requirements:
+            if (rule.id, requirement.id) in native_mappings:
+                continue
             payload = requirement.payload
             if (
                 isinstance(payload, FreshEvidence)

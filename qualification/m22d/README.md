@@ -1,0 +1,55 @@
+# Disposable external composition qualification
+
+Install the candidate KedgeSpec wheel in a separate environment. The native
+fixtures take the verified KedgeFlow delivery checkout at
+`9d43ef3cff1c6ed3b39d1a27e1d142874dd9f307`. They verify the pinned provider
+manifest, implementation tree and all three joint issuer/effect evidence
+digests before launching the disposable target.
+
+Set `upstream` to the absolute provider checkout, `postgres_bin` to a verified
+PostgreSQL 18.3 bin directory, and `out` to a new absolute result directory.
+The launcher creates its own Unix-socket peer database.
+
+```sh
+python qualification/m22d/run.py --upstream "$upstream" \
+  --postgres-bindir "$postgres_bin" --out "$out"
+python qualification/m22d/model.py
+```
+
+The SQL campaign tests a compiled operation, exact scoped native observations,
+concurrent reservations, terminal fencing, approval/evidence custody, the
+outbox-to-duty path and verified recovery. It uses explicit fixture-side
+source custody to stage operation coordinates.
+
+The signed-issuer campaign connects the same installed adapter to the native
+test harness. The overlay changes only fixture code. The native Rust issuer,
+etcd transaction, SQL migrations and protected writer come from the pinned
+provider source. The bridge sends the exact staged issuance request to the
+fixture's real mTLS/DPoP client and receives its correlated response.
+
+```sh
+overlay="$out/issuer-fixture"
+bridge="$PWD/qualification/m22d/issuer_bridge.py"
+python qualification/m22d/issuer_overlay.py --upstream "$upstream" --out "$overlay"
+export KF_TEST_M22D_BRIDGE="$bridge"
+export KF_TEST_M22D_PYTHON="$(command -v python)"
+export KF_TEST_TERMINAL_OCCUPANCY=1
+# Set ETCD_BINARY to a verified etcd 3.6.5 executable.
+cd "$overlay"
+bash "$upstream/scripts/start-etcd.sh" -- python "$upstream/scripts/test-postgres.py" \
+  --bindir "$postgres_bin" --peer --command cargo +1.98.0 test --locked --test control -- \
+  --exact postgres_terminal::native_terminal_proof_gates_successor_issuance_and_one_protected_effect --nocapture
+```
+
+Expect `KEDGESPEC_NATIVE_ISSUANCE`, one passing signed test, and 23 legacy
+SQL regressions. Verify its retained native receipt, exact original
+resolution, witness consumption and distinct occupancy records.
+The database and etcd instances are disposable same-host fixtures.
+
+For an operator installation, review the exact peer and RPC role enrollment
+before validating the declaration with `kedgespec providers enroll`.
+Configure the issuer's target lineage reader against the protected socket.
+Use the installed adapter from an authenticated client authorized for the
+provider's existing admission and issuance endpoints. The catalog and
+configuration tooling operate on data files and do not start an executable
+provider. The cross-host handoff remains separately gated.

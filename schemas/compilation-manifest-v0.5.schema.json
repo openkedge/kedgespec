@@ -285,6 +285,7 @@
         "configuration": {
           "type": "object",
           "properties": {
+            "external_composition": {"type": "object"},
             "version": {
               "const": "0.5"
             },
