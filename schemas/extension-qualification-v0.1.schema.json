@@ -83,34 +83,132 @@
             "maxLength": 256
           },
           "kind": {
-            "const": "approval"
+            "enum": [
+              "approval",
+              "fresh_evidence",
+              "reservation"
+            ]
           },
           "payload": {
-            "type": "object",
-            "required": [
-              "approval_type",
-              "authority",
-              "binding"
-            ],
-            "properties": {
-              "approval_type": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 256
-              },
-              "authority": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 256
-              },
-              "binding": {
-                "const": "exact_action"
-              }
-            },
-            "additionalProperties": false
+            "type": "object"
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "properties": {
+              "kind": {
+                "const": "approval"
+              },
+              "payload": {
+                "type": "object",
+                "required": [
+                  "approval_type",
+                  "authority",
+                  "binding"
+                ],
+                "properties": {
+                  "approval_type": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "authority": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "binding": {
+                    "const": "exact_action"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "fresh_evidence"
+              },
+              "payload": {
+                "type": "object",
+                "required": [
+                  "fact",
+                  "subject",
+                  "max_age_seconds",
+                  "source_profile"
+                ],
+                "properties": {
+                  "fact": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "subject": {
+                    "const": "action_resource"
+                  },
+                  "max_age_seconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 86400
+                  },
+                  "source_profile": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "reservation"
+              },
+              "payload": {
+                "type": "object",
+                "required": [
+                  "budget",
+                  "unit",
+                  "quantity",
+                  "scope"
+                ],
+                "properties": {
+                  "budget": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "unit": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "scope": {
+                    "const": "action_resource"
+                  },
+                  "quantity": {
+                    "type": "object",
+                    "required": [
+                      "op",
+                      "name"
+                    ],
+                    "properties": {
+                      "op": {
+                        "const": "fact"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        ]
       },
       "minItems": 0,
       "uniqueItems": true
@@ -155,6 +253,187 @@
       },
       "minItems": 1,
       "uniqueItems": true
+    },
+    "composition": {
+      "type": "object",
+      "required": [
+        "profile",
+        "transaction",
+        "failure",
+        "recovery",
+        "authority",
+        "approval",
+        "receipt",
+        "trigger",
+        "id",
+        "descriptor",
+        "provider",
+        "boundary",
+        "normative_profile",
+        "budget",
+        "quantity_fact",
+        "quantity_parameter",
+        "issuers",
+        "obligation",
+        "evidence"
+      ],
+      "properties": {
+        "profile": {
+          "const": "registered-local-atomic/0.1"
+        },
+        "transaction": {
+          "const": "provider_sqlite_writer"
+        },
+        "failure": {
+          "const": "rollback_or_original_query"
+        },
+        "recovery": {
+          "const": "query_original_only"
+        },
+        "authority": {
+          "const": "current_local_credential_epoch"
+        },
+        "approval": {
+          "const": "exact_scoped_single_use"
+        },
+        "receipt": {
+          "const": "same_transaction"
+        },
+        "trigger": {
+          "const": "committed_effect"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "descriptor": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "provider": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "boundary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "normative_profile": {
+          "const": "0.6"
+        },
+        "budget": {
+          "type": "object",
+          "required": [
+            "id",
+            "scope",
+            "unit",
+            "limit",
+            "accounting",
+            "ttl_seconds",
+            "release",
+            "ceilings"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "scope": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "accounting": {
+              "const": "concurrent_occupancy"
+            },
+            "ttl_seconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "release": {
+              "const": "verified_target_recovery"
+            },
+            "ceilings": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "quantity_fact": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "quantity_parameter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "issuers": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "obligation": {
+          "type": "object",
+          "required": [
+            "id",
+            "outcome",
+            "deadline_seconds",
+            "evidence"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "outcome": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "deadline_seconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "evidence": {
+              "const": "verified_target_recovery"
+            }
+          },
+          "additionalProperties": false
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

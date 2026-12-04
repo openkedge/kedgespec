@@ -22,6 +22,7 @@ from ..serialization import (
 )
 from .operations import Operation
 from .profiles import POSTGRES, RESTART, VERSION, identity
+from .registered_composition import cover_composition, validate_composition
 
 RESOURCE = "exact_incarnation_and_nonnegative_expected_version"
 BOUNDARY = "conditional_target_commit"
@@ -122,8 +123,14 @@ class Installed:
 class Registry:
     """An explicitly constructed registry with an operator-controlled pin set."""
 
-    def __init__(self, approved: set[str] | frozenset[str]):
+    def __init__(
+        self,
+        approved: set[str] | frozenset[str],
+        *,
+        qualified_compositions: set[str] | frozenset[str] = frozenset(),
+    ):
         self._approved = frozenset(approved)
+        self._qualified_compositions = frozenset(qualified_compositions)
         self._descriptors: dict[tuple[str, str], dict] = {}
         self._installed: dict[str, Installed] = {}
 
@@ -162,13 +169,19 @@ class Registry:
         selected = self._descriptors.get((action["id"], action["version"]))
         if selected is None:
             raise ValidationError("unknown registered action version")
+        composition = qualification.get("composition")
+        contracts = (
+            _CAPABILITY_KEYS
+            if composition is None
+            else {**_CAPABILITY_KEYS, "accounting": "concurrent_occupancy"}
+        )
         if (
             qualification["provider"] != digest(manifest)
             or qualification["descriptor"] != selected["id"]
             or manifest["descriptor"] != selected["id"]
             or not set(selected["required_capabilities"])
             <= set(manifest["capabilities"])
-            or qualification["contracts"] != _CAPABILITY_KEYS
+            or qualification["contracts"] != contracts
             or manifest["trust_boundary"] != BOUNDARY
             or set(qualification["facts"]) != set(selected["facts"])
         ):
@@ -178,6 +191,15 @@ class Registry:
         path = artifact.resolve(strict=True)
         if bytes_digest(path.read_bytes()) != manifest["implementation"]:
             raise ValidationError("provider implementation digest changed")
+        if composition is None:
+            if any(row["kind"] != "approval" for row in qualification["requirements"]):
+                raise ValidationError(
+                    "unqualified registered requirement without a common composition boundary"
+                )
+        else:
+            validate_composition(
+                manifest, qualification, selected, self._qualified_compositions
+            )
         self._installed[provider_id] = Installed(
             pin, manifest, qualification, path, selected
         )
@@ -204,17 +226,22 @@ class Registry:
         compiled = compile_governance(document, projections)
         q, spec = entry.qualification, compiled.spec
         action = entry.descriptor["action"]["id"]
-        if spec.version not in entry.manifest["profiles"] or spec.budgets:
+        if spec.version not in entry.manifest["profiles"] or (
+            spec.budgets and "composition" not in q
+        ):
             raise ValidationError(
                 "unqualified specification profile or accounting model"
             )
         if compiled.cedar is None or compiled.projection is None:
             raise ValidationError("independent authorization projection unavailable")
-        if any(
-            gap["code"] not in {"UNSUPPORTED_REQUIREMENT", "UNSUPPORTED_OBLIGATION"}
-            for gap in compiled.manifest["unsupported"]
-        ):
-            raise ValidationError("uncovered mandatory authorization projection")
+        provider_checks = {"UNSUPPORTED_REQUIREMENT", "UNSUPPORTED_OBLIGATION"}
+        if "composition" in q:
+            provider_checks.add("COORDINATOR_REQUIRED")
+        for gap in compiled.manifest["unsupported"]:
+            if gap["code"] not in provider_checks:
+                raise ValidationError(
+                    f"uncovered mandatory authorization at {gap['rule']}: {gap['detail']}"
+                )
         for rule in spec.mandates:
             if (
                 rule.selector.actions != {action}
@@ -245,6 +272,8 @@ class Registry:
                 if row not in q["requirements"]:
                     raise ValidationError(f"unqualified requirement {rule.id}/{req.id}")
                 requirements.append(row)
+        if "composition" in q:
+            cover_composition(spec, q)
         if any(
             rule.durable is None
             or rule.trigger.actions != {action}
@@ -306,6 +335,10 @@ class RegisteredAction:
     def action(self) -> dict:
         action = self.installed.descriptor["action"]
         return {"type": action["id"], "version": action["version"]}
+
+    @property
+    def composition(self) -> dict | None:
+        return deepcopy(self.installed.qualification.get("composition"))
 
     def operation(
         self,
@@ -373,7 +406,14 @@ class RegisteredAction:
                 f"invalid action parameters at {error.json_path}: {error.message}"
             )
 
+    def restore_original(self, record: dict) -> Operation:
+        """Decode the exact persisted request for provider-owned outcome lookup."""
+        operation = Operation(deepcopy(record))
+        self.validate_operation(operation)
+        return operation
+
     def compatibility(self) -> dict:
+        composition = self.composition
         return {
             "status": "STATIC_COMPATIBLE",
             "identity": self.contract["id"],
@@ -383,6 +423,14 @@ class RegisteredAction:
             "projections": deepcopy(self.compilation.manifest["artifacts"]),
             "requirements": deepcopy(self.contract["requirements"]),
             "composition": {
+                "status": "QUALIFIED_ATOMIC_COMPOSITION",
+                "accounting": "concurrent_occupancy",
+                "qualification": composition["id"],
+                "boundary": composition["boundary"],
+                "recovery": composition["recovery"],
+            }
+            if composition
+            else {
                 "status": "INDIVIDUAL_COMPATIBILITY",
                 "accounting": "none",
                 "with_coordinated_capacity": "UNSUPPORTED_OR_UNRESOLVED",
