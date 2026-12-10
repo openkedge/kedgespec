@@ -10,9 +10,55 @@ implementation-independent declaration into agent guidance and native
 authorization rules. Execution contracts bind supported actions to their
 provider's checks and receipts.
 
-[Quickstart](#quickstart) · [Read the paper](https://arxiv.org/abs/2612.03493) · [Provider coverage](docs/interoperability/compatibility.md)
+[Playground](https://www.openkedge.io/kedgespec/playground) · [Quickstart](#quickstart) · [Read the paper](https://arxiv.org/abs/2612.03493) · [Provider coverage](docs/interoperability/compatibility.md)
 
 [![A versioned control declaration feeds planning and compilation. Supported provider projections reach agent reasoning, authorization, coordination, and protected execution. Linked decisions, receipts, and duties provide operational evidence.](docs/assets/cross-plane-governance.svg)](docs/assets/cross-plane-governance.svg)
+
+## Example spec
+
+When a production instance is unhealthy, the SRE agent may restart it or
+escalate the incident. A hard policy blocks restarts of `instance-primary`.
+When both actions are allowed, the agent should prefer a restart. After a
+committed restart, the agent must verify recovery within five minutes.
+
+```yaml
+api: kedgespec/v0.8
+kind: governance
+unit: production-sre
+revision: restart-1
+actions: [restart_instance, escalate_incident]
+facts:
+  instance_unhealthy: boolean
+
+mandates:
+  - id: remediate-unhealthy
+    match:
+      principals: sre-agent
+      actions: [restart_instance, escalate_incident]
+      scopes: production
+    when: fact.instance_unhealthy
+
+hard_policies:
+  - id: protect-primary
+    match: {actions: restart_instance, resources: instance-primary, scopes: production}
+    must_not: true
+
+tenets:
+  - id: prefer-restart
+    prefer: action.type == "restart_instance"
+    over: action.type == "escalate_incident"
+
+obligations:
+  - id: verify-recovery
+    after: {actions: restart_instance, scopes: production}
+    outcome: health_verified
+    within: 5m
+    responsible: actor
+    on_violation: escalate
+    escalate_to: sre-oncall
+```
+
+Save the example as `governance.yaml` and run `kedgespec validate governance.yaml`.
 
 ## Why cross-plane control?
 
