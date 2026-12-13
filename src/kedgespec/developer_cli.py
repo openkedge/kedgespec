@@ -28,6 +28,7 @@ COMMANDS = {
     "reasoning",
     "budget",
     "obligations",
+    "external-duty",
     "opa",
     "interchange",
     "operations",
@@ -50,10 +51,18 @@ def arguments(commands, explain) -> None:
     lock.add_argument("--providers", required=True, type=Path)
     lock.add_argument("--execution", type=Path)
     lock.add_argument("--out", type=Path)
+    lock.add_argument("--package-pin", action="append")
+    lock.add_argument("--upgrade-packages", action="store_true")
     providers = commands.add_parser(
         "providers", help="describe provider capabilities and qualification profiles"
     )
     provider_query = providers.add_subparsers(dest="provider_query")
+    qualify = provider_query.add_parser(
+        "qualify", help="run a trusted installed wheel's conformance module"
+    )
+    qualify.add_argument("wheel")
+    qualify.add_argument("--sha256", required=True)
+    qualify.add_argument("--module", required=True)
     release = provider_query.add_parser(
         "release", help="verify and display a candidate's compatibility matrix"
     )
@@ -133,6 +142,19 @@ def arguments(commands, explain) -> None:
     duty.add_argument(
         "--status", choices=("pending", "satisfied", "violated", "disputed")
     )
+    external = commands.add_parser(
+        "external-duty", help="manage receipt-bound KedgeFlow duties"
+    )
+    verbs = external.add_subparsers(dest="operation", required=True)
+    for name in ("terms", "sweep", "fulfill", "outbox", "ack"):
+        query = verbs.add_parser(name)
+        query.add_argument("--consumer", required=True, type=Path)
+        if name in ("terms", "fulfill", "ack"):
+            query.add_argument("identifier")
+        if name == "fulfill":
+            query.add_argument("--environment", required=True)
+            query.add_argument("--trust", required=True, type=Path)
+            query.add_argument("--proof", required=True, type=Path)
     opa = commands.add_parser(
         "opa", help="compile or evaluate the pinned native OPA snapshot profile"
     )
@@ -380,7 +402,12 @@ def dispatch(args) -> tuple[dict | str, int]:
         providers = read_document(args.providers)
         execution = read_document(args.execution) if args.execution else None
         result = resolve(
-            args.spec, providers=providers, execution=execution, update_lock=True
+            args.spec,
+            providers=providers,
+            execution=execution,
+            update_lock=True,
+            package_pins=args.package_pin,
+            upgrade_packages=args.upgrade_packages,
         )
         if result.lock is None:
             raise ValidationError(
@@ -389,6 +416,11 @@ def dispatch(args) -> tuple[dict | str, int]:
         write_json(args.out or args.spec.parent / LOCK, result.lock)
         return result.lock, 0
     if args.command == "providers":
+        if args.provider_query == "qualify":
+            from .language.packages import qualify
+
+            report = qualify(args.wheel, args.sha256, args.module)
+            return report, 3 if report["missing"] else 0
         if args.provider_query == "release":
             from . import release
 
@@ -441,6 +473,29 @@ def dispatch(args) -> tuple[dict | str, int]:
             if args.format == "text"
             else result
         ), 0
+    if args.command == "external-duty":
+        from .adapters.kedgeflow.composition import EffectJournal
+        from .adapters.kedgeflow.duties import ExternalDuties
+        from .serialization import digest as subject_digest
+
+        if not args.consumer.is_file():
+            raise ValidationError("expected an existing private effect journal")
+        service = ExternalDuties(
+            EffectJournal(args.consumer),
+            getattr(args, "trust", None),
+            getattr(args, "environment", None),
+        )
+        if args.operation == "terms":
+            terms = service.terms(args.identifier)
+            return {"subject": subject_digest(terms), "terms": terms}, 0
+        if args.operation == "sweep":
+            return {"duties": service.sweep()}, 0
+        if args.operation == "outbox":
+            return {"events": service.pending()}, 0
+        if args.operation == "ack":
+            service.acknowledge(args.identifier)
+            return {"delivered": args.identifier}, 0
+        return service.fulfill(args.identifier, read_document(args.proof)), 0
     if args.command in {"budget", "obligations"}:
         return _operational(args), 0
     from .adapters.opa import NativeOPA, compile_policy

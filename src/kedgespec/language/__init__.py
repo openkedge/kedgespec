@@ -546,6 +546,8 @@ def resolve(
     execution: dict | None = None,
     lock_path: Path | None = None,
     update_lock: bool = False,
+    package_pins: list[str] | None = None,
+    upgrade_packages: bool = False,
 ) -> Resolution:
     path = path.resolve()
     baseline = read_document(path)
@@ -812,8 +814,28 @@ def resolve(
             if profile.action in actions
         ],
     }
-    lock = {"id": digest(body), **body}
     pinned = lock_path or root / LOCK
+    existing = read_document(pinned) if pinned.is_file() else {}
+    if isinstance(existing, dict) and "packages" in existing:
+        if not isinstance(existing["packages"], list) or not all(
+            isinstance(pkg, dict) and isinstance(pkg.get("evidence"), str)
+            for pkg in existing["packages"]
+        ):
+            raise ValidationError("invalid package lock")
+        previous = [pkg.get("evidence") for pkg in existing["packages"]]
+        if (
+            package_pins is not None
+            and set(package_pins) != set(previous)
+            and not upgrade_packages
+        ):
+            raise ValidationError("replacing package pins requires --upgrade-packages")
+        if package_pins is None:
+            package_pins = previous
+    if package_pins:
+        from .packages import locked
+
+        body["packages"] = locked(package_pins)
+    lock = {"id": digest(body), **body}
     if not update_lock and (imports or pinned.exists()):
         if not pinned.is_file():
             raise ValidationError(

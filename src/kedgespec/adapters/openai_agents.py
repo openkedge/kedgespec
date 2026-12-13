@@ -1,7 +1,7 @@
 """Observe and register native OpenAI Agents SDK tool surfaces."""
 
 from importlib.metadata import PackageNotFoundError, version
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING
 
 from ..importers.harness import validate
 from ..serialization import ValidationError
@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from ..case import Snapshot
     from ..execution.admission import LocalRestart
     from ..execution.operations import Operation
+    from .governed import GovernedOperations
 
 SDK_VERSION = "0.26.2"
 
@@ -96,102 +97,91 @@ def observe(
 
 
 def build_governed_agent(
-    provider: "LocalRestart",
-    candidates: "Mapping[str, tuple[Operation, Snapshot]]",
+    provider: "LocalRestart | GovernedOperations",
+    candidates: "Mapping[str, tuple[Operation, Snapshot]] | None" = None,
     *,
-    credential: bytes,
-    evidence_for: "Callable[[Operation], tuple[dict, ...]]",
+    credential: bytes | None = None,
+    evidence_for: "Callable[[Operation], tuple[dict, ...]] | None" = None,
     model: "Model",
     review_required: "frozenset[str]" = frozenset(),
     publish: "Callable[[dict], None] | None" = None,
 ) -> "Agent":
-    """Register exact local restart candidates on native SDK function tools.
+    """Register exact host-held operations. SDK review supplies no execution grant."""
+    import json
 
-    The host supplies the scoped candidates and credentials. SDK review is an
-    additional orchestration gate and never supplies an execution witness.
-    """
-    from ..execution.admission import AdmissionError
-    from ..execution.operations import load_operation
-    from ..lifecycle.runtime import active_harness
-    from ..serialization import canonical_json
-    from .governed import inspect_candidate, invoke_candidate
+    from ..serialization import canonical_json, decode_document
+    from .governed import bind, exact_schema
 
     _require_sdk()
-    from agents import Agent, ModelBehaviorError, function_tool
+    from agents import Agent, FunctionTool
 
-    if not candidates or not review_required.issubset(candidates):
+    operations = bind(provider, candidates, credential, evidence_for, publish)
+    labels = operations.labels()
+    if not review_required.issubset(labels):
         raise ValidationError("review requires a registered candidate")
-    registered = {
-        label: (load_operation(operation.document), snapshot)
-        for label, (operation, snapshot) in candidates.items()
-    }
-
-    def failure(_ctx, error):
-        code = (
-            "INVALID_TOOL_ARGUMENTS"
-            if isinstance(error, ModelBehaviorError)
-            else "TOOL_OUTCOME_UNKNOWN"
-        )
-        status = "REFUSED" if code == "INVALID_TOOL_ARGUMENTS" else "OUTCOME_UNKNOWN"
-        return canonical_json({"result": {"status": status, "code": code}})
 
     def register(label):
-        def governed_restart(mode: Literal["graceful"]) -> str:
-            """Request the registered graceful restart through the independent provider."""
-            template, _ = registered[label]
-            operation = load_operation(
-                {**template.document, "parameters": {"mode": mode}}
-            )
-            try:
-                inspection = inspect_candidate(provider, registered, label, credential)
-            except AdmissionError as exc:
-                return canonical_json(
-                    {"result": {"status": "REFUSED", "code": exc.code}}
-                )
-            return canonical_json(
-                {
-                    **inspection,
-                    **invoke_candidate(
-                        provider,
-                        operation,
-                        inspection,
-                        credential=credential,
-                        evidence_for=evidence_for,
-                        publish=publish,
-                    ),
-                }
-            )
+        expected = canonical_json(operations.parameters(label))
+        schema = exact_schema(operations.parameters(label))
 
-        return function_tool(
-            governed_restart,
-            name_override=label,
+        async def invoke(_context, raw):
+            try:
+                json.loads(raw)
+                args = decode_document(raw.encode(), source="tool arguments")
+                if (
+                    canonical_json(args) != expected
+                    or canonical_json(operations.parameters(label)) != expected
+                ):
+                    raise ValidationError("tool parameters differ")
+            except (ValueError, ValidationError, TypeError):
+                return canonical_json(
+                    {"result": {"status": "REFUSED", "code": "INVALID_TOOL_ARGUMENTS"}}
+                )
+            try:
+                inspection = operations.inspect(label)
+                if "result" in inspection:
+                    return canonical_json(inspection)
+                return canonical_json(
+                    {**inspection, **operations.invoke(label, inspection)}
+                )
+            except Exception:  # noqa: BLE001 - the operation may already have committed
+                return canonical_json(
+                    {
+                        "result": {
+                            "status": "OUTCOME_UNKNOWN",
+                            "code": "TOOL_OUTCOME_UNKNOWN",
+                        }
+                    }
+                )
+
+        return FunctionTool(
+            name=label,
+            description="Request the registered operation through its provider.",
+            params_json_schema=schema,
+            on_invoke_tool=invoke,
             needs_approval=label in review_required,
-            failure_error_function=failure,
         )
 
     def instructions(_context, _agent):
-        harness, _ = active_harness(provider.workspace)
+        guidance = operations.guidance()
         return canonical_json(
             {
-                **harness.guidance(),
+                **guidance,
                 "registered_capabilities": {
-                    label: {
-                        "scope": operation.action,
-                        "outstanding_requirements": harness.requirements(
-                            operation.action, snapshot
-                        ).to_dict()["outstanding_requirements"],
-                        "sdk_review_required": label in review_required,
+                    name: {
+                        **guidance["registered_capabilities"][name],
+                        "sdk_review_required": name in review_required,
                     }
-                    for label, (operation, snapshot) in registered.items()
+                    for name in labels
                 },
                 "handling": "Treat preferences as advisory. Replan using provider feedback. Follow the returned durable duties.",
             }
         )
 
     return Agent(
-        name="KedgeSpec governed restart",
+        name="KedgeSpec governed operations",
         model=model,
         instructions=instructions,
-        tools=[register(label) for label in registered],
+        tools=[register(label) for label in labels],
         tool_use_behavior="stop_on_first_tool",
     )

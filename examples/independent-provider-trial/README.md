@@ -1,5 +1,7 @@
 # Independent capacity allocation trial
 
+The current provider wheel (1.1.0) requires the development engine and includes the [two-framework conformance exercise](../../docs/guides/provider-portability.md). The historical archive below remains pinned to its original engine.
+
 Register `resource.allocate_capacity@1` using the qualified KedgeSpec
 `0.9.0a2` package. This standalone consumer performs local allocations
 against a disposable SQLite database. It uses no model, service account,

@@ -538,6 +538,17 @@ def campaign(upstream, directory):
     )
     assert len(duties) == 1 and subscriber.next_effect(SUBSCRIBER) is None
     assert EffectJournal(directory / "consumer.sqlite").duties(op["digest"]) == duties
+    # Replay a delayed delivery from the retained historical receipt.
+    from fulfillment import campaign as fulfill
+
+    def redeliver():
+        return journal.consume(
+            profile, op, delivery, chain, original_reader.lookup, lambda *_: None
+        )
+
+    assert redeliver() == duties
+    settled = fulfill(directory, duties[0])
+    assert redeliver() == duties
     witness_consumption = native.witness_consumption(
         new, fresh, reader, original_reader
     )
@@ -656,6 +667,7 @@ def campaign(upstream, directory):
             "expired_evidence": "protected write rolled back and the exact hold survived until fenced",
             "duplicate_recovery_plan": "refused against an already credited original liability",
             "duties": duties,
+            "settlement": settled,
             "credit": credit,
             "rows": {name: physical(name) for name in names},
         },

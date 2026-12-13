@@ -1,6 +1,7 @@
 """Shared preflight and invocation for host-enrolled local framework adapters."""
 
 from collections.abc import Callable, Mapping
+from typing import Protocol
 
 from ..case import Proposal
 from ..execution.admission import AdmissionError, LocalRestart
@@ -8,6 +9,7 @@ from ..execution.approvals import ApprovalError
 from ..execution.invocation import Phase, outcome
 from ..execution.operations import Operation
 from ..lifecycle.runtime import active_harness
+from ..serialization import ValidationError
 
 FEEDBACK = {
     "CAPACITY_EXHAUSTED": (
@@ -274,3 +276,108 @@ def invoke_candidate(
         else Phase.PROVEN_NON_COMMIT
     )
     return report(result, classification, "REVIEW_CURRENT_REQUIREMENTS")
+
+
+class GovernedOperations(Protocol):
+    """Host-bound choices. Credentials never enter graph state or function arguments."""
+
+    def labels(self) -> tuple[str, ...]: ...
+    def parameters(self, label: str) -> dict: ...
+    def guidance(self) -> dict: ...
+    def inspect(self, label: str) -> dict: ...
+    def invoke(self, label: str, inspection: dict) -> dict: ...
+    def lookup(self, label: str) -> dict: ...
+
+
+class RestartOperations:
+    def __init__(self, provider, candidates, credential, evidence_for, publish):
+        from ..execution.operations import load_operation
+
+        self.provider = provider
+        self.candidates = {
+            label: (load_operation(op.document), snapshot)
+            for label, (op, snapshot) in candidates.items()
+        }
+        self.credential = credential
+        self.evidence_for = evidence_for
+        self.publish = publish
+
+    def labels(self):
+        return tuple(self.candidates)
+
+    def parameters(self, label):
+        return dict(self.candidates[label][0].document["parameters"])
+
+    def guidance(self):
+        harness, _ = active_harness(self.provider.workspace)
+        return {
+            **harness.guidance(),
+            "registered_capabilities": {
+                label: {
+                    "scope": op.action,
+                    "outstanding_requirements": harness.requirements(
+                        op.action, snapshot
+                    ).to_dict()["outstanding_requirements"],
+                }
+                for label, (op, snapshot) in self.candidates.items()
+            },
+        }
+
+    def inspect(self, label):
+        try:
+            return inspect_candidate(
+                self.provider, self.candidates, label, self.credential
+            )
+        except AdmissionError as exc:
+            return {"result": {"status": "REFUSED", "code": exc.code}}
+
+    def lookup(self, label):
+        return self.provider.inspect_invocation(
+            self.candidates[label][0], self.credential
+        )
+
+    def invoke(self, label, inspection):
+        return invoke_candidate(
+            self.provider,
+            self.candidates[label][0],
+            inspection,
+            credential=self.credential,
+            evidence_for=self.evidence_for,
+            publish=self.publish,
+        )
+
+
+def bind(provider, candidates, credential, evidence_for, publish) -> GovernedOperations:
+    if candidates is not None:
+        if not candidates or credential is None or not callable(evidence_for):
+            raise ValidationError("restart candidates require credentials and evidence")
+        return RestartOperations(
+            provider, candidates, credential, evidence_for, publish
+        )
+    if any(
+        option is not None for option in (credential, evidence_for, publish)
+    ) or not all(
+        callable(getattr(provider, name, None))
+        for name in ("labels", "parameters", "guidance", "inspect", "invoke", "lookup")
+    ):
+        raise ValidationError("provide host-bound governed operations")
+    labels = provider.labels()
+    if not labels or len(labels) != len(set(labels)):
+        raise ValidationError("provide distinct host-bound choices")
+    return provider
+
+
+def exact_schema(parameters):
+    types = {str: "string", int: "integer", bool: "boolean"}
+    if not isinstance(parameters, dict) or any(
+        type(v) not in types for v in parameters.values()
+    ):
+        raise ValidationError("framework choices require exact scalar parameters")
+    return {
+        "type": "object",
+        "properties": {
+            k: {"type": types[type(v)], "enum": [v]} for k, v in parameters.items()
+        },
+        "required": list(parameters),
+        "additionalProperties": False,
+    }

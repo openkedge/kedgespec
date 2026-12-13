@@ -8,15 +8,26 @@ Reviewed KedgeSpec `5f7cc00` and the adjacent KedgeFlow M22 checkout `9d43ef3`. 
 
 ## Implementation status
 
-The [development lifecycle](../spec/governance-lifecycle.md#workspace-plan-v04)
-in `0.9.0a5.dev1` implements Phase A locally. Findings 1–3 and their
-reproduction below describe the earlier wheels. The new
-[convergence test](../tests/lifecycle/test_convergence.py) covers four
-profiles and the [walkthrough](../examples/agent-controls-as-code/README.md)
-checks a reviewed repair. Hosted release qualification and phases B–E
-remain separate work.
+The review and findings below describe the original checkout at `5f7cc00`.
+The implementation now spans the local `0.9.0a5` candidate and the
+`0.9.0a6.dev0` development series. The public quickstart remains at a2.
 
-## Decision
+| Phase | Implementation and evidence | Remaining boundary |
+| --- | --- | --- |
+| A · `2f70fdb` | [Local plans](../spec/governance-lifecycle.md#workspace-plan-v04) and [20 cycles per profile](../tests/lifecycle/test_convergence.py). The [walkthrough](../examples/agent-controls-as-code/README.md) verifies reviewed repair. | Local filesystem trust. |
+| B · `da5299a` | [Review and test](guides/review-and-test.md), reproducible [candidate](releases/0.9.0a5.md), 246 installed-wheel tests with no skips. | Hosted replay, protected runner and publication require external configuration. |
+| C · `15627e2` | [One binding](guides/gateway-lifecycle.md). The CLI reached generation 2 after a lost response. It observed the real PostgreSQL authority and sent one install to a simulated gateway. | Separate signed issuer replay passed on the same host. Live authenticated gateway rollout, automatic writer publication and retirement remain outside this result. |
+| D · `2ef7de0` | [Team operation](guides/team-operation.md). Two processes raced on PostgreSQL. One submitted an install, died and was recovered by observation. An older restore and stale writer were refused. | Single binding with separate checkpoint. The gateway and inventory in the race are fixtures. The protected monitoring workflow is opt-in. |
+| E · development | [Operation adapters, package pins and external duties](guides/provider-portability.md). The installed allocation package passed eight scenarios. Delayed and repeated proof preserved one historical escalation. | Zero independent participants. No authorized cross-host topology or independently authored new tool. |
+
+The next external evidence is a consented [three-persona evaluation](milestones/23-independent-adoption.md)
+and a completed [M22 operator handoff](../qualification/remote/m22-environment.example.json).
+Use separate control, consumer and protected target hosts. Keep the peer service
+and PostgreSQL co-located. Record the exact binaries, authorized interruptions,
+revocation, delayed delivery, restore, observer results and operator acceptance.
+Do not infer any of these outcomes from the disposable campaigns.
+
+## Decision at the original review
 
 **Make the next release earn trust in the plan.** A team should be able to review a change in an agent's authority, apply it once, verify what each target adopted, and get a clean second plan. Today the same configuration can produce contradictory coverage reports. A fresh plan can request approval and create a new generation for unchanged controls. Both issues appear before a team needs a remote backend.
 

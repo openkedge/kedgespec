@@ -1,6 +1,6 @@
 # Disposable external composition qualification
 
-Install the candidate KedgeSpec wheel in a separate environment. The native
+Install the candidate KedgeSpec wheel with the team extra in a separate environment. The native
 fixtures take the verified KedgeFlow delivery checkout at
 `9d43ef3cff1c6ed3b39d1a27e1d142874dd9f307`. They verify the pinned provider
 manifest, implementation tree and all three joint issuer/effect evidence
@@ -60,3 +60,9 @@ attempt an update before writer verification, lose the install response and
 recover by query. The writer authority table and peer observer are native. The
 gateway double does not qualify the native control transport or its signatures.
 The replay compares business rows before and after the lifecycle campaign.
+
+The fulfillment campaign replays the original event, rejects an unknown
+duty and a substituted receipt, advances a controlled clock to the deadline,
+reopens the outbox across acknowledgements and submits the same signed late
+fulfillment twice. The report retains one escalation ID and one late outcome.
+The trust key is an ephemeral fixture key. No operator is contacted.

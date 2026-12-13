@@ -46,6 +46,7 @@ def catalog():
             name: {"native_profiles": list(profiles), "joint_evidence": evidence}
             for name, (profiles, evidence) in TIERS.items()
         },
+        "consumer": "signed historical fulfillment and deduplicated escalation outbox",
         "required_enrollment": [
             "exact action descriptor, resource incarnation and target audience",
             "scoped source, resolver and terminal reader",
@@ -56,7 +57,7 @@ def catalog():
             "split-store effect and consumption",
             "normative reservation lease expiry at the protected boundary",
             "independent-host qualification",
-            "durable duty fulfillment and escalation",
+            "native exactly-once escalation delivery",
         ],
     }
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0a6.dev0 — Development
+
+- Introduce [one external gateway binding](docs/guides/gateway-lifecycle.md), a [shared deployment journal](docs/guides/team-operation.md) and [installed provider qualification](docs/guides/provider-portability.md).
+- Add signed historical duty settlement, an escalation outbox and a shared operation interface for the restart and allocation examples. Independent and cross-host evaluations remain open.
+
 ## 0.9.0a5 — Local developer candidate
 
 - Add offline and disposable policy suites, independent workspace comparisons, source locations and a checksum-bound release catalog. [Candidate notes](docs/releases/0.9.0a5.md)

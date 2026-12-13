@@ -7,11 +7,11 @@ from importlib.metadata import PackageNotFoundError, version
 from typing import NotRequired, TypedDict
 
 from ..case import Snapshot
-from ..execution.admission import AdmissionError, LocalRestart
+from ..execution.admission import LocalRestart
 from ..execution.operations import Operation
 from ..provider_kit import Manifest
 from ..serialization import ValidationError
-from .governed import inspect_candidate, invoke_candidate
+from .governed import GovernedOperations, bind, exact_schema
 
 VERSION = "1.2.24"
 MANIFEST = Manifest(
@@ -27,7 +27,7 @@ MANIFEST = Manifest(
     ),
     "operator-supplied governed operation and snapshot",
     "scoped advisory and provider outcome",
-    ("restart_instance@1",),
+    ("restart_instance@1", "resource.allocate_capacity@1"),
     (
         "enrolled local actor",
         "provider-owned evidence acquisition",
@@ -53,11 +53,11 @@ class State(TypedDict):
 
 
 def build_graph(
-    provider: LocalRestart,
-    candidates: Mapping[str, tuple[Operation, Snapshot]],
+    provider: LocalRestart | GovernedOperations,
+    candidates: Mapping[str, tuple[Operation, Snapshot]] | None = None,
     *,
-    credential: bytes,
-    evidence_for: Callable[[Operation], tuple[dict, ...]],
+    credential: bytes | None = None,
+    evidence_for: Callable[[Operation], tuple[dict, ...]] | None = None,
     publish: Callable[[dict], None] | None = None,
 ):
     """Compile a native StateGraph. Credentials and enrolled evidence are host-owned."""
@@ -72,31 +72,25 @@ def build_graph(
             f"BLOCKED_ENVIRONMENT: install kedgespec[langgraph] ({VERSION})"
         ) from exc
 
-    def get(state: State) -> tuple[Operation, Snapshot]:
-        try:
-            return candidates[state["choice"]]
-        except KeyError as exc:
-            raise ValidationError(
-                "graph choice must be one of the supplied candidates"
-            ) from exc
+    operations = bind(provider, candidates, credential, evidence_for, publish)
+    choices = {
+        label: exact_schema(operations.parameters(label))
+        for label in operations.labels()
+    }
+
+    def choice(state):
+        label = state["choice"]
+        if label not in choices or choices[label] != exact_schema(
+            operations.parameters(label)
+        ):
+            raise ValidationError("graph choice must be one of the supplied candidates")
+        return label
 
     def discover(state: State) -> dict:
-        get(state)
-        try:
-            return inspect_candidate(provider, candidates, state["choice"], credential)
-        except AdmissionError as exc:
-            return {"result": {"status": "REFUSED", "code": exc.code}}
+        return operations.inspect(choice(state))
 
     def invoke(state: State) -> dict:
-        operation, _ = get(state)
-        return invoke_candidate(
-            provider,
-            operation,
-            state,
-            credential=credential,
-            evidence_for=evidence_for,
-            publish=publish,
-        )
+        return operations.invoke(choice(state), state)
 
     return (
         StateGraph(State)

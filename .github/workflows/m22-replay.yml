@@ -55,7 +55,7 @@ jobs:
       - name: Install pinned test prerequisites
         run: |
           test "$(git -C product rev-parse HEAD)" = "$DOWNSTREAM"
-          python -m pip install ./product z3-solver==4.15.4.0
+          python -m pip install './product[team]' z3-solver==4.15.4.0
           npm ci --prefix upstream/tests/sdk
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
           cd "$RUNNER_TEMP"

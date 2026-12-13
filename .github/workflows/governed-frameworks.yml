@@ -20,7 +20,21 @@ jobs:
       - run: python -m pip install '.[agents,langgraph]'
       - run: python -m unittest discover -s tests/integration -p 'test_governed_frameworks.py' -v
       - run: python examples/interoperable-agent-governance/demo.py > governed-frameworks.json
+      - name: Exercise the installed allocation provider and lock its offline evidence
+        run: |
+          export KEDGESPEC_MIRROR="$RUNNER_TEMP/mirror"
+          python -m pip wheel --no-deps --wheel-dir "$KEDGESPEC_MIRROR" examples/independent-provider-trial
+          wheel=$(find "$KEDGESPEC_MIRROR" -name '*.whl' -print -quit)
+          python -m pip install --no-index --no-deps "$wheel"
+          sha=$(sha256sum "$wheel" | cut -d ' ' -f 1)
+          kedgespec providers qualify "$(basename "$wheel")" --sha256 "$sha" --module allocation_trial.conformance > installed-provider.json
+          cp -R examples/developer-adoption "$RUNNER_TEMP/work"
+          cd "$RUNNER_TEMP/work"
+          kedgespec lock governance.yaml --providers providers.yaml --execution execution.yaml --package-pin "$(jq -r .id "$GITHUB_WORKSPACE/installed-provider.json")"
+          kedgespec plan --workspace . --format text
       - uses: actions/upload-artifact@v4
         with:
           name: governed-frameworks
-          path: governed-frameworks.json
+          path: |
+            governed-frameworks.json
+            installed-provider.json
