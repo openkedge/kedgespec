@@ -1,5 +1,14 @@
 # Roadmap
 
+## After M23 — Local planning and next priorities
+
+The development build adds [consistent workspace plans](spec/governance-lifecycle.md#workspace-plan-v04)
+and a clean second plan after apply. Next, qualify a reproducible candidate,
+bring one external target through the reviewed workflow and prove two
+operators can manage it safely. The [self-review and improvement
+plan](docs/agent-control-improvement-plan.md) includes reproductions,
+sequencing, release criteria and the independent adoption gates.
+
 ## Milestone 1 — Reference semantics
 
 The v0.1 profile defined mandates, hard policies, tenets, obligations and content-identifiable reference evaluation over supplied cases.
@@ -109,9 +118,18 @@ conditional approval, shared occupancy and a durable duty in one
 provider-owned writer. The original approval-only registrations remain
 available. [M21 report](docs/milestones/21-portable-requirement-composition.md)
 
-## Milestone 22 proposal — External terminal recovery
+## Milestone 22D — External composition in a disposable environment
 
-Qualify terminal non-commit and safe original-operation recovery first,
-then operation-bound shared witnesses and broader native accounting.
-Independent adoption and authorized cross-host qualification remain open.
-[M22 proposal](docs/qualification/22-upstream-composition-proposal.md)
+The development adapter exercised terminal recovery, operation-bound
+witnesses, shared PostgreSQL occupancy and durable duty creation on one
+host. The result applies to the exact reviewed source pair and fixture.
+[Original proposal](docs/qualification/22-upstream-composition-proposal.md) ·
+[M22D evidence and limits](docs/milestones/22d-external-composition.md)
+
+## Milestone 23 — Independent adoption pending
+
+A maintainer replayed the separate allocation consumer. Three independent
+participant evaluations remain open. Cross-host qualification has its own
+environment and evidence requirements.
+[M23 study protocol](docs/milestones/23-independent-adoption.md) ·
+[Cross-host handoff](qualification/remote/m22-environment.example.json)

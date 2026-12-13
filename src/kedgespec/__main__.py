@@ -16,12 +16,13 @@ _REQUIRED_IMPORTS = {
 
 
 def main() -> int:
+    detailed = sys.argv[1:2] == ["plan"] and "--detailed-exitcode" in sys.argv
     if sys.version_info < (3, 11):  # noqa: UP036 - runs before importing supported-version code
         print(
             "kedgespec needs Python 3.11 or newer. Create a virtual environment with a supported interpreter.",
             file=sys.stderr,
         )
-        return 2
+        return 1 if detailed else 2
     try:
         from .cli import main as run
     except ImportError as error:
@@ -35,7 +36,7 @@ def main() -> int:
             "If the installer cannot find a native Cedar wheel, use a supported Python/platform combination.",
             file=sys.stderr,
         )
-        return 2
+        return 1 if detailed else 2
     return run()
 
 

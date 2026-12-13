@@ -23,7 +23,7 @@ from .importers.review import render as render_assessment
 from .language import resolve
 from .lifecycle.apply import apply
 from .lifecycle.approval import LocalApproval
-from .lifecycle.plan import create
+from .lifecycle.plan import ACTIVATIONS, create, render, verify_plan
 from .lifecycle.records import verify_record
 from .lifecycle.recovery import recover
 from .lifecycle.runtime import authorize, observe
@@ -322,7 +322,7 @@ def _lifecycle(args) -> int:
         status = result["status"]
         return (
             0
-            if status in {"DEPLOYED", "ALREADY_APPLIED"}
+            if status in {"DEPLOYED", "ALREADY_APPLIED", "NO_CHANGES"}
             else 3
             if status == "UNSUPPORTED"
             else 4
@@ -391,13 +391,26 @@ def main(argv: list[str] | None = None) -> int:
     compiler.add_argument("--execution", type=Path)
     compiler.add_argument("--unit")
     compiler.add_argument("--lock", type=Path)
-    planner = commands.add_parser("plan", help="compare source and compiled artifacts")
+    planner = commands.add_parser(
+        "plan", help="compare source and compiled artifacts", allow_abbrev=False
+    )
     planner.add_argument("before", type=Path, nargs="?")
     planner.add_argument("after", type=Path, nargs="?")
     planner.add_argument("--providers", type=Path)
     planner.add_argument("--workspace", type=Path)
     planner.add_argument("--out", type=Path)
     planner.add_argument("--finite", action="store_true")
+    planner.add_argument("--format", choices=("json", "text"), default="json")
+    planner.add_argument(
+        "--detailed-exitcode",
+        action="store_true",
+        help="workspace plan exits 0 if clean, 1 on error, 2 for changes, 3 if blocked",
+    )
+    show = commands.add_parser(
+        "show", help="verify and display a saved workspace plan offline"
+    )
+    show.add_argument("plan_file", type=Path)
+    show.add_argument("--format", choices=("text", "json"), default="text")
     planner.add_argument(
         "--review",
         action="store_true",
@@ -417,9 +430,25 @@ def main(argv: list[str] | None = None) -> int:
         "--id", dest="identifier", help="select a single judgment by its full ID"
     )
     developer_cli.arguments(commands, explain)
-    args = parser.parse_args(argv)
+    arguments = sys.argv[1:] if argv is None else argv
+    detailed = arguments[:1] == ["plan"] and "--detailed-exitcode" in arguments
+    try:
+        args = parser.parse_args(arguments)
+    except SystemExit as exc:
+        # argparse uses 2 for malformed commands, which means changes in CI mode.
+        if detailed and exc.code == 2:
+            return 1
+        raise
 
     try:
+        if args.command == "show":
+            plan = read_document(args.plan_file)
+            if args.format == "text":
+                print(render(plan))
+            else:
+                verify_plan(plan)
+                _json(plan)
+            return 0
         if args.command in developer_cli.COMMANDS:
             preview, status = developer_cli.dispatch(args)
             if isinstance(preview, str):
@@ -482,10 +511,14 @@ def main(argv: list[str] | None = None) -> int:
             _json(result.manifest)
             return 0 if result.ready or result.external_compatible else 3
         if args.command == "plan":
+            if not args.workspace and (args.detailed_exitcode or args.format == "text"):
+                raise ValidationError(
+                    "--detailed-exitcode and --format text require --workspace"
+                )
             witnesses = tuple(read_document(path) for path in args.witness)
             if args.workspace:
                 if args.after or args.providers or args.execution or args.unit:
-                    planner.error(
+                    raise ValidationError(
                         "workspace plans use the source and providers configured in the workspace"
                     )
                 plan = create(
@@ -523,7 +556,14 @@ def main(argv: list[str] | None = None) -> int:
                 )
             if args.out:
                 write_json(args.out, plan)
-            _json(plan)
+            if args.format == "text":
+                print(render(plan))
+            else:
+                _json(plan)
+            if args.detailed_exitcode:
+                if plan["disposition"] in ACTIVATIONS:
+                    return 2
+                return 0 if plan["disposition"] == "NO_CHANGES" else 3
             return 0
         document = resolve(args.spec).document
         spec = load_governance(document)
@@ -543,5 +583,5 @@ def main(argv: list[str] | None = None) -> int:
             )
     except (OSError, ValidationError, RecursionError, sqlite3.Error) as exc:
         print(f"kedgespec: {exc}", file=sys.stderr)
-        return 2
+        return 1 if detailed else 2
     return 0

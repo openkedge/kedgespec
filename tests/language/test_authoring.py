@@ -126,6 +126,21 @@ class AuthoringTests(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, "must be a mapping"):
             resolve(self.source)
 
+    def test_repinning_identical_module_semantics_requires_review(self):
+        self.pin()
+        plan = create(self.workspace)
+        LocalApproval().approve(self.workspace, plan, plan["id"])
+        self.assertEqual(apply(self.workspace, plan)["status"], "DEPLOYED")
+        clean = create(self.workspace)
+        self.assertEqual(clean["disposition"], "NO_CHANGES")
+        module = self.root / "modules" / "autonomous-sre.yaml"
+        module.write_text(module.read_text() + "\n# reviewed new dependency bytes\n")
+        self.pin()
+        changed = create(self.workspace)
+        self.assertEqual(changed["compilation"], clean["compilation"])
+        self.assertEqual(changed["disposition"], "UPDATE")
+        self.assertEqual(apply(self.workspace, clean)["status"], "STALE_PLAN")
+
     def test_lock_blocks_changed_module_provider_and_approved_plan(self):
         self.pin()
         plan = create(self.workspace)

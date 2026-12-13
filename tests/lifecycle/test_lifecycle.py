@@ -75,10 +75,128 @@ class LifecycleTests(unittest.TestCase):
             "PROVIDER_VERIFIED", {item["event"] for item in result["records"]}
         )
 
+    def test_clean_plan_preserves_verified_deployment_without_approval(self):
+        first = self.approved()
+        self.assertEqual(first["disposition"], "CREATE")
+        apply(self.workspace, first)
+        state = self.store.read()
+        pointer = self.workspace.pointer.read_bytes()
+        for review in (False, True):
+            plan = create(self.workspace, include_review=review)
+            self.assertEqual(plan["disposition"], "NO_CHANGES")
+            self.assertEqual(plan["activation"]["operations"], [])
+            self.assertEqual(plan["approval"]["status"], "NOT_REQUIRED")
+            with self.assertRaisesRegex(ValidationError, "NO_CHANGES"):
+                self.approval.approve(self.workspace, plan, plan["id"])
+            with patch("kedgespec.lifecycle.apply._stage") as stage:
+                self.assertEqual(apply(self.workspace, plan)["status"], "NO_CHANGES")
+                stage.assert_not_called()
+            self.assertEqual(self.store.read(), state)
+            self.assertEqual(self.workspace.pointer.read_bytes(), pointer)
+        self.source_update({**self.source, "revision": "changed"})
+        self.assertEqual(apply(self.workspace, plan)["status"], "STALE_PLAN")
+        self.assertEqual(create(self.workspace)["disposition"], "UPDATE")
+
+    def test_coverage_uses_actual_execution_profile_and_recorded_baseline(self):
+        work = initialize(self.root / "effect", execution=True)
+        sample = ROOT / "compositional-governance"
+        for name, file in (
+            ("source", "governance.json"),
+            ("execution", "provider.json"),
+        ):
+            work.path(name).write_bytes((sample / file).read_bytes())
+        plain, review = create(work), create(work, include_review=True)
+        self.assertEqual(plain["changes"]["coverage"], review["changes"]["coverage"])
+        self.assertEqual(
+            plain["changes"]["coverage"]["after"], "READY_FOR_EFFECT_ADMISSION"
+        )
+        self.assertEqual(plain["changes"]["coverage"]["unresolved"], [])
+        self.approval.approve(work, plain, plain["id"])
+        self.assertEqual(apply(work, plain)["status"], "DEPLOYED")
+        self.assertEqual(create(work)["disposition"], "NO_CHANGES")
+        provider = work.execution()
+        del provider["requirement_composition"]
+        write_json(work.path("execution"), provider)
+        blocked = create(work, include_review=True)
+        self.assertEqual(blocked["disposition"], "BLOCKED")
+        self.assertEqual(
+            blocked["changes"]["coverage"]["before"], "READY_FOR_EFFECT_ADMISSION"
+        )
+        self.assertEqual(blocked["changes"]["coverage"]["after"], "ANALYSIS_ONLY")
+        self.assertEqual(
+            blocked["changes"]["coverage"]["unresolved"], blocked["unsupported"]
+        )
+
+    def test_missing_baseline_repairs_artifact_without_inventing_authority_diff(self):
+        self.deploy()
+        release = self.store.read()["deployed"]["pointer"]["release"]
+        (self.workspace.release_dir(release) / "source.nir.json").unlink()
+        plan = create(self.workspace, include_review=True)
+        self.assertEqual(plan["disposition"], "REPAIR")
+        self.assertEqual(
+            plan["changes"]["review"]["status"], "BASELINE_SOURCE_UNAVAILABLE"
+        )
+        self.assertEqual(
+            plan["changes"]["coverage"]["after"], plan["manifest"]["deployment_status"]
+        )
+        self.deploy()
+        self.assertEqual(create(self.workspace)["disposition"], "NO_CHANGES")
+
+    def test_legacy_generation_requires_one_review_and_old_plan_cannot_be_reapproved(
+        self,
+    ):
+        # Simulate a generation verified by a writer that did not journal input pins.
+        first = self.approved()
+        with patch("kedgespec.lifecycle.apply.deployment_inputs", return_value=None):
+            self.assertEqual(apply(self.workspace, first)["status"], "DEPLOYED")
+        update = create(self.workspace)
+        self.assertEqual(update["disposition"], "UPDATE")
+        self.assertEqual(update["changes"]["changes"]["inputs"], ["UNRECORDED_INPUTS"])
+        self.deploy()
+        self.assertEqual(create(self.workspace)["disposition"], "NO_CHANGES")
+        legacy = {**first, "version": "0.3"}
+        with self.assertRaisesRegex(ValidationError, "replanning"):
+            self.approval.approve(self.workspace, legacy, legacy["id"])
+        with self.assertRaisesRegex(ValidationError, "replanning"):
+            apply(self.workspace, legacy)
+
+    def test_config_only_edit_is_reviewable_even_if_artifacts_match(self):
+        self.deploy()
+        plan = create(self.workspace)
+        config = {**self.workspace.config, "source": "renamed.yaml"}
+        self.workspace.path("source").rename(self.workspace.root / "renamed.yaml")
+        write_json(self.workspace.root / "workspace.yaml", config)
+        work = Workspace.load(self.workspace.root)
+        update = create(work)
+        self.assertEqual(update["compilation"], plan["compilation"])
+        self.assertEqual(update["disposition"], "UPDATE")
+        self.assertEqual(update["changes"]["changes"]["inputs"], ["workspace"])
+        self.assertEqual(apply(work, plan)["status"], "STALE_PLAN")
+        self.assertEqual(apply(work, update)["status"], "APPROVAL_REQUIRED")
+
+    def test_provider_input_change_alone_cannot_silently_converge(self):
+        self.deploy()
+        providers = self.workspace.providers()
+        providers["providers"].reverse()
+        write_json(self.workspace.path("providers"), providers)
+        update = create(self.workspace)
+        self.assertEqual(update["disposition"], "UPDATE")
+        self.assertEqual(update["changes"]["changes"]["inputs"], ["providers"])
+        self.assertEqual(apply(self.workspace, update)["status"], "APPROVAL_REQUIRED")
+        self.deploy()
+        self.assertEqual(create(self.workspace)["disposition"], "NO_CHANGES")
+
+    def test_misleading_operation_list_fails_even_when_rehashed(self):
+        plan = create(self.workspace)
+        plan["activation"]["operations"].clear()
+        plan["id"] = digest({k: v for k, v in plan.items() if k != "id"})
+        with self.assertRaisesRegex(ValidationError, "disposition"):
+            self.approval.approve(self.workspace, plan, plan["id"])
+
     def test_tampered_plan_and_rehashed_unapproved_plan_are_rejected(self):
         plan = self.approved()
         altered = deepcopy(plan)
-        altered["activation"]["operations"].clear()
+        altered["changes"]["authority"]["scope"] = "unapproved change"
         with self.assertRaisesRegex(ValidationError, "plan identity"):
             apply(self.workspace, altered)
         altered["id"] = digest(
@@ -99,7 +217,7 @@ class LifecycleTests(unittest.TestCase):
         cfg["providers"].reverse()
         write_json(self.workspace.path("providers"), cfg)
         self.deploy()
-        next_plan = self.approved()
+        next_plan = create(self.workspace)
         release = self.workspace.release_dir(
             self.store.read()["deployed"]["pointer"]["release"]
         )
@@ -175,6 +293,10 @@ class LifecycleTests(unittest.TestCase):
             apply(self.workspace, plan)
         reloaded = Workspace.load(self.workspace.root)
         self.assertEqual("PREPARING", StateStore(reloaded).read()["pending"]["phase"])
+        blocked = create(reloaded)
+        self.assertEqual(blocked["disposition"], "RECOVERY_REQUIRED")
+        with self.assertRaisesRegex(ValidationError, "RECOVERY_REQUIRED"):
+            self.approval.approve(reloaded, blocked, blocked["id"])
         self.assertEqual("ABORTED", recover(reloaded)["status"])
         self.assertFalse(self.workspace.pointer.exists())
         self.assertEqual("DEPLOYED", apply(reloaded, plan)["status"])
@@ -259,8 +381,12 @@ class LifecycleTests(unittest.TestCase):
         pointer = self.workspace.pointer.read_bytes()
         unsupported = read_document(ROOT / "autonomous-sre" / "governance.yaml")
         self.source_update(unsupported)
-        plan = self.approved()
+        plan = create(self.workspace)
         self.assertEqual("BLOCKED", plan["activation"]["status"])
+        self.assertEqual("BLOCKED", plan["disposition"])
+        with self.assertRaisesRegex(ValidationError, "BLOCKED"):
+            self.approval.approve(self.workspace, plan, plan["id"])
+        self.assertIsNone(self.store.approval(plan["id"]))
         with patch(
             "kedgespec.lifecycle.apply._stage",
             side_effect=AssertionError("unexpected preparation"),
@@ -433,6 +559,37 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(
             "IN_SYNC", json.loads(cli("drift", "--workspace", root))["status"]
         )
+        clean_path = self.root / "clean.json"
+        clean = cli(
+            "plan",
+            "--workspace",
+            root,
+            "--out",
+            clean_path,
+            "--format",
+            "text",
+            "--detailed-exitcode",
+        )
+        self.assertIn("NO_CHANGES", clean)
+        self.assertEqual(
+            json.loads(cli("apply", clean_path, "--workspace", root))["generation"], 1
+        )
+        write_json(root / "governance.yaml", {**self.source, "revision": "new"})
+        # Show is an offline reading of the saved document, regardless of later edits.
+        self.assertEqual(clean, cli("show", clean_path))
+        self.assertEqual(plan, json.loads(cli("show", plan_path, "--format", "json")))
+        flags = ["plan", "--workspace", root, "--detailed-exitcode"]
+        self.assertEqual(json.loads(cli(*flags, expected=2))["disposition"], "UPDATE")
+        write_json(
+            root / "governance.yaml",
+            read_document(ROOT / "autonomous-sre" / "governance.yaml"),
+        )
+        blocked = json.loads(cli(*flags, expected=3))
+        self.assertEqual(blocked["disposition"], "BLOCKED")
+        self.assertEqual(json.loads(cli("plan", "--workspace", root)), blocked)
+        write_json(root / "governance.yaml", {})
+        cli(*flags, expected=1)
+        cli(*flags, "--invalid", expected=1)
         report_path = self.root / "records.json"
         report_path.write_text(cli("records", "--workspace", root), encoding="utf-8")
         summary = cli("explain", report_path)

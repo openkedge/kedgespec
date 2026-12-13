@@ -127,6 +127,29 @@ class StateStore:
             ).fetchone()
         return json.loads(row[0]) if row else None
 
+    def verified_inputs(self, deployment: dict) -> dict | None:
+        """Look up the input pins anchored by this generation's verification record."""
+        with self._db() as db:
+            row = db.execute(
+                "SELECT payload FROM records WHERE id = ?",
+                (deployment["verified_record"],),
+            ).fetchone()
+        if row is None:
+            raise ValidationError("deployment verification record is missing")
+        item = json.loads(row[0])
+        verify_record(item)
+        pointer = deployment["pointer"]
+        if (
+            item["id"] != deployment["verified_record"]
+            or item["event"] != "DEPLOYMENT_VERIFIED"
+            or item["workspace"] != self.workspace.id
+            or item["generation"] != pointer["generation"]
+            or item["plan"] != pointer["plan"]
+        ):
+            raise ValidationError("verification record does not match this deployment")
+        # Existing generations predate input pins and need one reviewed update.
+        return item["detail"].get("inputs")
+
     def records(self) -> list[dict]:
         with self._db() as db:
             return [

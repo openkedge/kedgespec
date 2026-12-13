@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0a5.dev1 — Unreleased
+
+- Use one provider coverage comparison for plain and reviewed workspace plans.
+- Add clean plans, explicit repair and recovery results, offline `show`, text summaries and opt-in CI exit codes.
+- Refuse approval for clean and blocked plans. Regenerate saved v0.3 plans and review the first update for older deployments. [Lifecycle and migration](spec/governance-lifecycle.md#workspace-plan-v04)
+
 ## 0.9.0a3 — Developer prerelease candidate
 
 - Assign a new package version to the post-M18A source. Preserve the published `0.9.0a2` tag and artifacts.

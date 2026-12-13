@@ -59,6 +59,9 @@ obligations:
 ```
 
 Save the example as `governance.yaml` and run `kedgespec validate governance.yaml`.
+This example illustrates the language. The default stateless workspace cannot
+track the recovery duty. For a runnable scenario with matching provider
+configuration, see the [local walkthrough](#local-walkthrough-development-build).
 
 ## Why cross-plane control?
 
@@ -108,6 +111,29 @@ The examples bundle runs against the installed package with local fixture data.
 
 Use a pinned source preview or contributor checkout to test development
 changes. [Installation options](docs/guides/adoption/README.md#source-preview-and-contributor-installation)
+
+### Local walkthrough (development build)
+
+Use a checkout of this revision with its installed package, or the matching
+development wheel and extracted examples bundle. The following commands
+require `0.9.0a5.dev1` and are separate from the published a2 quickstart.
+Run from the directory containing `examples/`.
+
+```sh
+kedgespec --version
+run=$(mktemp -d)
+python examples/agent-controls-as-code/demo.py --out "$run"
+kedgespec show "$run/initial.plan.json"
+kedgespec show "$run/reconciled.plan.json"
+kedgespec plan --workspace "$run/workspace" --format text --detailed-exitcode
+```
+
+The disposable fixture approves its own local deployments. It shows a
+prohibited tool at preflight, two committed restarts, recovery of a lost
+reply and reviewed repair of injected drift. The last command reports
+`NO_CHANGES` at generation 4. A clean plan needs no approval.
+[Walkthrough and cleanup](examples/agent-controls-as-code/README.md) ·
+[Plan results and exit codes](spec/governance-lifecycle.md#workspace-plan-v04)
 
 ## What belongs in the declaration?
 

@@ -3,7 +3,7 @@
 from typing import Protocol
 
 from ..serialization import ValidationError
-from .plan import verify_plan
+from .plan import ACTIVATIONS, verify_plan
 from .records import record, verify_record
 from .state import StateStore
 from .workspace import Workspace
@@ -31,6 +31,10 @@ class LocalApproval:
         if plan["workspace"] != workspace.identity or confirmed != plan["id"]:
             raise ValidationError(
                 "approval must explicitly identify this workspace and exact saved plan"
+            )
+        if plan["disposition"] not in ACTIVATIONS:
+            raise ValidationError(
+                f"{plan['disposition']} plans cannot be approved for deployment"
             )
         store = StateStore(workspace)
         with store.locked():

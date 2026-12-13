@@ -7,8 +7,9 @@ from ..adapters.harness import RULE_GROUPS
 from ..case import load_case
 from ..evaluation import evaluate
 from ..judgments import JudgmentType, Verdict, reference_profile
+from ..nir import Governance
 from .analysis import MandatoryRule, analyze_rule, walk
-from .pipeline import compile_governance
+from .pipeline import Compilation, compile_governance
 
 
 def _changes(before: dict, after: dict) -> dict:
@@ -178,7 +179,7 @@ def _review(before, after, old_manifest, new_manifest, plan):
     }
     affected: dict[str, set[str]] = {}
     for manifest in (old_manifest, new_manifest):
-        for mapping in manifest["rule_mappings"]:
+        for mapping in manifest.get("rule_mappings", ()):
             if mapping["artifact"] in changed_artifacts:
                 affected.setdefault(mapping["rule"], set()).add(mapping["artifact"])
 
@@ -271,6 +272,31 @@ def _review(before, after, old_manifest, new_manifest, plan):
     }
 
 
+def projection_changes(old: dict, new: dict) -> dict:
+    """Compare the actual manifests even when a prior source is unavailable."""
+    changes = {}
+
+    def capabilities(manifest) -> dict:
+        return {
+            (item["rule"], item.get("requirement", ""), item["capability"]): item
+            for item in manifest.get("assignments", ())
+        }
+
+    changes["capabilities"] = {
+        name: [
+            {"rule": rule, "requirement": req or None, "capability": cap}
+            for rule, req, cap in entries
+        ]
+        for name, entries in _changes(capabilities(old), capabilities(new)).items()
+    }
+    changes["artifacts"] = _changes(
+        {item["name"]: item["digest"] for item in old.get("artifacts", ())},
+        {item["name"]: item["digest"] for item in new["artifacts"]},
+    )
+
+    return changes
+
+
 def transition(
     before: dict,
     after: dict,
@@ -286,6 +312,32 @@ def transition(
         compile_governance(before, providers, execution=execution, unit=unit),
         compile_governance(after, providers, execution=execution, unit=unit),
     )
+    plan = compare(
+        before,
+        after,
+        old.spec,
+        old.manifest,
+        new,
+        witnesses=witnesses,
+        finite=finite,
+        include_review=include_review,
+    )
+    plan["coverage"]["basis"] = "SHARED_PROVIDER_CONFIGURATION"
+    return plan
+
+
+def compare(
+    before: dict,
+    after: dict,
+    old_spec: Governance,
+    old_manifest: dict,
+    new: Compilation,
+    *,
+    witnesses: tuple[dict, ...],
+    finite: bool,
+    include_review: bool,
+) -> dict:
+    """Compare source semantics separately from historical provider coverage."""
     changes = {
         group: _changes(_rules(before, group), _rules(after, group))
         for group in RULE_GROUPS
@@ -303,23 +355,7 @@ def transition(
         ).items()
     }
 
-    def capabilities(result) -> dict:
-        return {
-            (item["rule"], item.get("requirement", ""), item["capability"]): item
-            for item in result.manifest["assignments"]
-        }
-
-    changes["capabilities"] = {
-        name: [
-            {"rule": rule, "requirement": req or None, "capability": cap}
-            for rule, req, cap in entries
-        ]
-        for name, entries in _changes(capabilities(old), capabilities(new)).items()
-    }
-    changes["artifacts"] = _changes(
-        {item["name"]: item["digest"] for item in old.manifest["artifacts"]},
-        {item["name"]: item["digest"] for item in new.manifest["artifacts"]},
-    )
+    changes.update(projection_changes(old_manifest, new.manifest))
 
     equivalent_inputs = before["facts"] == after["facts"] and all(
         _authority_rules(before, group) == _authority_rules(after, group)
@@ -337,7 +373,7 @@ def transition(
         "witnesses": authority_witnesses,
     }
     if finite:
-        generated, coverage = _finite_witnesses(old.spec, new.spec)
+        generated, coverage = _finite_witnesses(old_spec, new.spec)
         authority["finite_comparison"] = coverage
         witnesses = (*witnesses, *generated)
         authority["dimensions"] = {
@@ -370,7 +406,7 @@ def transition(
                 for item in evaluate(spec, case, profile=reference_profile("0.2"))
                 if item.type is JudgmentType.AUTHORIZATION
             )
-            for spec in (old.spec, new.spec)
+            for spec in (old_spec, new.spec)
         )
         decisions = (lhs.verdict, rhs.verdict)
         if decisions == (Verdict.NOT_AUTHORIZED, Verdict.AUTHORIZED):
@@ -396,16 +432,18 @@ def transition(
     plan = {
         "version": "0.2",
         "assurance": "STRUCTURAL_CHANGE",
-        "before": old.manifest["governance"],
+        "before": old_manifest.get(
+            "governance", {"revision": old_spec.revision, "digest": old_spec.digest}
+        ),
         "after": new.manifest["governance"],
         "changes": changes,
         "authority": authority,
         "coverage": {
-            "before": old.manifest["deployment_status"],
+            "before": old_manifest.get("deployment_status"),
             "after": new.manifest["deployment_status"],
             "unresolved": new.manifest["unsupported"],
         },
     }
     if include_review:
-        plan["review"] = _review(before, after, old.manifest, new.manifest, plan)
+        plan["review"] = _review(before, after, old_manifest, new.manifest, plan)
     return plan

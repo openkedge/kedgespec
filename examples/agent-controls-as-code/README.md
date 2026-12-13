@@ -20,3 +20,22 @@ kedgespec drift --workspace build/preview/workspace
 ```
 
 The fixture imports sibling examples and the adjacent modules directory. Extract the whole example bundle if those files are absent. If an output directory already has fixture state, choose a new path. If wheel installation reports Cedar unavailable, verify the interpreter and platform have a compatible cedarpy 4.12.2 distribution. [Developer quickstart](../../docs/guides/developer-preview.md)
+
+## Inspect the saved plans with the development CLI
+
+With the matching `0.9.0a5.dev1` build, run these commands after the demo.
+
+```sh
+kedgespec show build/preview/initial.plan.json
+kedgespec show build/preview/reconciled.plan.json
+kedgespec show build/preview/clean.plan.json
+kedgespec plan --workspace build/preview/workspace --format text --detailed-exitcode
+```
+
+Expect `CREATE`, `REPAIR`, `NO_CHANGES` and `NO_CHANGES`. The last two
+results refer to the same verified generation. The fixture checks the harness
+denial under `sre.preserve-customer-data` and separately exercises native
+capacity refusals and protected effects. Inspect `denied_preflight`,
+`reconciled_receipt` and `final_plan` in `demonstration.json`.
+Omit `--out` for automatic cleanup. If you keep the output, remove only
+the disposable run directory after inspection.

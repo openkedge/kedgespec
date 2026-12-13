@@ -8,7 +8,16 @@ from uuid import uuid4
 from ..compiler.pipeline import Compilation, read_compilation
 from ..serialization import ValidationError, digest
 from .approval import ApprovalVerifier, LocalApproval, verify_approval
-from .plan import budget_impacts, compatibility, desired, verify_plan
+from .drift import findings
+from .plan import (
+    budget_impacts,
+    compatibility,
+    deployment_inputs,
+    desired,
+    disposition,
+    input_changes,
+    verify_plan,
+)
 from .providers import (
     PreparedProvider,
     inspect,
@@ -198,7 +207,10 @@ def _finalize(
         artifacts=(pointer["compilation"],),
         evidence=(digest(observed),),
         dependencies=tuple(entry["id"] for entry in verified),
-        detail={"activation": "local_atomic_pointer"},
+        detail={
+            "activation": "local_atomic_pointer",
+            "inputs": deployment_inputs(plan),
+        },
     )
     current = {
         **state,
@@ -274,11 +286,6 @@ def apply(
                 "The workspace configuration differs.",
                 stale=True,
             )
-        try:
-            approval_verifier = verifier or LocalApproval()
-            approval = verify_approval(approval_verifier, workspace, plan)
-        except ValidationError as exc:
-            return _reject(store, state, plan, "APPROVAL_REQUIRED", str(exc))
         if state["pending"] is not None:
             return _reject(
                 store,
@@ -287,6 +294,25 @@ def apply(
                 "RECOVERY_REQUIRED",
                 "A prior activation must be resolved.",
             )
+        action = plan["disposition"]
+        if action == "RECOVERY_REQUIRED":
+            return _reject(
+                store, state, plan, "STALE_PLAN", "Replan after recovery.", stale=True
+            )
+        if action == "BLOCKED":
+            return _reject(
+                store,
+                state,
+                plan,
+                "UNSUPPORTED",
+                "The saved plan has unresolved requirements.",
+            )
+        if action != "NO_CHANGES":
+            try:
+                approval_verifier = verifier or LocalApproval()
+                approval = verify_approval(approval_verifier, workspace, plan)
+            except ValidationError as exc:
+                return _reject(store, state, plan, "APPROVAL_REQUIRED", str(exc))
         try:
             _, config, compiled, resolved = desired(workspace)
         except (ValidationError, OSError) as exc:
@@ -313,13 +339,11 @@ def apply(
                 "Source, provider configuration, or compiled artifacts changed.",
                 stale=True,
             )
-        if (
-            plan["activation"]["status"] != "READY"
-            or plan["unsupported"]
-            or compatibility(workspace, compiled)
-            or budget_impacts(workspace, compiled)
-            != plan["changes"]["changes"].get("budget_impacts", [])
-        ):
+        impacts = budget_impacts(workspace, compiled)
+        planned_changes = plan["changes"]["changes"]
+        if compatibility(
+            workspace, compiled, impacts
+        ) or impacts != planned_changes.get("budget_impacts", []):
             return _reject(
                 store,
                 state,
@@ -351,6 +375,22 @@ def apply(
                 "Deployment generation or observed state changed.",
                 stale=True,
             )
+
+        if (
+            findings(workspace, state, observed) != plan["drift"]
+            or input_changes(store, state, plan) != planned_changes["inputs"]
+            or disposition(state, plan) != action
+        ):
+            return _reject(
+                store,
+                state,
+                plan,
+                "STALE_PLAN",
+                "Deployment disposition changed.",
+                stale=True,
+            )
+        if action == "NO_CHANGES":
+            return _result("NO_CHANGES", state)
 
         pointer = {
             "workspace": workspace.id,

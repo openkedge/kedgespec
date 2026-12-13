@@ -142,7 +142,7 @@ def demo(output: Path) -> None:
     write_json(workspace.path("source"), full)
     blocked = create(workspace)
     write_json(output / "unsupported.plan.json", blocked)
-    approval.approve(workspace, blocked, blocked["id"])
+    assert blocked["approval"]["status"] == "BLOCKED"
     unsupported = apply(workspace, blocked)
     assert (
         unsupported["status"] == "UNSUPPORTED"

@@ -85,6 +85,12 @@ def demo(directory: Path) -> dict:
         fleet.operation(actor, index)
         for index, actor in enumerate(("incident", "deployment", "maintenance"), 1)
     ]
+    denied = harness.preflight(
+        {**ready[0][0].action, "type": "delete_customer_data"},
+        fleet.snapshot(ready[0][0]),
+    ).to_dict()
+    assert denied["verdict"] == "INFEASIBLE_AT_SNAPSHOT"
+    assert "sre.preserve-customer-data" in denied["rule_references"]
     gate = Barrier(3)
 
     def bid(candidate):
@@ -180,10 +186,19 @@ def demo(directory: Path) -> dict:
     drift = observe(workspace, persist=True)
     assert drift["status"] == "DRIFT"
     repaired = adopt("reconciled")
+    assert repaired["disposition"] == "REPAIR"
     assert repaired["expected_generation"] > initial["expected_generation"]
+    clean = create(workspace, include_review=True)
+    assert clean["disposition"] == "NO_CHANGES"
+    write_json(directory / "clean.plan.json", clean)
+    unchanged = apply(workspace, clean)
+    assert unchanged["status"] == "NO_CHANGES"
+    assert unchanged["generation"] == repaired["expected_generation"] + 1
 
     result = {
         "status": "PASSED_LOCAL_FLAGSHIP",
+        "denied_preflight": denied,
+        "final_plan": unchanged,
         "capacity_limit": 6,
         "requests": 3,
         "capacity_refusals": 2,
@@ -199,6 +214,9 @@ def demo(directory: Path) -> dict:
     }
     write_json(directory / "demonstration.json", result)
     print(
+        "Harness preflight rejected delete_customer_data under sre.preserve-customer-data."
+    )
+    print(
         "Locked modules deployed. Three agents requested capacity. Two received authoritative refusals."
     )
     print(
@@ -210,6 +228,8 @@ def demo(directory: Path) -> dict:
     print(
         "The local deployment reported artifact drift. An approved redeployment restored synchronization."
     )
+    print(f"Recovered receipt {result['reconciled_receipt']}")
+    print(f"NO_CHANGES  Verified generation {unchanged['generation']} remains active.")
     return result
 
 
