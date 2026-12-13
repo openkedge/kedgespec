@@ -21,12 +21,11 @@ from .importers import rego as import_rego
 from .importers.review import assess
 from .importers.review import render as render_assessment
 from .language import resolve
-from .lifecycle import review
-from .lifecycle.apply import apply
+from .lifecycle import binding_cli, review
 from .lifecycle.approval import LocalApproval
+from .lifecycle.groups import LocalGroup
 from .lifecycle.plan import ACTIVATIONS, create, render, verify_plan
 from .lifecycle.records import verify_record
-from .lifecycle.recovery import recover
 from .lifecycle.runtime import authorize, observe
 from .lifecycle.state import StateStore
 from .lifecycle.workspace import Workspace, initialize, write_json
@@ -318,7 +317,7 @@ def _lifecycle(args) -> int:
         )
         return 0
     if args.command == "apply":
-        result = apply(workspace, read_document(args.plan_file))
+        result = LocalGroup(workspace).activate(read_document(args.plan_file))
         _json(result)
         status = result["status"]
         return (
@@ -349,7 +348,7 @@ def _lifecycle(args) -> int:
             else 0
         )
     if args.command == "recover":
-        result = recover(workspace)
+        result = LocalGroup(workspace).recover()
         _json(result)
         return 4 if result["status"] == "RECOVERY_REQUIRED" else 0
     if args.command == "authorize":
@@ -441,8 +440,11 @@ def main(argv: list[str] | None = None) -> int:
         "--id", dest="identifier", help="select a single judgment by its full ID"
     )
     developer_cli.arguments(commands, explain)
+    binding_cli.arguments(commands)
     arguments = sys.argv[1:] if argv is None else argv
-    detailed = arguments[:1] == ["plan"] and "--detailed-exitcode" in arguments
+    detailed = (
+        arguments[:1] == ["plan"] or arguments[:2] == ["binding", "plan"]
+    ) and "--detailed-exitcode" in arguments
     try:
         args = parser.parse_args(arguments)
     except SystemExit as exc:
@@ -452,6 +454,10 @@ def main(argv: list[str] | None = None) -> int:
         raise
 
     try:
+        if args.command in ("binding", "state"):
+            summary, status = binding_cli.run(args)
+            _json(summary)
+            return status
         if args.command == "review":
             summary, status = review.run(args)
             _json(summary)

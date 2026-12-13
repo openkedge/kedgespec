@@ -65,6 +65,22 @@ class LocalPeer:
             return "'" + text.replace("'", "''") + "'::" + kind
 
         arguments = ",".join(literal(arg) for arg in args)
+        return self._query(f"SELECT {function}({arguments});")
+
+    def authority(self, tenant, resource):
+        """Read the installed floor via a separately enrolled observer role."""
+
+        def literal(value):
+            if not isinstance(value, str) or "\x00" in value or len(value) > 512:
+                raise ValidationError("invalid authority observation scope")
+            return "'" + value.replace("'", "''") + "'"
+
+        return self._query(
+            "SELECT acknowledgement FROM kf_composition.authority WHERE "
+            f"tenant={literal(tenant)} AND resource_id={literal(resource)};"
+        )
+
+    def _query(self, statement):
         env = {
             name: value
             for name, value in os.environ.items()
@@ -91,7 +107,7 @@ class LocalPeer:
             capture_output=True,
             timeout=15,
             check=False,
-            input=f"SET standard_conforming_strings=on;\nSELECT {function}({arguments});\n",
+            input=f"SET standard_conforming_strings=on;\n{statement}\n",
         )
         if result.returncode:
             raise OSError("scoped native query refused or unavailable")

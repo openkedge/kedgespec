@@ -12,6 +12,8 @@ from .workspace import VERSION, Workspace
 
 class StateStore:
     def __init__(self, workspace: Workspace):
+        if "binding" in workspace.config:
+            raise ValidationError("external workspaces require the binding lifecycle")
         self.workspace = workspace
         self.root = workspace.path("state_dir")
 

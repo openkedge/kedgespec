@@ -53,3 +53,10 @@ Use the installed adapter from an authenticated client authorized for the
 provider's existing admission and issuance endpoints. The catalog and
 configuration tooling operate on data files and do not start an executable
 provider. The cross-host handoff remains separately gated.
+
+The SQL replay also starts a private fault-injection gateway using synthetic
+control envelopes. It launches separate CLI processes to adopt the installation,
+attempt an update before writer verification, lose the install response and
+recover by query. The writer authority table and peer observer are native. The
+gateway double does not qualify the native control transport or its signatures.
+The replay compares business rows before and after the lifecycle campaign.

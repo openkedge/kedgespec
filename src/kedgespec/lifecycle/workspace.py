@@ -82,7 +82,10 @@ class Workspace:
         if "execution" not in self.config:
             return None
         profile = read_document(self.path("execution"))
-        validate_structure("execution-provider-config", profile, "0.4")
+        if self.config["version"] == "0.5":
+            validate_structure("external-provider-config", profile, "0.5")
+        else:
+            validate_structure("execution-provider-config", profile, "0.4")
         return profile
 
     def path(self, entry: str) -> Path:

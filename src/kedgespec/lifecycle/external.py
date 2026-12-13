@@ -162,7 +162,13 @@ def inspect(send: SendControl) -> dict:
     }
 
 
-def prepare(compiled: Compilation, observed: dict, signed: dict[str, str]) -> dict:
+def prepare(
+    compiled: Compilation,
+    observed: dict,
+    signed: dict[str, str],
+    *,
+    existing: bool = False,
+) -> dict:
     if not compiled.external_compatible:
         raise ValidationError(
             "external preparation requires verified static compatibility"
@@ -190,6 +196,14 @@ def prepare(compiled: Compilation, observed: dict, signed: dict[str, str]) -> di
     adapter = scope["adapter_contract"]
     prior = observed["installation_payload"]
     prior_revision = prior["revision"] if prior else 0
+    if existing:
+        if (
+            not prior
+            or install_pin != observed["installation"]["digest"]
+            or prior != install
+        ):
+            raise ValidationError("adoption must match the installed signed record")
+        prior_revision -= 1
     if prior is not None:
         current_registration = prior["registration"]
         if (

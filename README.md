@@ -154,6 +154,8 @@ rules, evidence and execution outcomes.
 
 ## Provider coverage
 
+[Manage an enrolled KedgeFlow gateway](docs/guides/gateway-lifecycle.md) with a separate PostgreSQL authority observer in the development build.
+
 - **Authorization and agent integration.** Native Cedar, a restricted OPA
   snapshot profile, and optional OpenAI Agents SDK and LangGraph integrations.
   [Compatibility matrix](docs/interoperability/compatibility.md)

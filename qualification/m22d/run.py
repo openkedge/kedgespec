@@ -637,7 +637,13 @@ def campaign(upstream, directory):
     sql(f"SELECT kf_composition.install_authority({literal(rollover)});")
     assert "target authority" in effect(new, floor, refuse=True)
     assert native.outcome(new, reader, original_reader)["receipt"] == committed_receipt
+    import gateway
+
+    before = {name: physical(name) for name in names}
+    lifecycle = gateway.campaign(directory / "gateway", inputs, endpoint, sql, literal)
+    assert before == {name: physical(name) for name in names}
     return {
+        "gateway_lifecycle": lifecycle,
         "status": "PASSED_DISPOSABLE_CONSUMER",
         "profile": "postgres-occupancy",
         "evidence": {
