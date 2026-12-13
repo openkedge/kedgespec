@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.9.0a5.dev1 — Unreleased
+## 0.9.0a5 — Local developer candidate
+
+- Add offline and disposable policy suites, independent workspace comparisons, source locations and a checksum-bound release catalog. [Candidate notes](docs/releases/0.9.0a5.md)
 
 - Use one provider coverage comparison for plain and reviewed workspace plans.
 - Add clean plans, explicit repair and recovery results, offline `show`, text summaries and opt-in CI exit codes.

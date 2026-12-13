@@ -1,0 +1,47 @@
+name: Apply an exact reviewed environment plan
+on:
+  workflow_dispatch:
+    inputs:
+      review_run:
+        description: Successful governance-review run for the proposed inputs
+        required: true
+      plan_id:
+        description: Exact reviewed deployment plan ID from the target operator
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  deploy:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: [self-hosted, kedgespec-operator]
+    environment: kedgespec-deployment
+    concurrency: kedgespec-deployment
+    env:
+      TARGET: ${{ vars.KEDGESPEC_TARGET }}
+      EXACT: ${{ inputs.plan_id }}
+      RUN_ID: ${{ inputs.review_run }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify review workflow identity
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" |
+            jq -e '.conclusion == "success" and .path == ".github/workflows/governance-review-example.yml"' >/dev/null
+      - uses: actions/download-artifact@v4
+        with:
+          name: governance-review
+          path: ${{ runner.temp }}/checked-review
+          run-id: ${{ inputs.review_run }}
+          github-token: ${{ github.token }}
+      - name: Replan installed inputs and require both identities
+        run: |
+          set -euo pipefail
+          test -n "$TARGET"
+          plan=$(mktemp "$RUNNER_TEMP/plan.XXXXXX")
+          kedgespec plan --workspace "$TARGET" --review --finite --out "$plan" >/dev/null
+          kedgespec review --against "$RUNNER_TEMP/checked-review/summary.json" --plan "$plan"
+          test "$(jq -r .id "$plan")" = "$EXACT"
+          kedgespec approve "$plan" --workspace "$TARGET" --plan-id "$EXACT" --operator "$GITHUB_ACTOR" >/dev/null
+          kedgespec apply "$plan" --workspace "$TARGET" >/dev/null
+          kedgespec plan --workspace "$TARGET" --detailed-exitcode >/dev/null

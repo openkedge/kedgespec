@@ -12,6 +12,7 @@ from ..serialization import ValidationError, digest, read_document, validate_str
 from .drift import findings
 from .providers import inspect
 from .records import record
+from .review import annotate, locations, pending_duties
 from .state import StateStore
 from .workspace import Workspace
 
@@ -32,7 +33,7 @@ def input_changes(store: StateStore, state: dict, plan: dict) -> list[str]:
     previous = state["deployed"]
     if previous is None:
         return []
-    verified = store.verified_inputs(previous)
+    verified = store.verification(previous).get("inputs")
     if verified is None:
         return ["UNRECORDED_INPUTS"]
     return [
@@ -292,6 +293,18 @@ def create(
                     },
                     "approval": "REVIEW_EXACT_PLAN_BEFORE_DEPLOYMENT",
                 }
+            review = comparison["review"]
+            if "rules" in review:
+                annotate(
+                    review,
+                    store.verification(old).get("locations", {}) if old else {},
+                    locations(resolved),
+                )
+            review["pending_duties"] = pending_duties(workspace)
+            review["adoption"] = [
+                {"target": row["target"], "status": row["status"]}
+                for row in observed["providers"]
+            ]
             comparison["review"]["affected_artifacts"] = changes["artifacts"]
             comparison["review"]["coverage_gaps"] = gaps
         comparison["coverage"]["new_gaps"] = [
@@ -306,6 +319,7 @@ def create(
             "compiler_version": compiled.manifest["compiler_version"],
             "compilation": digest(compiled.manifest),
             "manifest": compiled.manifest,
+            "locations": locations(resolved),
             "expected_generation": state["generation"],
             "expected_observed": observed,
             "changes": comparison,
@@ -373,6 +387,38 @@ def render(plan: dict) -> str:
         lines.append(
             f"Snapshot authority  expansion {authority['expansion']}  contraction {authority['contraction']}"
         )
+        for target in review.get("adoption", []):
+            lines.append(f"Adoption  {target['target']}  {target['status']}")
+        for item in review.get("pending_duties", []):
+            lines.append(
+                f"Duty {item['rule']}  {item['state']}  count {item['count']}  earliest {item['earliest_deadline']}"
+            )
+        for row in review.get("rules", []):
+            for side in ("before", "after"):
+                rule = row[side]
+                if not rule:
+                    continue
+                location = row.get("location", {}).get(side)
+                origin = (
+                    f"{location['path']}:{location['line']}"
+                    if location
+                    else "location unavailable"
+                )
+                selector = rule.get("selector", rule.get("trigger", {}))
+                scope = " ".join(
+                    f"{key}={','.join(value)}" for key, value in selector.items()
+                )
+                lines.append(f"{row['rule']} {side}  {origin}  {scope}".rstrip())
+                if row["group"] == "budgets":
+                    lines.append(
+                        f"  Limit {rule['limit']} {rule['unit']}  scope {rule['scope']}"
+                    )
+        for row in review.get("execution_requirements", []):
+            for side in ("before", "after"):
+                if req := row[side]:
+                    lines.append(
+                        f"{row['rule']} / {req['id']} {side}  {req['kind']}  {req.get('payload', {})}"
+                    )
         if review.get("preference_only"):
             lines.append("Only preferences changed in the declaration.")
     else:

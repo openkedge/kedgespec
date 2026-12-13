@@ -118,6 +118,12 @@ def main() -> None:
         "twine-check.log",
         *reports,
     )
+    if version == "0.9.0a5":
+        require(
+            (evidence / "native-tests.log").read_text().strip().endswith("\nOK"),
+            "native tests failed or skipped",
+        )
+        records += ("native-tests.log", "compatibility.md")
     for name in records:
         shutil.copyfile(evidence / name, directory / name)
 

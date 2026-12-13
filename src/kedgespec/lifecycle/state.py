@@ -127,7 +127,7 @@ class StateStore:
             ).fetchone()
         return json.loads(row[0]) if row else None
 
-    def verified_inputs(self, deployment: dict) -> dict | None:
+    def verification(self, deployment: dict) -> dict:
         """Look up the input pins anchored by this generation's verification record."""
         with self._db() as db:
             row = db.execute(
@@ -148,7 +148,7 @@ class StateStore:
         ):
             raise ValidationError("verification record does not match this deployment")
         # Existing generations predate input pins and need one reviewed update.
-        return item["detail"].get("inputs")
+        return item["detail"]
 
     def records(self) -> list[dict]:
         with self._db() as db:

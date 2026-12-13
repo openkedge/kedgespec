@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "version",
+    "tests"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": "0.1"
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "case",
+          "expect"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "case": {
+            "type": "object"
+          },
+          "native": {
+            "enum": [
+              "reserve",
+              "execute"
+            ]
+          },
+          "expect": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": false,
+            "properties": {
+              "authorization": {
+                "type": "string",
+                "minLength": 1
+              },
+              "preference": {
+                "type": "string",
+                "minLength": 1
+              },
+              "feasibility": {
+                "type": "string",
+                "minLength": 1
+              },
+              "evidence_validity": {
+                "type": "string",
+                "minLength": 1
+              },
+              "execution_requirements": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reservation": {
+                "type": "string",
+                "minLength": 1
+              },
+              "effect": {
+                "type": "string",
+                "minLength": 1
+              },
+              "obligation": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "duties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "coverage_gaps": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

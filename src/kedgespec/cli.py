@@ -21,6 +21,7 @@ from .importers import rego as import_rego
 from .importers.review import assess
 from .importers.review import render as render_assessment
 from .language import resolve
+from .lifecycle import review
 from .lifecycle.apply import apply
 from .lifecycle.approval import LocalApproval
 from .lifecycle.plan import ACTIVATIONS, create, render, verify_plan
@@ -382,6 +383,15 @@ def main(argv: list[str] | None = None) -> int:
         subparser.add_argument("spec", type=Path)
         if command == "evaluate":
             subparser.add_argument("case", type=Path)
+    suite = commands.add_parser("test", help="run declarative governance assertions")
+    suite.add_argument("spec", type=Path)
+    suite.add_argument("suite", type=Path)
+    suite.add_argument(
+        "--profile", choices=("offline", "disposable-restart"), default="offline"
+    )
+    suite.add_argument("--providers", type=Path)
+    suite.add_argument("--execution", type=Path)
+    suite.add_argument("--unit")
     compiler = commands.add_parser(
         "compile", help="compile deterministic cross-plane artifacts"
     )
@@ -420,6 +430,7 @@ def main(argv: list[str] | None = None) -> int:
     planner.add_argument(
         "--unit", help="governance unit for effect compilation of normalized source"
     )
+    review.arguments(commands)
     _lifecycle_args(commands)
     planner.add_argument("--witness", action="append", type=Path, default=[])
     explain = commands.add_parser(
@@ -441,6 +452,23 @@ def main(argv: list[str] | None = None) -> int:
         raise
 
     try:
+        if args.command == "review":
+            summary, status = review.run(args)
+            _json(summary)
+            return status
+        if args.command == "test":
+            from .policy_tests import run_suite
+
+            report = run_suite(
+                args.spec,
+                args.suite,
+                providers=args.providers,
+                execution=args.execution,
+                unit=args.unit,
+                profile=args.profile,
+            )
+            _json(report)
+            return 0 if report["status"] == "PASSED" else 1
         if args.command == "show":
             plan = read_document(args.plan_file)
             if args.format == "text":

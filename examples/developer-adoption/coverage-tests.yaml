@@ -1,0 +1,10 @@
+version: "0.1"
+tests:
+  - name: snapshot-only deployment cannot enforce reservation and recovery
+    case:
+      version: "0.2"
+      action: {principal: sre, type: restart_instance, resource: instance-b, scope: sandbox}
+      snapshot: {id: missing, at: 2026-12-01T00:00:00Z, observations: []}
+    expect:
+      authorization: UNDETERMINED
+      coverage_gaps: [COORDINATOR_REQUIRED, UNSUPPORTED_OBLIGATION, UNSUPPORTED_REQUIREMENT]

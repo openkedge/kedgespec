@@ -2,6 +2,11 @@ name: Governance review example
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      workspace:
+        description: Workspace relative to the checkout
+        default: examples/developer-adoption
+        required: true
 
 permissions:
   contents: read
@@ -10,6 +15,7 @@ jobs:
   governance-review:
     runs-on: ubuntu-24.04
     env:
+      WORKSPACE: ${{ inputs.workspace || vars.KEDGESPEC_WORKSPACE || 'examples/developer-adoption' }}
       SOURCE: examples/developer-adoption/governance.yaml
       PROVIDERS: examples/cross-plane-sre/providers.yaml
       EXECUTION: examples/governed-execution/provider.yaml
@@ -49,34 +55,22 @@ jobs:
           base="$RUNNER_TEMP/review-base"
           mkdir "$base"
           git archive "$BASE_SHA" | tar -x -C "$base"
-          before="$base/$SOURCE"
-          if [ ! -f "$before" ]; then
-            before="$review/before.yaml"
-            python - "$review/normalized.json" "$before" <<'PY'
-          import json, pathlib, sys
-          baseline = json.loads(pathlib.Path(sys.argv[1]).read_text())["artifact"]
-          baseline["revision"] = "no-recorded-baseline"
-          for group in ("mandates", "hard_policies", "tenets", "obligations", "budgets"):
-              if group in baseline:
-                  baseline[group] = []
-          pathlib.Path(sys.argv[2]).write_text(json.dumps(baseline))
-          PY
+          if [ ! -f "$base/$WORKSPACE/workspace.yaml" ]; then
+            # This example previously kept the two provider files outside its workspace.
+            test "$WORKSPACE" = examples/developer-adoption
+            cp "$WORKSPACE/workspace.yaml" "$base/$WORKSPACE/"
+            cp "$base/$PROVIDERS" "$base/$WORKSPACE/providers.yaml"
+            cp "$base/$EXECUTION" "$base/$WORKSPACE/execution.yaml"
           fi
-          kedgespec plan "$before" "$SOURCE" --providers "$PROVIDERS" \
-            --execution "$EXECUTION" --finite --review --out "$review/plan.json" > /dev/null
-          python - "$review/plan.json" >> "$GITHUB_STEP_SUMMARY" <<'PY'
-          import json, pathlib, sys
-          plan = json.loads(pathlib.Path(sys.argv[1]).read_text())
-          authority = plan["review"]["authority"]
-          print("## Governance change review")
-          print(f"- Authority expansion — {authority['expansion']}")
-          print(f"- Authority contraction — {authority['contraction']}")
-          print(f"- Before revision — {plan['before']['revision']}")
-          print("- Governance owners must review affected artifacts, uncovered capabilities and witnesses before deployment.")
-          print("- This workflow has read-only permissions and performs no deployment.")
-          PY
+          kedgespec review --base "$base/$WORKSPACE" --workspace "$WORKSPACE" > "$review/summary.json"
+          echo '### Governance review' >> "$GITHUB_STEP_SUMMARY"
+          jq -r '"- Authority expansion — " + .authority.expansion,
+                 "- Authority contraction — " + .authority.contraction,
+                 "- Changed inputs — " + (.changed | join(", ")),
+                 "- Review ID — " + .id' "$review/summary.json" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: governance-review
-          path: ${{ runner.temp }}/review/
+          path: ${{ runner.temp }}/review/summary.json
+          if-no-files-found: error

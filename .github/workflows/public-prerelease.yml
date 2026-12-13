@@ -6,7 +6,7 @@ on:
       version:
         description: Reviewed package version
         required: true
-        default: '0.9.0a3'
+        default: '0.9.0a5'
       source_commit:
         description: Full SHA of the reviewed release source
         required: true
@@ -29,7 +29,7 @@ jobs:
           [[ "$RELEASE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           case "$RELEASE_VERSION" in
             0.9.0a2) test "$RELEASE_SOURCE" = b3d184e55c4417fe653f55357850a78f2870b612 ;;
-            0.9.0a3) ;;
+            0.9.0a3|0.9.0a5) ;;
             *) exit 1 ;;
           esac
       - uses: actions/checkout@v4
@@ -71,6 +71,24 @@ jobs:
           python control/tools/verify_public_release.py distribution --commit "$RELEASE_SOURCE" \
             --version "$RELEASE_VERSION" --source product --directory "$RUNNER_TEMP/product-artifacts" \
             --rebuild "$RUNNER_TEMP/repeat-artifacts" --output "$RUNNER_TEMP/evidence/distribution-audit.json"
+      - name: Test the installed candidate with all pinned adapters
+        if: env.RELEASE_VERSION == '0.9.0a5'
+        shell: bash
+        env:
+          KEDGESPEC_REQUIRE_NATIVE: '1'
+        run: |
+          python -m venv "$RUNNER_TEMP/qualified"
+          export PATH="$RUNNER_TEMP/qualified/bin:$PATH"
+          export KEDGESPEC_OPA="$RUNNER_TEMP/opa"
+          curl --fail --location --retry 3 https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_linux_amd64 -o "$KEDGESPEC_OPA"
+          printf '%s  %s\n' e017efe78c61f66c2a242b8493ddad9a94dd704d839cb806a857d7cdfed41ee5 "$KEDGESPEC_OPA" | sha256sum --check
+          chmod +x "$KEDGESPEC_OPA"
+          wheel="$RUNNER_TEMP/product-artifacts/kedgespec-$RELEASE_VERSION-py3-none-any.whl"
+          python -m pip install "$wheel[agents,langgraph,telemetry]"
+          kedgespec providers release "$RUNNER_TEMP/product-artifacts/release-manifest.json" --wheel "$wheel" --format markdown > "$RUNNER_TEMP/evidence/compatibility.md"
+          cd product
+          python -m unittest discover -s tests -v 2>&1 | tee "$RUNNER_TEMP/evidence/native-tests.log"
+          grep -x OK "$RUNNER_TEMP/evidence/native-tests.log"
       - name: Verify distribution metadata
         shell: bash
         run: |

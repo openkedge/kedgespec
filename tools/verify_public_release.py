@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import re
+import runpy
 import subprocess
 import tarfile
 import tomllib
@@ -204,6 +205,10 @@ def verify_distributions(
         require(
             identity == {"sha256": hashes[name], "size_bytes": len(data)},
             f"Manifest does not match {name}",
+        )
+    if version not in ("0.9.0a2", "0.9.0a3"):
+        runpy.run_path(str(source / "src/kedgespec/release.py"))["catalog"](
+            manifest, directory / wheel_name
         )
     hashes["release-manifest.json"] = sha256(manifest_bytes)
     expected = "".join(f"{digest}  {name}\n" for name, digest in sorted(hashes.items()))

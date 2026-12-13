@@ -116,7 +116,8 @@ changes. [Installation options](docs/guides/adoption/README.md#source-preview-an
 
 Use a checkout of this revision with its installed package, or the matching
 development wheel and extracted examples bundle. The following commands
-require `0.9.0a5.dev1` and are separate from the published a2 quickstart.
+require `0.9.0a5.dev1` or later and are separate from the published a2 quickstart.
+[Review and policy tests](docs/guides/review-and-test.md) · [0.9.0a5 candidate](docs/releases/0.9.0a5.md)
 Run from the directory containing `examples/`.
 
 ```sh

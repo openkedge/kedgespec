@@ -210,6 +210,7 @@ def _finalize(
         detail={
             "activation": "local_atomic_pointer",
             "inputs": deployment_inputs(plan),
+            "locations": plan.get("locations", {}),
         },
     )
     current = {

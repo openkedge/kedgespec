@@ -54,6 +54,12 @@ def arguments(commands, explain) -> None:
         "providers", help="describe provider capabilities and qualification profiles"
     )
     provider_query = providers.add_subparsers(dest="provider_query")
+    release = provider_query.add_parser(
+        "release", help="verify and display a candidate's compatibility matrix"
+    )
+    release.add_argument("manifest", type=Path)
+    release.add_argument("--wheel", type=Path, required=True)
+    release.add_argument("--format", choices=("json", "markdown"), default="json")
     enroll = provider_query.add_parser(
         "enroll", help="validate and record a reviewed external provider configuration"
     )
@@ -383,6 +389,16 @@ def dispatch(args) -> tuple[dict | str, int]:
         write_json(args.out or args.spec.parent / LOCK, result.lock)
         return result.lock, 0
     if args.command == "providers":
+        if args.provider_query == "release":
+            from . import release
+
+            try:
+                records = release.catalog(read_document(args.manifest), args.wheel)
+            except ValueError as exc:
+                raise ValidationError(str(exc)) from exc
+            return (
+                release.markdown(records) if args.format == "markdown" else records
+            ), 0
         if args.provider_query == "enroll":
             from .adapters.kedgeflow.m22 import register
             from .serialization import validate_structure

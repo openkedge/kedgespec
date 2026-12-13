@@ -386,6 +386,9 @@
         "BLOCKED",
         "RECOVERY_REQUIRED"
       ]
+    },
+    "locations": {
+      "type": "object"
     }
   },
   "required": [

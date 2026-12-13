@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import platform
+import runpy
 import sqlite3
 import subprocess
 import sys
@@ -251,6 +252,10 @@ def main() -> None:
         "build_timestamp_epoch": epoch,
         "artifacts": artifacts,
     }
+    matrix = runpy.run_path(str(ROOT / "src/kedgespec/release.py"))["matrix"]
+    manifest["provider_matrix"] = matrix(
+        version, commit, artifacts[f"kedgespec-{version}-py3-none-any.whl"]["sha256"]
+    )
     manifest_path = output / "release-manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
     files = {

@@ -1,0 +1,16 @@
+version: "0.1"
+tests:
+  - name: first three units commit once
+    native: execute
+    case:
+      version: "0.2"
+      action: {principal: incident, type: restart_instance, resource: instance-1, scope: fleet}
+      snapshot: {id: a, at: 2026-12-01T00:00:00Z, observations: [{id: h1, fact: instance_unhealthy, value: true}]}
+    expect: {reservation: RESERVED, effect: COMMITTED, duties: [PENDING], coverage_gaps: []}
+  - name: two remaining units cannot cover three
+    native: reserve
+    case:
+      version: "0.2"
+      action: {principal: deployment, type: restart_instance, resource: instance-2, scope: fleet}
+      snapshot: {id: b, at: 2026-12-01T00:00:00Z, observations: [{id: h2, fact: instance_unhealthy, value: true}]}
+    expect: {reservation: CAPACITY_EXHAUSTED}

@@ -1,0 +1,46 @@
+version: "0.1"
+tests:
+  - name: console is always denied
+    case:
+      version: "0.2"
+      action: {principal: sre, type: restart_instance, resource: instance-console, scope: sandbox}
+      snapshot: {id: incident, at: 2026-12-01T00:00:00Z, observations: []}
+    expect: {authorization: NOT_AUTHORIZED}
+  - name: missing health stays unknown
+    case:
+      version: "0.2"
+      action: {principal: sre, type: restart_instance, resource: instance-b, scope: sandbox}
+      snapshot: {id: missing, at: 2026-12-01T00:00:00Z, observations: []}
+    expect: {authorization: UNDETERMINED}
+  - name: prefer the local restart
+    case:
+      version: "0.2"
+      action: {principal: sre, type: restart_instance, resource: instance-a, scope: sandbox}
+      snapshot:
+        id: local
+        at: 2026-12-01T00:00:00Z
+        observations:
+          - {id: health, fact: instance_unhealthy, value: true}
+          - {id: near, fact: local_remediation, value: true}
+      alternative:
+        action: {principal: sre, type: restart_instance, resource: instance-b, scope: sandbox}
+        snapshot:
+          id: remote
+          at: 2026-12-01T00:00:00Z
+          observations:
+            - {id: other, fact: instance_unhealthy, value: true}
+            - {id: far, fact: local_remediation, value: false}
+    expect: {authorization: AUTHORIZED_AT_SNAPSHOT, preference: LEFT_PREFERRED}
+  - name: recovery due after committed restart
+    case:
+      version: "0.2"
+      trace:
+        id: trace-1
+        at: 2026-12-01T00:00:20Z
+        completed: false
+        events:
+          - id: committed
+            at: 2026-12-01T00:00:00Z
+            action: {principal: sre, type: restart_instance, resource: instance-a, scope: sandbox}
+        fulfillments: []
+    expect: {obligation: [VIOLATED]}

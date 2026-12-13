@@ -1,0 +1,11 @@
+version: "0.4"
+unit: restart-adoption
+environment: sandbox
+owner: sre
+source: governance.yaml
+providers: providers.yaml
+execution: execution.yaml
+targets: {cedar: sre-cedar, harness: sre-harness}
+approval: local_explicit
+activation: local_atomic_pointer
+state_dir: .kedgespec
