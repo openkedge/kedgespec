@@ -49,7 +49,10 @@
       "minLength": 1
     },
     "approval": {
-      "const": "local_explicit"
+      "enum": [
+        "local_explicit",
+        "ed25519_team"
+      ]
     },
     "activation": {
       "const": "kedgeflow_gateway"

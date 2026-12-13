@@ -10,6 +10,7 @@ from ..serialization import ValidationError, canonical_json, digest
 
 
 class Journal(Protocol):
+    def token(self) -> str: ...
     def history(self) -> list[dict]: ...
     def append(self, previous: str | None, event: str, state: dict) -> dict: ...
 
@@ -34,6 +35,25 @@ class SQLiteJournal:
     def __init__(self, path: Path):
         self.path = path.resolve()
 
+    def token(self):
+        return "local_sqlite"
+
+    def seal(self, previous, successor):
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            current = db.execute(
+                "SELECT id FROM deployments ORDER BY seq DESC LIMIT 1"
+            ).fetchone()
+            if not current or current[0] != previous:
+                raise ValidationError("local deployment advanced during cutover")
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS sealed(successor TEXT UNIQUE NOT NULL)"
+            )
+            existing = db.execute("SELECT successor FROM sealed").fetchone()
+            if existing and existing[0] != successor:
+                raise ValidationError("another successor already owns the cutover")
+            db.execute("INSERT OR IGNORE INTO sealed VALUES (?)", (successor,))
+
     def history(self):
         if not self.path.exists():
             return []
@@ -52,6 +72,8 @@ class SQLiteJournal:
             db.execute(
                 "CREATE TABLE IF NOT EXISTS deployments(seq INTEGER PRIMARY KEY, id TEXT UNIQUE, payload TEXT NOT NULL)"
             )
+            if db.execute("SELECT 1 FROM sqlite_master WHERE name='sealed'").fetchone():
+                raise ValidationError("local deployment journal sealed for migration")
             head = db.execute(
                 "SELECT id FROM deployments ORDER BY seq DESC LIMIT 1"
             ).fetchone()

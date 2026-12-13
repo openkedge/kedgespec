@@ -122,6 +122,7 @@
     "assurance": {
       "enum": [
         "LOCAL_OPERATOR",
+        "AUTHENTICATED_REVIEW",
         "STRUCTURAL_ANALYSIS",
         "OBSERVED_LOCAL",
         "INCOMPLETE",

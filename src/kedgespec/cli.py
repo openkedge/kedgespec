@@ -21,7 +21,7 @@ from .importers import rego as import_rego
 from .importers.review import assess
 from .importers.review import render as render_assessment
 from .language import resolve
-from .lifecycle import binding_cli, review
+from .lifecycle import binding_cli, review, team_cli
 from .lifecycle.approval import LocalApproval
 from .lifecycle.groups import LocalGroup
 from .lifecycle.plan import ACTIVATIONS, create, render, verify_plan
@@ -441,6 +441,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     developer_cli.arguments(commands, explain)
     binding_cli.arguments(commands)
+    team_cli.arguments(commands)
     arguments = sys.argv[1:] if argv is None else argv
     detailed = (
         arguments[:1] == ["plan"] or arguments[:2] == ["binding", "plan"]
@@ -454,6 +455,10 @@ def main(argv: list[str] | None = None) -> int:
         raise
 
     try:
+        if args.command == "team":
+            summary, status = team_cli.run(args)
+            _json(summary)
+            return status
         if args.command in ("binding", "state"):
             summary, status = binding_cli.run(args)
             _json(summary)

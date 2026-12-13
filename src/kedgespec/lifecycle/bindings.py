@@ -6,6 +6,7 @@ from time import time_ns
 from ..adapters.kedgeflow.composition import authority_publication
 from ..serialization import ValidationError, digest
 from . import external
+from .approval import verify_approval
 from .journal import Journal, heads, tip
 from .plan import desired
 from .workspace import Workspace
@@ -80,6 +81,11 @@ class GatewayGroup:
             raise ValidationError(
                 "gateway requires a v0.5 workspace with an explicit binding"
             )
+        if (
+            work.config["approval"] != "ed25519_team"
+            and journal.token() != "local_sqlite"
+        ):
+            raise ValidationError("shared backend requires signed team approval")
         self.work = work
         self.journal = journal
         self.send = send
@@ -146,6 +152,7 @@ class GatewayGroup:
                 "inputs": inputs,
                 "compilation": digest(compiled.manifest),
                 "journal": tip(history),
+                "backend": self.journal.token(),
                 "generation": previous["generation"] if previous else 0,
                 "owner": self.work.config["owner"],
                 "address": binding["address"],
@@ -324,7 +331,12 @@ class GatewayGroup:
             raise ValidationError("blocked binding plan")
         if not self.approval:
             raise ValidationError("exact binding approval required")
-        approval = self.approval(self.work, proposal)
+        if self.work.config["approval"] == "ed25519_team":
+            approval = verify_approval(self.approval, self.work, proposal)
+            if approval["detail"]["mechanism"] != "ed25519_team":
+                raise ValidationError("signed approval required")
+        else:
+            approval = self.approval(self.work, proposal)
         if approval["plan"] != proposal["id"]:
             raise ValidationError("approval differs from the reviewed plan")
         state = {
@@ -363,6 +375,15 @@ class GatewayGroup:
                             raise ValidationError(
                                 "provider fence changed before install"
                             )
+                    if (
+                        self.journal.token() != proposal["backend"]
+                        or tip(self.journal.history()) != intent["id"]
+                    ):
+                        raise ValidationError("deployment writer fenced")
+                    if self.work.config["approval"] == "ed25519_team":
+                        verify_approval(
+                            self.approval, self.work, proposal, receipt=approval["id"]
+                        )
                     external.Adoption._apply(self.send, kind, native["signed"][kind])
             except (OSError, ValidationError):
                 return {"status": "RECOVERY_REQUIRED", "operation": proposal["id"]}
@@ -413,6 +434,23 @@ class GatewayGroup:
         head, state = self._stored()
         if not state["pending"]:
             return {"status": "NO_RECOVERY_NEEDED"}
+        if (
+            state["release"]["backend"] != "local_sqlite"
+            or state["approval"].get("detail", {}).get("mechanism") == "ed25519_team"
+        ):
+            if getattr(self.approval, "mechanism", None) != "ed25519_team":
+                raise ValidationError("recovery identity required")
+            auth = self.approval.authorize(
+                state["release"]["workspace"]["environment"],
+                state["pending"],
+                ("recovery",),
+            )
+            if (
+                auth["actors"]["recovery"]
+                in state["approval"]["detail"]["actors"].values()
+            ):
+                raise ValidationError("independent recovery role required")
+            state = {**state, "recovery": auth}
         return self._finish(head, state)
 
     def verify(self):

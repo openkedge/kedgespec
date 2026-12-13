@@ -70,6 +70,8 @@ def arguments(commands):
             sub = subs.add_parser(verb)
             sub.add_argument("--workspace", type=Path, required=True)
             sub.add_argument("--journal", type=Path)
+            if verb in ("apply", "recover"):
+                sub.add_argument("--proof", type=Path, action="append", default=[])
             if verb == "show":
                 sub.add_argument("address")
             if name == "binding":
@@ -85,14 +87,24 @@ def arguments(commands):
             if verb == "apply":
                 sub.add_argument("plan_file", type=Path)
                 sub.add_argument("--plan-id", required=True)
-                sub.add_argument("--operator", required=True)
+                sub.add_argument("--operator")
 
 
 def run(args):
     work = Workspace.load(args.workspace)
     if "binding" not in work.config:
         raise ValidationError("requires a v0.5 external deployment workspace")
-    journal = SQLiteJournal(args.journal or work.path("state_dir") / "bindings.sqlite")
+    shared = work.config["approval"] == "ed25519_team"
+    if shared:
+        from .team_cli import backend
+
+        if args.journal:
+            raise ValidationError("team workspace requires its enrolled backend")
+        journal = backend()
+    else:
+        journal = SQLiteJournal(
+            args.journal or work.path("state_dir") / "bindings.sqlite"
+        )
     if args.command == "state":
         history = journal.history()
         rows = list(heads(history).values())
@@ -126,7 +138,7 @@ def run(args):
         raise ValidationError("unknown binding address")
 
     def approve(workspace, plan):
-        if not args.operator.strip() or plan["id"] != args.plan_id:
+        if not args.operator or not args.operator.strip() or plan["id"] != args.plan_id:
             raise ValidationError("explicit operator and exact plan ID required")
         return {
             "mechanism": "local_explicit",
@@ -134,6 +146,15 @@ def run(args):
             "plan": args.plan_id,
         }
 
+    verifier = approve
+    if shared and args.verb in ("apply", "recover"):
+        from .team_cli import verifier_for
+
+        verifier = verifier_for(args)
+        if args.verb == "apply" and args.plan_id != read_document(args.plan_file).get(
+            "id"
+        ):
+            raise ValidationError("exact reviewed plan ID required")
     group = GatewayGroup(
         work,
         journal,
@@ -142,7 +163,7 @@ def run(args):
         signed=read_document(args.signed) if getattr(args, "signed", None) else None,
         move_from=getattr(args, "move_from", None),
         handoff=read_document(args.handoff) if getattr(args, "handoff", None) else None,
-        approval=approve,
+        approval=verifier,
     )
     if args.verb == "plan":
         plan = group.propose()
