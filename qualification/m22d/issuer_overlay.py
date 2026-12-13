@@ -75,6 +75,35 @@ def main():
     bridge = Path(__file__).with_name("issuer_overlay.rs")
     fixture.write_text(source + "\n" + bridge.read_text())
 
+    # Use the identical projection bridge before the native governance fixture
+    # constructs its registration. Only test sources in the overlay change.
+    governance = fixture.parents[1] / "governance.rs"
+    original = governance.read_text()
+    original = replace_once(
+        original,
+        "let definition = CedarPolicyDefinition {",
+        "let mut definition = CedarPolicyDefinition {",
+    )
+    hook = "        f.trust.policy = definition.reference(7).unwrap();"
+    original = replace_once(
+        original,
+        hook,
+        hook
+        + """
+        if std::env::var_os("KF_TEST_M22D_GATEWAY").is_some() {
+            m22d_compile(&mut BindingFixture{f:&mut f,definition:&mut definition});
+        }""",
+    )
+    common = (
+        bridge.read_text()
+        .split("async fn m22d_issue", 1)[0]
+        .replace("&Harness", "&BindingFixture<'_>")
+        .replace("&mut Harness", "&mut BindingFixture<'_>")
+    )
+    governance.write_text(
+        original + "\n" + common + bridge.with_name("gateway_overlay.rs").read_text()
+    )
+
 
 if __name__ == "__main__":
     main()

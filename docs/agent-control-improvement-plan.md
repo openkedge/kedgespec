@@ -10,15 +10,16 @@ Reviewed KedgeSpec `5f7cc00` and the adjacent KedgeFlow M22 checkout `9d43ef3`. 
 
 The review and findings below describe the original checkout at `5f7cc00`.
 The implementation now spans the local `0.9.0a5` candidate and the
-`0.9.0a6.dev0` development series. The public quickstart remains at a2.
+`0.9.0a6.dev0` development series. The public quickstart remains at a2. [Local evidence](../qualification/m22d/results/agent-control-local.json)
+identifies both wheel hashes, provider commits, test results and trial scope.
 
 | Phase | Implementation and evidence | Remaining boundary |
 | --- | --- | --- |
 | A · `2f70fdb` | [Local plans](../spec/governance-lifecycle.md#workspace-plan-v04) and [20 cycles per profile](../tests/lifecycle/test_convergence.py). The [walkthrough](../examples/agent-controls-as-code/README.md) verifies reviewed repair. | Local filesystem trust. |
 | B · `da5299a` | [Review and test](guides/review-and-test.md), reproducible [candidate](releases/0.9.0a5.md), 246 installed-wheel tests with no skips. | Hosted replay, protected runner and publication require external configuration. |
-| C · `15627e2` | [One binding](guides/gateway-lifecycle.md). The CLI reached generation 2 after a lost response. It observed the real PostgreSQL authority and sent one install to a simulated gateway. | Separate signed issuer replay passed on the same host. Live authenticated gateway rollout, automatic writer publication and retirement remain outside this result. |
+| C · `15627e2` | [One binding](guides/gateway-lifecycle.md). The CLI reached generation 2 after a lost response. It observed the real PostgreSQL authority and sent one install to a simulated gateway. | The separate [signed native replay](../qualification/m22d/README.md#native-control-replay) also adopted and recovered a reinstallation at a fixed authority epoch. Automated writer publication and retirement are unsupported. |
 | D · `2ef7de0` | [Team operation](guides/team-operation.md). Two processes raced on PostgreSQL. One submitted an install, died and was recovered by observation. An older restore and stale writer were refused. | Single binding with separate checkpoint. The gateway and inventory in the race are fixtures. The protected monitoring workflow is opt-in. |
-| E · development | [Operation adapters, package pins and external duties](guides/provider-portability.md). The installed allocation package passed eight scenarios. Delayed and repeated proof preserved one historical escalation. | Zero independent participants. No authorized cross-host topology or independently authored new tool. |
+| E · `2d7492a` | [Operation adapters, package pins and external duties](guides/provider-portability.md). The installed wheel passed 254 tests without skips. The allocation package passed eight scenarios and five maintainer replays. Delayed and repeated proof preserved one historical escalation. | Zero independent participants. No authorized cross-host topology or independently authored new tool. |
 
 The next external evidence is a consented [three-persona evaluation](milestones/23-independent-adoption.md)
 and a completed [M22 operator handoff](../qualification/remote/m22-environment.example.json).

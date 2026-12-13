@@ -12,7 +12,7 @@ from kedgespec.compiler.pipeline import compile_governance
 from kedgespec.execution.portable_operations import operation
 
 
-def prepare(request):
+def declaration(request):
     proposal = request["proposal"]
     doc, providers, config = inputs(proposal["resources"][0]["id"])
     config.update(request["configuration"])
@@ -39,6 +39,11 @@ def prepare(request):
             config["principal"]: {"login": "enr_220c11_exec", "epoch": 1, "ceiling": 1}
         },
     )
+    return doc, providers, config
+
+
+def prepare(request):
+    doc, providers, config = declaration(request)
     compiled = compile_governance(
         doc, providers, execution=config, unit="m22d-signed-composition"
     )
@@ -139,5 +144,9 @@ if __name__ == "__main__":
                 }
             )
         )
+    elif sys.argv[1] == "gateway":
+        from gateway_bridge import exercise
+
+        exercise(request, declaration(request["source"]), prepare(request["source"]))
     else:
         issue(request)

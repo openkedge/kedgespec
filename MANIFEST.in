@@ -1,6 +1,10 @@
 include LICENSE README.md CONTRIBUTING.md SECURITY.md CHANGELOG.md ROADMAP.md SPEC.md
 include .github/workflows/governance-review-example.yml
 recursive-include schemas *.json
+include examples/independent-provider-trial/pyproject.toml
+recursive-include qualification/m22d *.py *.rs *.md
+include qualification/m22d/results/agent-control-local.json
+recursive-include qualification/team *.py *.sh
 recursive-include examples *.py *.yaml *.json *.rs *.md *.mjs *.rego *.cedar *.sha256 *.example
 recursive-include spec *.md
 recursive-include docs *.md *.json

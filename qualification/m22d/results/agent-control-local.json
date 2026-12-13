@@ -1,0 +1,136 @@
+{
+  "scope": "maintainer, disposable single host",
+  "release_candidate": {
+    "source": "da5299a55fa009fe2e14d75c9960a2e0424a26a6",
+    "wheel": "kedgespec-0.9.0a5-py3-none-any.whl",
+    "sha256": "af292c40613e5647916423e1cc73a2b75e82f43be8019c8adc6a33691d34d960",
+    "reproduced": true
+  },
+  "development": {
+    "source": "2d7492a1472ab23d72126cbffd856faa75c0a392",
+    "wheel": "kedgespec-0.9.0a6.dev0-py3-none-any.whl",
+    "sha256": "9f8701f210edf9588b3803aa7131a6cfea96af61062a84d08da371911241c99f",
+    "reproduced": true
+  },
+  "installed_unit_and_integration_tests": {
+    "run": 254,
+    "skips": 0,
+    "failures": 0
+  },
+  "provider": {
+    "implementation": {
+      "action": "postgres.reservation.set.v1",
+      "action_descriptor_version": "1.0",
+      "commit": "80be19d12e60b9727db367807d460f9d7495894d",
+      "evidence": "m22-evidence/local-run.json",
+      "evidence_checksums": "m22-evidence/SHA256SUMS",
+      "tree": "53082433e0b71c71a7acb7d18c11596d9b57aa4e"
+    },
+    "delivery": "9d43ef3cff1c6ed3b39d1a27e1d142874dd9f307"
+  },
+  "native_control": {
+    "result": {
+      "status": "RECOVERED",
+      "generation": 2,
+      "frames": [
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "apply",
+        "apply",
+        "query",
+        "apply",
+        "query",
+        "query"
+      ],
+      "native_writer_version": 241
+    },
+    "policy_change": "reviewed reinstallation, same authority epoch",
+    "harness_sha256": {
+      "gateway_overlay.rs": "be3c0c9fffc78d5c9d2cf0371c5e182102ab0593287fb7880518dcd3cf30533c",
+      "run.py": "385086b37695230e2c9db3d9741a8ac85200b302da6b0386b96a81a2e1ad117a",
+      "gateway.py": "a2c6ec6d91973c0c06afa9013ccb1c2b3231c521386937561e7d2759afb0fb2f",
+      "gateway_bridge.py": "3d4b83abec043734d11533a844cea74f44176fcaa1b859e63ba6d6f2af9ab199",
+      "fulfillment.py": "22aa19998b6c19787496e3a058654045a42a1ac723a4d6efada0258389e6c153",
+      "issuer_bridge.py": "8dc5080060965d317bb0e326862fb913b81ac5c92c948847355821986ffbc490",
+      "issuer_overlay.rs": "da270c02a8c6e88b5886b5a4af1eb9243d365e5397aaf862ad419fcaf99b6253",
+      "issuer_overlay.py": "7cd3ae67ff59aa4d5e0b75e6362d449d42cece225dd697343ff527b1dfcf30de"
+    }
+  },
+  "signed_issuer": "ISSUED",
+  "sql": {
+    "legacy_regressions": 23,
+    "deployment": {
+      "generation": 2,
+      "scope": "simulated gateway with real PostgreSQL authority reader",
+      "status": "PASSED",
+      "traffic": [
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "publish_policy",
+        "register_descriptor",
+        "query",
+        "install",
+        "query",
+        "query"
+      ]
+    },
+    "settlement": "FULFILLED_LATE"
+  },
+  "journal": {
+    "status": "PASSED",
+    "generation": 2,
+    "native_install_calls": 1,
+    "process_exit": [
+      -9,
+      0
+    ],
+    "scope": "PostgreSQL journal, protocol double, operator inventory fixture"
+  },
+  "installed_allocation": {
+    "id": "sha256:4c02f8aa01dd41c978f75431498cd201cae75026dd123456369927661a5628a2",
+    "missing": [],
+    "package": {
+      "compatibility": "<0.10,>=0.9.0a6.dev0",
+      "engine": "0.9.0a6.dev0",
+      "module": "allocation_trial.conformance",
+      "name": "kedgespec-capacity-allocation-trial",
+      "sha256": "b235db4c452b9688cb6b6720a5c4247c2a671ef8e4c2c143f292394062b88a75",
+      "version": "1.1.0",
+      "wheel": "kedgespec_capacity_allocation_trial-1.1.0-py3-none-any.whl"
+    },
+    "report": {
+      "passed": [
+        "parameters",
+        "denial",
+        "commit",
+        "original_receipt",
+        "single_duty",
+        "unsupported_composition",
+        "langgraph",
+        "agents"
+      ],
+      "pin": "sha256:8d4cf0047c0ba2ff53d7396e9fcc77cfccc87475211d7575b5b3bee1629dc562",
+      "profile": "registered-local-atomic/0.1",
+      "provider": "local-allocation-trial"
+    },
+    "status": "PASSED_INSTALLED_SCENARIOS"
+  },
+  "maintainer_allocation_runs": 5,
+  "external": {
+    "participants": 0,
+    "new_independent_adapter": "PENDING",
+    "cross_host": "BLOCKED_REMOTE_ENVIRONMENT",
+    "hosted_replay": "BLOCKED_PROVIDER_SOURCE_UNAVAILABLE",
+    "published": false
+  }
+}

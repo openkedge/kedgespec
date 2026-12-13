@@ -90,6 +90,12 @@ jobs:
             --exact postgres_terminal::native_terminal_proof_gates_successor_issuance_and_one_protected_effect --nocapture 2>&1 | tee "$out/issuer.log"
           grep -F KEDGESPEC_NATIVE_ISSUANCE "$out/issuer.log"
           grep -F "1 passed; 0 failed" "$out/issuer.log"
+          export KF_TEST_M22D_GATEWAY=1 KF_TEST_M22D_MIGRATIONS="$PWD/migrations/postgres"
+          bash "$upstream/scripts/start-etcd.sh" -- python "$upstream/scripts/test-postgres.py" \
+            --bindir "$RUNNER_TEMP/kf-postgres/bin" --peer --command cargo +1.98.0 test --locked --test governance -- \
+            --exact kedgespec_gateway_roundtrip --nocapture 2>&1 | tee "$out/gateway.log"
+          grep -F KEDGESPEC_NATIVE_GATEWAY "$out/gateway.log"
+          grep -F "1 passed; 0 failed" "$out/gateway.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

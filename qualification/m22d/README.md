@@ -66,3 +66,30 @@ duty and a substituted receipt, advances a controlled clock to the deadline,
 reopens the outbox across acknowledgements and submits the same signed late
 fulfillment twice. The report retains one escalation ID and one late outcome.
 The trust key is an ephemeral fixture key. No operator is contacted.
+
+## Native control replay
+
+After the issuer replay, keep the same environment and overlay directory.
+Run a separate PostgreSQL and etcd campaign for the governance service.
+
+```bash
+export KF_TEST_M22D_GATEWAY=1
+export KF_TEST_M22D_MIGRATIONS="$PWD/migrations/postgres"
+bash "$upstream/scripts/start-etcd.sh" -- python "$upstream/scripts/test-postgres.py" \
+  --bindir "$postgres_bin" --peer --command cargo +1.98.0 test --locked --test governance -- \
+  --exact kedgespec_gateway_roundtrip --nocapture
+```
+
+Require KEDGESPEC_NATIVE_GATEWAY, generation 2 and one passing test. The
+fixture loads the compiled policy before the native service constructs its
+registration. An operator client uses the fixture's mTLS and DPoP credentials
+and a separate gateway key acknowledges each installation. The Python group
+adopts revision 1, checks a clean plan and detects an expired acknowledgement.
+A reviewed revision change reinstalls the same enforcement policy. The
+bridge discards the successful response after native installation and
+acknowledgement. A reopened journal recovers by one authenticated query.
+The PostgreSQL peer separately confirms the writer floor. A physical read
+checks the exact resource incarnation, version, fence, reservation and active
+flag before and after recovery. The fixture leaves the enforcement epoch
+unchanged. The separate fault-injection campaign advances writer policy epochs.
+Both campaigns use one host and fixture credentials.
