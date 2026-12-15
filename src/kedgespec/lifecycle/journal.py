@@ -36,7 +36,19 @@ class SQLiteJournal:
         self.path = path.resolve()
 
     def token(self):
+        # History remains readable for audit and idempotent cutover, but a
+        # sealed origin no longer represents the active deployment backend.
+        if self.path.exists():
+            with closing(
+                sqlite3.connect(self.path.as_uri() + "?mode=ro", uri=True)
+            ) as db:
+                self._require_active(db)
         return "local_sqlite"
+
+    @staticmethod
+    def _require_active(db):
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='sealed'").fetchone():
+            raise ValidationError("local deployment journal sealed for migration")
 
     def seal(self, previous, successor):
         with closing(sqlite3.connect(self.path)) as db, db:
@@ -72,8 +84,7 @@ class SQLiteJournal:
             db.execute(
                 "CREATE TABLE IF NOT EXISTS deployments(seq INTEGER PRIMARY KEY, id TEXT UNIQUE, payload TEXT NOT NULL)"
             )
-            if db.execute("SELECT 1 FROM sqlite_master WHERE name='sealed'").fetchone():
-                raise ValidationError("local deployment journal sealed for migration")
+            self._require_active(db)
             head = db.execute(
                 "SELECT id FROM deployments ORDER BY seq DESC LIMIT 1"
             ).fetchone()

@@ -55,8 +55,7 @@ def cutover(journal, work, group, inventory):
         not compiled.external_compatible
         or not targets_match(work, providers)
         or digest(compiled.manifest) != state["compilation"]
-        or gateway_inputs(work, providers, work.execution(), compiled, resolved)
-        != state["inputs"]
+        or gateway_inputs(work, providers, compiled, resolved) != state["inputs"]
         or work.config["owner"] != state["owner"]
     ):
         raise ValidationError("workspace pins differ from restored state")

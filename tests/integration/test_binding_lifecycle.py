@@ -418,6 +418,71 @@ class BindingTests(unittest.TestCase):
             group.activate(plan)
         self.assertEqual([], self.journal.history())
 
+    def test_concurrent_intent_cannot_pass_as_a_clean_observation(self):
+        self.adopt()
+        group = self.group()
+        clean = group.propose()
+        self.assertEqual(clean["disposition"], "NO_CHANGES")
+        reader = group.reader
+
+        def race(*args):
+            other = SQLiteJournal(self.journal.path)
+            latest = other.history()[-1]
+            state = latest["state"]
+            if state["pending"]:
+                other.append(latest["id"], "PARTIAL", state)
+            else:
+                other.append(
+                    latest["id"], "INTENT", {**state, "pending": digest("next")}
+                )
+            return reader(*args)
+
+        group.reader = race
+        with self.assertRaisesRegex(ValidationError, "STALE_PLAN"):
+            group.activate(clean)
+        self.assertEqual("JOURNAL_CHANGED", group.verify()["status"])
+        self.assertEqual("RECOVERY_REQUIRED", self.group().propose()["disposition"])
+
+    def test_sealed_journal_retains_audit_history_but_cannot_report_a_clean_plan(self):
+        self.adopt()
+        group = self.group()
+        clean = group.propose()
+        self.journal.seal(clean["journal"], "team-instance")
+        with self.assertRaisesRegex(ValidationError, "sealed"):
+            group.activate(clean)
+        with self.assertRaisesRegex(ValidationError, "sealed"):
+            self.group().propose()
+        self.assertEqual(self.journal.history()[-1]["id"], clean["journal"])
+
+    def test_input_change_during_observation_stops_before_intent(self):
+        group = self.group()
+        plan = group.propose()
+        reader = group.reader
+
+        def edit(*args):
+            source = self.work.path("source")
+            write_json(source, {**json.loads(source.read_bytes()), "revision": "next"})
+            return reader(*args)
+
+        group.reader = edit
+        with self.assertRaisesRegex(ValidationError, "STALE_PLAN"):
+            group.activate(plan)
+        self.assertFalse(self.journal.history())
+        self.assertEqual({"query"}, set(self.traffic))
+
+    def test_workspace_change_during_approval_stops_before_intent(self):
+        group = self.group()
+        plan = group.propose()
+
+        def approve(work, proposal):
+            self.change(owner="successor")
+            return {"plan": proposal["id"]}
+
+        group.approval = approve
+        with self.assertRaisesRegex(ValidationError, "STALE_PLAN"):
+            group.activate(plan)
+        self.assertFalse(self.journal.history())
+
     def test_pending_after_loss_does_not_reissue(self):
         self.adopt()
         self.work, self.signed, updated, self.writer = fixture(self.root, inputs, 2)

@@ -15,10 +15,10 @@ from .workspace import Workspace
 ACTIONS = {"ADOPT", "CREATE", "UPDATE", "MOVE", "HANDOFF"}
 
 
-def gateway_inputs(work, providers, config, compiled, resolution):
+def gateway_inputs(work, providers, compiled, resolution):
     return {
         "providers": digest(providers),
-        "execution": digest(config),
+        "execution": digest(compiled.manifest["execution"]["configuration"]),
         "lock": resolution.lock["id"] if resolution.lock else None,
         "binding": work.config["binding"],
         "governance": compiled.manifest["governance"],
@@ -197,11 +197,29 @@ class GatewayGroup:
     def observe(self):
         return query(self.send, self.reader, self.work.execution())
 
+    def _revalidate(self, proposal):
+        # Native queries and approval callbacks can outlive a workspace edit
+        # or another runner's deployment. A no-op has no subsequent write CAS.
+        work = Workspace.load(self.work.root)
+        if work.identity != proposal["workspace"]:
+            raise ValidationError("STALE_PLAN: workspace changed during review")
+        _, providers, compiled, resolution = desired(work)
+        if (
+            digest(compiled.manifest) != proposal["compilation"]
+            or gateway_inputs(work, providers, compiled, resolution)
+            != proposal["inputs"]
+            or self.journal.token() != proposal["backend"]
+            or tip(self.journal.history()) != proposal["journal"]
+        ):
+            raise ValidationError(
+                "STALE_PLAN: gateway inputs or deployment journal changed"
+            )
+
     def _context(self):
         if Workspace.load(self.work.root).identity != self.work.identity:
             raise ValidationError("workspace changed during deployment")
         _, providers, compiled, resolution = desired(self.work)
-        config = self.work.execution()
+        config = compiled.manifest["execution"]["configuration"]
         if not config.get("external_composition"):
             raise ValidationError("requires a reviewed M22 enrollment")
         binding = self.work.config["binding"]
@@ -229,9 +247,9 @@ class GatewayGroup:
                 raise ValidationError(
                     "address or workspace already owns another installation"
                 )
-        inputs = gateway_inputs(self.work, providers, config, compiled, resolution)
+        inputs = gateway_inputs(self.work, providers, compiled, resolution)
         return (
-            history,
+            providers,
             previous,
             compiled,
             config,
@@ -262,7 +280,7 @@ class GatewayGroup:
         return self._proposal(adopt_only=adopt_only)[0]
 
     def _proposal(self, *, adopt_only):
-        _, previous, compiled, config, body = self._context()
+        providers, previous, compiled, config, body = self._context()
         if self.assessment is not None and not adopt_only:
             raise ValidationError("use --assessment only with adoption-only plans")
         if adopt_only:
@@ -285,7 +303,7 @@ class GatewayGroup:
         if not compiled.external_compatible:
             return result("BLOCKED", compiled.manifest["unsupported"])
         binding = self.work.config["binding"]
-        if not targets_match(self.work, self.work.providers()):
+        if not targets_match(self.work, providers):
             return result("BLOCKED", "projection target inventory differs")
         target = authority_publication(compiled, binding["publication"])
         body["writer"] = target
@@ -425,6 +443,7 @@ class GatewayGroup:
                     "enforcement",
                 )
             }
+        self._revalidate(body)
         body["observed"] = evidence((snapshot, writer), body, self.clock())
         if body["observed"]["writer"] != "EXACT":
             return result(
@@ -464,6 +483,7 @@ class GatewayGroup:
             approval = self.approval(self.work, proposal)
         if approval["plan"] != proposal["id"]:
             raise ValidationError("approval differs from the reviewed plan")
+        self._revalidate(proposal)
         state = {
             k: proposal[k]
             for k in (
@@ -575,8 +595,15 @@ class GatewayGroup:
         return self._finish(head, state)
 
     def verify(self):
-        _, state = self._stored()
+        head, state = self._stored()
         observation = self._read(state)
+        if tip(self.journal.history()) != head:
+            return {
+                "status": "JOURNAL_CHANGED",
+                "address": state["address"],
+                "generation": state["generation"],
+                "observed": {"verified": False, "diagnostic": "JOURNAL_CHANGED"},
+            }
         return {
             "status": "RECOVERY_REQUIRED"
             if state["pending"]

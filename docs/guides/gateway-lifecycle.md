@@ -80,6 +80,14 @@ pending recovery exits 3 during comparison. The offline commands check the
 saved content. Only a live apply can revalidate adoption and the current
 journal against an approved plan.
 
+Planning rechecks the workspace, dependency pins and journal after the
+native reads. Apply checks again after approval, before recording intent.
+If these checks return `STALE_PLAN`, read the current state and replan.
+If drift reports `JOURNAL_CHANGED`, repeat the observation against the
+new journal head. A SQLite journal sealed during team migration remains
+readable with `state list` and `state show`. Use the successor backend
+for current plans and deployment.
+
 Select one SQLite journal across all workspaces
 that share ownership. The default is workspace-local. The installation key
 uses tenant, conflict domain and gateway component. Adoption verifies the
