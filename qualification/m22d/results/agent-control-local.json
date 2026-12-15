@@ -7,13 +7,13 @@
     "reproduced": true
   },
   "development": {
-    "source": "53bba3156e2ace659e9a6e02f26c79812c8af448",
+    "source": "03b8b2d129ee58f4d4b6c2b69b2c00f821428614",
     "wheel": "kedgespec-0.9.0a6.dev0-py3-none-any.whl",
-    "sha256": "58357baeaaee96815d8fd42dfe0a407080c64fe76b1b339fd48224794eafacf4",
+    "sha256": "edf78b54332781482e8de10cdf77a8d8a49e09ab447764825b04df9d72f580e2",
     "reproduced": true
   },
   "installed_unit_and_integration_tests": {
-    "run": 263,
+    "run": 265,
     "skips": 0,
     "failures": 0
   },
@@ -127,13 +127,13 @@
       "events": 2,
       "inventory": {
         "duties": [
-          "sha256:be5b1ecb518d3d8f2fa1c5a926526ef51122b1531f86eb3ff00dd9033c2835c2"
+          "sha256:5531de667eefe0f6a56eb874b7183af2ffe67a12a7547eed53e3aebfa695dc5d"
         ],
         "holds": [
-          "d154fd6b07329d9771fc69d856e7b290c79aafc390a1c1292d9593e5b4757e78"
+          "d44e3bac57ac6c944b45319115769a567fbd62018d6d1334d76228b972c77ca0"
         ],
         "receipts": [
-          "sha256:43e6250826e991e702899c74af4c600cc346d9a0b58da19be0bfd367e4cef935"
+          "sha256:03f2e1b785dfc7c2471a238a828f4ce90785c80d60709229ebe947b04d113bec"
         ],
         "unknown": [
           "expired-fact"
@@ -210,5 +210,31 @@
     "cross_host": "BLOCKED_REMOTE_ENVIRONMENT",
     "hosted_replay": "BLOCKED_PROVIDER_SOURCE_UNAVAILABLE",
     "published": false
+  },
+  "provider_kit": {
+    "archive": "kedgespec-provider-kit-0.9.0a6.dev0.tar.gz",
+    "sha256": "b72f5d7bd1af0b7ffc0315d203a431510af2cc7ae50a3d9ace3c6edaaec377a0",
+    "provider_wheel_reproduced": true,
+    "scope": "maintainer fixture",
+    "observe": "AUTHORITY_DRIFT: DENY, tool visible",
+    "compile": "READY_FOR_EFFECT_ADMISSION; contraction WITNESSED",
+    "assure": "LangGraph and OpenAI Agents SDK: RESERVATION_INELIGIBLE, COMMITTED, one restart each",
+    "package": {
+      "wheel_sha256": "a414e8b36dbe2cc45b827837050a4a7352ec58fe763f0718c30334491689bbda",
+      "evidence": "sha256:62c6c3d03180f080e400b5be8f6f70ce1e79a64fbfdd977505a0ee4617acbccf",
+      "scenarios": [
+        "parameters",
+        "denial",
+        "commit",
+        "original_receipt",
+        "single_duty",
+        "unsupported_composition",
+        "langgraph",
+        "agents"
+      ],
+      "altered_evidence": "STALE_PLAN",
+      "restored": "DEPLOYED",
+      "next_plan": "NO_CHANGES"
+    }
   }
 }
