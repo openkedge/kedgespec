@@ -91,6 +91,23 @@ KS_OBSERVER, KS_QUERY_SOCKET and KS_INVENTORY. Set KEDGESPEC_ONCALL,
 configure that operator's workflow failure notifications and set
 KEDGESPEC_MONITOR_ENABLED to true. No repair job runs.
 
+Keep each private inventory snapshot until its alerts are resolved.
+The monitor records the journal head and a digest of the full inventory.
+Each hold, unknown outcome and duty needs a nonempty ID. The shared alert
+contains a reference to the exact entry. On the operator host, select
+the original snapshot and resolve the reference locally.
+
+```sh
+kedgespec team evidence --inventory "$KS_INVENTORY" --reference "$REFERENCE"
+```
+
+This returns the original ID and follow-up instructions. It requires no
+database or broker credentials and refuses a different snapshot. Verify
+the current outcome with the original writer before acting. A pending
+deployment requires a recovery signature over the reported plan ID, even
+when a gateway acknowledgement has arrived. A journal change during
+sampling calls for another observation. No monitor command applies a plan.
+
 Run `bash qualification/team/run.sh` with PostgreSQL binaries on PATH
 to replay migration, a two-process race, process death, query-only recovery,
 signature refusals, monitoring, separate-reader verification, restore and

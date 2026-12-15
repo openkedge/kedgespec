@@ -132,6 +132,7 @@ def arguments(commands):
         "cutover",
         "promote",
         "monitor",
+        "evidence",
     ):
         sub = actions.add_parser(verb)
         if verb in ("backup", "migrate", "sign"):
@@ -153,6 +154,9 @@ def arguments(commands):
             sub.add_argument("--local", type=Path)
             sub.add_argument("--enable")
             sub.add_argument("--proof", action="append", default=[], type=Path)
+        if verb == "evidence":
+            sub.add_argument("--inventory", type=Path, required=True)
+            sub.add_argument("--reference", required=True)
         if verb == "monitor":
             sub.add_argument("--operator", required=True)
         if verb == "promote":
@@ -161,6 +165,10 @@ def arguments(commands):
 
 
 def run(args):
+    if args.verb == "evidence":
+        from .monitor import evidence
+
+        return evidence(read_document(args.inventory), args.reference), 0
     if args.verb == "sign":
         if not 0 < args.seconds <= 3600 or args.key.stat().st_mode & 0o077:
             raise ValidationError(

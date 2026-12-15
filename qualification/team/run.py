@@ -362,8 +362,8 @@ def main():
         group(restore),
         {
             **inventory,
-            "unknown": [{"since_ms": now_ms() - 6000}],
-            "duties": [{"due_at_ms": now_ms() - 1000}],
+            "unknown": [{"id": "unknown-42", "since_ms": now_ms() - 6000}],
+            "duties": [{"id": "pending-42", "due_at_ms": now_ms() - 1000}],
         },
         "oncall",
     )
