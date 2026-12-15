@@ -30,6 +30,15 @@ two disposable environments used different journals and gateway doubles.
 The destination rejected the source approval and a destination signature
 for the source plan, applied its own approved revision once and converged.
 
+The latest development wheel from `53bba31` passed 263 installed tests with
+zero skips. The [brownfield workflow](guides/brownfield-adoption.md#adopt-an-existing-reservation-gateway)
+can bind a finite assessment to an adoption-only plan. Missing or mismatched
+installations block that plan. The [monitor](guides/team-operation.md#read-only-monitoring)
+reports a pending operation even when the gateway has acknowledged it.
+Operators can resolve private evidence references against the exact retained
+inventory. Changes to the deployment journal during a check require a new
+observation.
+
 The next external evidence is a consented [three-persona evaluation](milestones/23-independent-adoption.md)
 and a completed [M22 operator handoff](../qualification/remote/m22-environment.example.json).
 Use separate control, consumer and protected target hosts. Keep the peer service

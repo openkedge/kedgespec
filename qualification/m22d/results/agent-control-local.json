@@ -7,13 +7,13 @@
     "reproduced": true
   },
   "development": {
-    "source": "ed6b40a605546e90a3ac2daa5debf8abbf5ca96b",
+    "source": "53bba3156e2ace659e9a6e02f26c79812c8af448",
     "wheel": "kedgespec-0.9.0a6.dev0-py3-none-any.whl",
-    "sha256": "f911d1d20b1d0c9604c2605412880960b8d39039652a0f31611e70db13c3d4fa",
+    "sha256": "58357baeaaee96815d8fd42dfe0a407080c64fe76b1b339fd48224794eafacf4",
     "reproduced": true
   },
   "installed_unit_and_integration_tests": {
-    "run": 257,
+    "run": 263,
     "skips": 0,
     "failures": 0
   },
@@ -53,8 +53,8 @@
     "harness_sha256": {
       "gateway_overlay.rs": "be3c0c9fffc78d5c9d2cf0371c5e182102ab0593287fb7880518dcd3cf30533c",
       "run.py": "fdcdea1256ec8f7fb0c998e9d7c87c465cba520dd7cfc50c9e12d287cc36527b",
-      "gateway.py": "0f59e4a37628cc0cda60dc702a16d3d8dccdfd4d515308b7a3ced2e3d2a1b21a",
-      "gateway_bridge.py": "0a796614966437bf9e49808c5c6829ece8b07d050833b8c85951ad57553663ad",
+      "gateway.py": "00ecb6ce053e1ae093844b733d381155389eb448bbd1b34fd0f7c443aca75757",
+      "gateway_bridge.py": "633cafbf333d82cf7989d54e364d16550fb91252df84bae95b8134388885f7f7",
       "fulfillment.py": "22aa19998b6c19787496e3a058654045a42a1ac723a4d6efada0258389e6c153",
       "issuer_bridge.py": "8dc5080060965d317bb0e326862fb913b81ac5c92c948847355821986ffbc490",
       "issuer_overlay.rs": "da270c02a8c6e88b5886b5a4af1eb9243d365e5397aaf862ad419fcaf99b6253",
@@ -96,7 +96,8 @@
         "restored_events": 4,
         "prior_writer_fenced": true
       }
-    }
+    },
+    "initial_plan_mode": "ADOPT_ONLY"
   },
   "signed_issuer": "ISSUED",
   "sql": {
@@ -126,13 +127,13 @@
       "events": 2,
       "inventory": {
         "duties": [
-          "sha256:ac4a9c4c67ef8a213dcd425758f27544345305ca9706a965f1570118a134b45c"
+          "sha256:be5b1ecb518d3d8f2fa1c5a926526ef51122b1531f86eb3ff00dd9033c2835c2"
         ],
         "holds": [
-          "4bc2d2144fc719d9f6026b2871197a4dae133ee7dcaa4198707488557bf9e185"
+          "d154fd6b07329d9771fc69d856e7b290c79aafc390a1c1292d9593e5b4757e78"
         ],
         "receipts": [
-          "sha256:7c673862dab782e830883406ef3b80b351163f23ddd678a21cb0d670dcb6b149"
+          "sha256:43e6250826e991e702899c74af4c600cc346d9a0b58da19be0bfd367e4cef935"
         ],
         "unknown": [
           "expired-fact"
@@ -140,7 +141,7 @@
       },
       "physical": "3|free",
       "resource": {
-        "id": "m22d-alpha",
+        "id": "m22d-beta",
         "incarnation": "m22d-generation-1"
       },
       "scope": "simulated gateway, native SQL hold and consumer duty",
@@ -169,7 +170,7 @@
       "reused_approval": false
     },
     "harness_sha256": {
-      "run.py": "b209a0998bcb75ecf1db64c0b91e215c98754db87ffeef2d1a63776827727fdd",
+      "run.py": "37326ec325ddbc17d300cbd44754aece48c9a36928d85a66d8e5cb4162528330",
       "run.sh": "135eaefd3ede5f0a83c82693e92f7997abb57624179e1176193270a1c7d4d7d2"
     }
   },
