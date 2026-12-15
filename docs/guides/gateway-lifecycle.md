@@ -52,7 +52,7 @@ gateway() {
   kedgespec binding "$1" --workspace "$WORK" --control "$SOCKET" \
     --observer "$OBSERVER" --journal "$JOURNAL" "${@:2}"
 }
-gateway plan --signed "$SIGNED" --out plan.json
+gateway plan --adopt-only --signed "$SIGNED" --out plan.json
 kedgespec show plan.json
 # For a PR, compare with the summary from the proposed workspace.
 kedgespec review --against summary.json --plan plan.json
@@ -65,7 +65,14 @@ gateway drift
 gateway recover
 ```
 
-Use Bash for the example. Generate summary.json with
+This Bash example assumes an existing installation. The saved
+`--adopt-only` constraint permits ADOPT and NO_CHANGES. Inspect
+`adoption.differences` for an absent installation or mismatched fields.
+Apply rechecks the constraint automatically. To attach an import review,
+follow the [brownfield adoption procedure](brownfield-adoption.md#adopt-an-existing-reservation-gateway).
+Omit `--adopt-only` when deliberately planning a new installation or update.
+
+Generate summary.json with
 `kedgespec review --base "$BASE" --workspace "$WORK" > summary.json` from
 the reviewed inputs. The summary identifies the proposed workspace,
 providers, execution, lock and compilation. A mismatch, blocked plan or

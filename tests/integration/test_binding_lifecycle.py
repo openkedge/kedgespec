@@ -7,6 +7,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
+from unittest.mock import patch
 
 from kedgespec.cli import main
 from kedgespec.lifecycle.bindings import GatewayGroup
@@ -163,6 +164,192 @@ class BindingTests(unittest.TestCase):
         summary, report = workspace_review(self.root, self.root)
         self.assertEqual(1, summary["gaps"])
         self.assertEqual("TARGET_MISMATCH", report["coverage"]["unresolved"][0]["code"])
+
+    def test_adopt_only_cannot_create_or_change_a_gateway(self):
+        group = self.group()
+        existing = self.remote
+        self.remote = {"installation": None, "acknowledgement": None}
+        self.assertEqual(group.propose()["disposition"], "CREATE")
+        blocked = group.propose(adopt_only=True)
+        self.assertEqual("BLOCKED", blocked["disposition"])
+        self.assertIn("installation", blocked["adoption"]["differences"])
+        with self.assertRaises(ValidationError):
+            group.activate(blocked)
+        self.remote = existing
+        plan = group.propose(adopt_only=True)
+        self.assertEqual("ADOPT", plan["disposition"])
+        self.assertNotEqual(plan["id"], group.propose()["id"])
+        self.remote = {"installation": None, "acknowledgement": None}
+        with self.assertRaisesRegex(ValidationError, "STALE_PLAN"):
+            group.activate(plan)
+        self.assertEqual([], self.journal.history())
+        self.remote = existing
+        self.assertEqual(1, group.activate(plan)["generation"])
+        self.assertEqual("NO_CHANGES", group.propose(adopt_only=True)["disposition"])
+        self.work, self.signed, _, self.writer = fixture(self.root, inputs, 2)
+        blocked = self.group().propose(adopt_only=True)
+        self.assertEqual("BLOCKED", blocked["disposition"])
+        self.assertIn("policy", blocked["adoption"]["differences"])
+        self.assertEqual("UPDATE", self.group().propose()["disposition"])
+        self.assertEqual({"query"}, set(self.traffic))
+
+    def test_review_import_to_binding_cli(self):
+        from kedgespec.importers import cedar, harness
+
+        config = self.work.execution()
+        bindings = {
+            "version": "0.3",
+            "revision": "imported",
+            "principals": [
+                {"entity_type": "User", "id": "agent", "bind": config["principal"]}
+            ],
+            "resources": [
+                {"entity_type": "Slot", "id": "slot", "bind": config["resource"]["id"]}
+            ],
+            "actions": [
+                {
+                    "entity_type": "Action",
+                    "id": "reserve",
+                    "bind": config["action"]["id"],
+                    "scope": config["scope"],
+                }
+            ],
+            "facts": {"available": "capacity_available"},
+        }
+        source = self.root / "existing.cedar"
+        source.write_text(
+            '@id("reserve") permit(principal == User::"agent", action == Action::"reserve", resource == Slot::"slot") when { context.available };'
+        )
+        tools = self.root / "tools.json"
+        write_json(
+            tools,
+            {
+                "version": "0.3",
+                "expectation": "unspecified",
+                "tools": [
+                    {
+                        "id": "reserve",
+                        "action": config["action"]["id"],
+                        "principals": [config["principal"]],
+                        "resources": [config["resource"]["id"]],
+                        "scopes": [config["scope"]],
+                        "exposed": True,
+                    }
+                ],
+            },
+        )
+        policy = self.root / "policy-import.json"
+        catalog = self.root / "catalog-import.json"
+        write_json(policy, cedar.read(source, bindings))
+        write_json(catalog, harness.read(tools))
+        report = json.loads(
+            self.command(
+                "analyze",
+                policy,
+                catalog,
+                "--intended",
+                self.work.path("source"),
+                "--providers",
+                self.work.path("providers"),
+            )
+        )
+        assessment = self.root / "assessment.json"
+        write_json(assessment, report)
+        saved = self.root / "adopt.json"
+        args = [
+            "--workspace",
+            self.root,
+            "--control",
+            "unused",
+            "--observer",
+            "unused",
+            "--journal",
+            self.journal.path,
+            "--signed",
+            self.root / "signed.json",
+            "--assessment",
+            assessment,
+        ]
+        with (
+            patch("kedgespec.lifecycle.binding_cli.transport", return_value=self.send),
+            patch(
+                "kedgespec.lifecycle.binding_cli.observer",
+                return_value=self.group().reader,
+            ),
+            patch(
+                "kedgespec.lifecycle.bindings.time_ns",
+                return_value=self.clock * 1000000,
+            ),
+        ):
+            plan = json.loads(
+                self.command(
+                    "binding",
+                    "plan",
+                    *args,
+                    "--adopt-only",
+                    "--out",
+                    saved,
+                    "--detailed-exitcode",
+                    expected=2,
+                )
+            )
+            self.assertEqual("ADOPT", plan["disposition"])
+            self.assertIn(digest(report), self.command("show", saved))
+            self.assertIn(
+                "delegate-reservation",
+                plan["adoption"]["assessment"]["unresolved_rules"],
+            )
+            for incompatible in (
+                {**report, "status": "UNDETERMINED"},
+                {
+                    **report,
+                    "migration": {
+                        **report["migration"],
+                        "provider_config_digest": digest("wrong"),
+                    },
+                },
+                {**report, "migration": {**report["migration"], "after": {}}},
+                {
+                    **report,
+                    "assessment": {
+                        **report["assessment"],
+                        "scope_assumptions": {
+                            **report["assessment"]["scope_assumptions"],
+                            "mapped_resources": ["other"],
+                        },
+                    },
+                },
+                None,
+            ):
+                write_json(assessment, incompatible)
+                self.command(
+                    "binding",
+                    "plan",
+                    *args,
+                    "--adopt-only",
+                    "--detailed-exitcode",
+                    expected=1,
+                )
+            write_json(assessment, report)
+            self.command("binding", "plan", *args, "--detailed-exitcode", expected=1)
+
+            self.assertNotIn("context.available", saved.read_text())
+            apply = [
+                "binding",
+                "apply",
+                saved,
+                *args,
+                "--operator",
+                "ops",
+                "--plan-id",
+                plan["id"],
+            ]
+            write_json(assessment, {**report, "cases": 99})
+            self.command(*apply, expected=2)
+            self.assertEqual([], self.journal.history())
+            write_json(assessment, report)
+            self.assertEqual(1, json.loads(self.command(*apply))["generation"])
+        self.assertEqual({"query"}, set(self.traffic))
 
     def test_single_owner_and_no_silent_deletion(self):
         plan = self.adopt()

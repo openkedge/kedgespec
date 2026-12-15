@@ -175,7 +175,11 @@ def assess(
         findings.extend(_inventory(inventory, intended, imported, provenance))
     if source and intended is not None and providers is not None:
         plan = transition(source, intended, providers, finite=True)
-        result["migration"] = {"status": "REVIEW_REQUIRED", **plan}
+        result["migration"] = {
+            "status": "REVIEW_REQUIRED",
+            "provider_config_digest": digest(providers),
+            **plan,
+        }
         new_rules = _rules(intended)
         result["migration"]["new_requirements"] = [
             {"rule": item["rule"], **req}

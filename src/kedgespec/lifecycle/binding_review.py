@@ -48,6 +48,12 @@ def verify_saved(plan):
             or (action in STOPPED) != (plan["reason"] is not None)
         ):
             raise ValidationError("inconsistent gateway plan")
+        if "adoption" in plan and (
+            plan["adoption"]["mode"] != "ADOPT_ONLY"
+            or action not in STOPPED | {"ADOPT", "NO_CHANGES"}
+            or (action not in STOPPED and plan["adoption"]["differences"] != [])
+        ):
+            raise ValidationError("inconsistent adoption-only plan")
         if action in STOPPED:
             return
         observed, gateway = plan["observed"], plan["gateway"]
@@ -94,6 +100,7 @@ def render_saved(plan):
     for key in (
         "backend",
         "journal",
+        "adoption",
         "move_from",
         "handoff",
         "prior_installation",

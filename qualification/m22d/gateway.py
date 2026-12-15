@@ -287,7 +287,7 @@ def campaign(directory, inputs, endpoint, sql, literal):
                         code=code,
                     )
 
-                plan = cli("plan", "--out", path, *opts)
+                plan = cli("plan", "--adopt-only", "--out", path, *opts)
                 assert (
                     plan["disposition"] == "ADOPT" and deploy(plan)["generation"] == 1
                 )

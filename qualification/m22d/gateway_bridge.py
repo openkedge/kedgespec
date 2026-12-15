@@ -85,7 +85,7 @@ def exercise(request, inputs, compiled):
             )
 
         first = group(request["signed"])
-        plan = first.propose()
+        plan = first.propose(adopt_only=True)
         assert plan["disposition"] == "ADOPT", plan.get("reason")
         assert first.activate(plan)["generation"] == 1
         assert group().propose()["disposition"] == "NO_CHANGES" and set(sent) == {

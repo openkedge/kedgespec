@@ -79,9 +79,17 @@ def arguments(commands):
                 sub.add_argument("--observer", type=Path, required=True)
             if verb in ("plan", "apply"):
                 sub.add_argument("--signed", type=Path)
+                sub.add_argument(
+                    "--assessment", type=Path, help="bind an analyze report to adoption"
+                )
                 sub.add_argument("--move-from")
                 sub.add_argument("--handoff", type=Path)
             if verb == "plan":
+                sub.add_argument(
+                    "--adopt-only",
+                    action="store_true",
+                    help="require an existing matching installation and forbid provider writes",
+                )
                 sub.add_argument("--out", type=Path)
                 sub.add_argument("--detailed-exitcode", action="store_true")
             if verb == "apply":
@@ -155,18 +163,24 @@ def run(args):
             "id"
         ):
             raise ValidationError("exact reviewed plan ID required")
+    assessment = None
+    if getattr(args, "assessment", None):
+        assessment = read_document(args.assessment)
+        if not isinstance(assessment, dict):
+            raise ValidationError("expected a saved assessment object")
     group = GatewayGroup(
         work,
         journal,
         transport(args.control),
         observer(args.observer),
         signed=read_document(args.signed) if getattr(args, "signed", None) else None,
+        assessment=assessment,
         move_from=getattr(args, "move_from", None),
         handoff=read_document(args.handoff) if getattr(args, "handoff", None) else None,
         approval=verifier,
     )
     if args.verb == "plan":
-        plan = group.propose()
+        plan = group.propose(adopt_only=args.adopt_only)
         if args.out:
             write_json(args.out, plan)
         action = plan["disposition"]

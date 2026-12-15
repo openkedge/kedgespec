@@ -19,3 +19,16 @@ Structured tools can report framework revision, source of approval, and `null` w
 The optional inventory records reported revisions, decision-to-artifact citations and operator-supplied links between intended and observed rules. A modality comparison over a supplied link checks those rule representations. It conveys no provenance for the link itself. A decision is attributable in this report only when its cited rule IDs match the supplied imported artifact digest. Exact duplicate rules and opposite modalities with equal selectors are review diagnostics. Their presence alone establishes no reachable contradiction.
 
 Use `--format text` for operator review or the default JSON for processing. Supply `--intended` and `--providers` to include a migration comparison with bounded authority witnesses, preference and policy changes, new approvals and evidence requirements, and unresolved coverage. The assessment and migration preview write no provider state. [Adoption workflow](../docs/guides/brownfield-adoption.md)
+
+## Gateway adoption
+
+A migration assessment identifies its provider configuration by digest.
+An adoption-only binding plan can reference the digest of the entire JSON
+report. The mapped finite domain must cover the workspace principal,
+resource, action and scope, and the intended governance and providers must
+match. The report remains advisory. The operator reviews static coverage gaps
+separately from the execution profile verified by the binding. Apply requires
+the original report when the plan references it and rechecks native adoption.
+The only permitted state change is recording ownership of an existing,
+matching installation in the deployment journal. An absent installation
+cannot turn into a create through this path.

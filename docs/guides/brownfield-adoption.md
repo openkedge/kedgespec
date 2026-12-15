@@ -55,6 +55,44 @@ kedgespec explain "$review/decision.json"
 
 The approval is bound to the exact plan. Applying it changes the new local workspace. Keep real deployed providers in service until their separately approved installation and observation complete. This workflow demonstrates the import-to-adoption process through local snapshot authorization. The [governed execution demo](../../examples/governed-execution/README.md) exercises an actual protected local mutation.
 
+## Adopt an existing reservation gateway
+
+Use the [gateway workspace](gateway-lifecycle.md) when a KedgeFlow operator
+has already installed the policy and enrolled the PostgreSQL writer. Use
+imports for that reservation's principal, resource, action and scope. The
+restart example above describes a different resource and cannot be used
+for this step.
+
+Generate the assessment against the intended declaration and inventory for
+this workspace. Inspect the full report, including unresolved rules, native
+witnesses and changes in tool visibility. The assessment describes static
+coverage. The live binding separately checks the execution configuration,
+the signed installation, its acknowledgement and the writer publication.
+
+```bash
+kedgespec analyze "$POLICY_IMPORT" "$CATALOG_IMPORT" \
+  --intended "$WORK/governance.yaml" --providers "$WORK/providers.yaml" \
+  > "$review/assessment.json"
+target=(--workspace "$WORK" --control "$SOCKET" --observer "$OBSERVER" --journal "$JOURNAL")
+records=(--signed "$SIGNED" --assessment "$review/assessment.json")
+kedgespec binding plan "${target[@]}" "${records[@]}" --adopt-only --out "$review/adopt.json"
+kedgespec show "$review/adopt.json"
+# After reviewing ADOPT and the exact plan ID
+kedgespec binding apply "$review/adopt.json" "${target[@]}" "${records[@]}" \
+  --operator "$USER" --plan-id "$APPROVED_PLAN_ID"
+kedgespec binding plan "${target[@]}" --adopt-only --detailed-exitcode
+```
+
+This example uses the SQLite journal. Use team proofs and the shared backend
+for a [team workspace](team-operation.md). The approved plan records the
+assessment digest, finding count and unresolved migration rule IDs. Keep
+the reviewed report to check those findings. An undetermined comparison,
+different declaration, provider inventory or unmapped target is refused.
+The report cannot establish native authority. Missing or different
+installations require investigation. Adoption never creates or replaces
+a gateway. A successful adoption records the binding and the next plan
+reports `NO_CHANGES`.
+
 ## Inspect reasons and scope
 
 - Use `kedgespec explain REPORT` to inspect the named decision, matched rules and supporting records in a saved report.

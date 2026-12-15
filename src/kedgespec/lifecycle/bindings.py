@@ -4,6 +4,7 @@ import json
 from time import time_ns
 
 from ..adapters.kedgeflow.composition import authority_publication
+from ..adapters.kedgeflow.reservation import REGISTRATION
 from ..serialization import ValidationError, digest
 from . import external
 from .approval import verify_approval
@@ -61,6 +62,85 @@ def evidence(observed, proposal, now):
     }
 
 
+def _assessment(report, inputs, config):
+    """Pin advisory evidence without copying source, tool inventories or witnesses."""
+    try:
+        migration = report["migration"]
+        scope = report["assessment"]["scope_assumptions"]
+        action = {"action": config["action"]["id"], "scope": config["scope"]}
+        if (
+            report["review_status"] != "UNAPPROVED_REVIEW"
+            or report["status"] != "COMPARED_FINITE_DOMAIN"
+            or migration["status"] != "REVIEW_REQUIRED"
+            or migration["after"] != inputs["governance"]
+            or migration["provider_config_digest"] != inputs["providers"]
+            or not isinstance(report["findings"], list)
+            or any(
+                not isinstance(scope[k], list)
+                for k in (
+                    "mapped_principals",
+                    "mapped_resources",
+                    "mapped_actions_and_scopes",
+                )
+            )
+            or config["principal"] not in scope["mapped_principals"]
+            or config["resource"]["id"] not in scope["mapped_resources"]
+            or action not in scope["mapped_actions_and_scopes"]
+        ):
+            raise ValidationError(
+                "assessment does not cover the intended gateway inputs"
+            )
+        return {
+            "digest": digest(report),
+            "review_status": report["review_status"],
+            "findings": len(report["findings"]),
+            "unresolved_rules": sorted(
+                {gap["rule"] for gap in migration["coverage"]["unresolved"]}
+            ),
+        }
+    except (KeyError, TypeError) as exc:
+        raise ValidationError(
+            "expected an analyze report with --intended and --providers"
+        ) from exc
+
+
+def _differences(compiled, config, binding, snapshot, writer, target):
+    """List differing fields without retaining signed records or credentials."""
+    differences = []
+    installation = snapshot["installation_payload"]
+    if installation is None:
+        differences.append("installation")
+    else:
+        actual = installation["registration"]
+        expected = json.loads(compiled.artifacts[REGISTRATION])
+        registration = {
+            "tenant": expected["scope"]["tenant"],
+            "ownership_epoch": expected["scope"]["ownership_epoch"],
+            "policy": expected["policy"],
+            "obligation_manifest_digest": expected["policy_definition"][
+                "obligation_manifest_digest"
+            ],
+        }
+        differences.extend(
+            field for field, value in registration.items() if actual[field] != value
+        )
+        for field in ("action", "resource", "audience", "conflict_domain"):
+            if actual["scope"][field] != expected["scope"][field]:
+                differences.append("scope." + field)
+        if actual["acknowledger"]["component_id"] != binding["component"]:
+            differences.append("component")
+        if (
+            actual["acknowledger"]["workload_id"]
+            != config["external_composition"]["gateway_workload"]
+        ):
+            differences.append("workload")
+    if not isinstance(writer, dict) or writer.get("status") != "installed":
+        differences.append("writer")
+    elif writer.get("request") != target:
+        differences.append("writer.publication")
+    return differences
+
+
 def _handoff(handoff, old, new):
     if (
         not isinstance(handoff, dict)
@@ -88,6 +168,7 @@ class GatewayGroup:
         reader,
         *,
         signed=None,
+        assessment=None,
         move_from=None,
         handoff=None,
         clock=lambda: time_ns() // 1_000_000,
@@ -107,6 +188,7 @@ class GatewayGroup:
         self.send = send
         self.reader = reader
         self.signed = signed
+        self.assessment = assessment
         self.move_from = move_from
         self.handoff = handoff
         self.clock = clock
@@ -176,11 +258,21 @@ class GatewayGroup:
             },
         )
 
-    def propose(self):
-        return self._proposal()[0]
+    def propose(self, *, adopt_only=False):
+        return self._proposal(adopt_only=adopt_only)[0]
 
-    def _proposal(self):
+    def _proposal(self, *, adopt_only):
         _, previous, compiled, config, body = self._context()
+        if self.assessment is not None and not adopt_only:
+            raise ValidationError("use --assessment only with adoption-only plans")
+        if adopt_only:
+            if self.move_from is not None or self.handoff is not None:
+                raise ValidationError("adoption cannot move or transfer ownership")
+            body["adoption"] = {"mode": "ADOPT_ONLY", "differences": []}
+            if self.assessment is not None:
+                body["adoption"]["assessment"] = _assessment(
+                    self.assessment, body["inputs"], config
+                )
 
         def result(action, reason=None, native=None):
             record = {**body, "disposition": action, "reason": reason}
@@ -206,6 +298,16 @@ class GatewayGroup:
             if current
             else None
         )
+        if adopt_only:
+            differences = _differences(
+                compiled, config, binding, snapshot, writer, target
+            )
+            body["adoption"]["differences"] = differences
+            if differences:
+                return result(
+                    "BLOCKED",
+                    "adoption requires an existing matching gateway and writer",
+                )
         if previous and previous["verified"]["installed"] != prior:
             return result(
                 "BLOCKED", "native installation changed outside the reviewed lineage"
@@ -250,6 +352,16 @@ class GatewayGroup:
             if current
             else "CREATE"
         )
+        if (
+            adopt_only
+            and previous
+            and (
+                not same
+                or previous["address"] != body["address"]
+                or previous["owner"] != body["owner"]
+            )
+        ):
+            return result("BLOCKED", "adoption cannot modify a managed binding")
         if previous:
             moved = previous["address"] != body["address"]
             changed = previous["owner"] != body["owner"]
@@ -324,7 +436,9 @@ class GatewayGroup:
         return result(action, native=native)
 
     def prepare(self, proposal):
-        fresh, native = self._proposal()
+        if not isinstance(proposal, dict):
+            raise ValidationError("expected a saved binding plan")
+        fresh, native = self._proposal(adopt_only="adoption" in proposal)
         if proposal != fresh:
             raise ValidationError(
                 "STALE_PLAN: binding inputs, writer or gateway changed"
@@ -336,6 +450,8 @@ class GatewayGroup:
         action = proposal["disposition"]
         if action == "NO_CHANGES":
             return {"status": "NO_CHANGES", "generation": proposal["generation"]}
+        if "adoption" in proposal and action != "ADOPT":
+            raise ValidationError("adoption requires an exact existing installation")
         if action not in ACTIONS:
             raise ValidationError("blocked binding plan")
         if not self.approval:
