@@ -7,13 +7,13 @@
     "reproduced": true
   },
   "development": {
-    "source": "03b8b2d129ee58f4d4b6c2b69b2c00f821428614",
+    "source": "cb7d1fbc9cd278526e13b346b321f8d9254f6183",
     "wheel": "kedgespec-0.9.0a6.dev0-py3-none-any.whl",
-    "sha256": "edf78b54332781482e8de10cdf77a8d8a49e09ab447764825b04df9d72f580e2",
+    "sha256": "2023a8426172dce14339ec2b239a2f943b5325acf5826047c94e8555978ce448",
     "reproduced": true
   },
   "installed_unit_and_integration_tests": {
-    "run": 265,
+    "run": 272,
     "skips": 0,
     "failures": 0
   },
@@ -127,13 +127,13 @@
       "events": 2,
       "inventory": {
         "duties": [
-          "sha256:5531de667eefe0f6a56eb874b7183af2ffe67a12a7547eed53e3aebfa695dc5d"
+          "sha256:f9bb2fcae6b3f93e2fd35712da6b2604275ccd272e09e21208b13aa5651fc8a3"
         ],
         "holds": [
-          "d44e3bac57ac6c944b45319115769a567fbd62018d6d1334d76228b972c77ca0"
+          "87cda3fdeb1da2c132317d44bbd6542114b30311cbba60eff7917fe928d23af8"
         ],
         "receipts": [
-          "sha256:03f2e1b785dfc7c2471a238a828f4ce90785c80d60709229ebe947b04d113bec"
+          "sha256:ed224fc1cbd67c9dd8ee1c351211211aeca292f9bf77750360ccdb5d09e981b5"
         ],
         "unknown": [
           "expired-fact"
@@ -141,7 +141,7 @@
       },
       "physical": "3|free",
       "resource": {
-        "id": "m22d-beta",
+        "id": "m22d-alpha",
         "incarnation": "m22d-generation-1"
       },
       "scope": "simulated gateway, native SQL hold and consumer duty",
@@ -213,15 +213,15 @@
   },
   "provider_kit": {
     "archive": "kedgespec-provider-kit-0.9.0a6.dev0.tar.gz",
-    "sha256": "b72f5d7bd1af0b7ffc0315d203a431510af2cc7ae50a3d9ace3c6edaaec377a0",
+    "sha256": "c41e61c2a5f9f309f34eb77bc7a18936a6083ded67227fcabf6de1f0f3c7c6f3",
     "provider_wheel_reproduced": true,
     "scope": "maintainer fixture",
     "observe": "AUTHORITY_DRIFT: DENY, tool visible",
     "compile": "READY_FOR_EFFECT_ADMISSION; contraction WITNESSED",
     "assure": "LangGraph and OpenAI Agents SDK: RESERVATION_INELIGIBLE, COMMITTED, one restart each",
     "package": {
-      "wheel_sha256": "a414e8b36dbe2cc45b827837050a4a7352ec58fe763f0718c30334491689bbda",
-      "evidence": "sha256:62c6c3d03180f080e400b5be8f6f70ce1e79a64fbfdd977505a0ee4617acbccf",
+      "wheel_sha256": "05e7a81d67072213cf8eb60c031775bb9085f8f11121f3d5e60cf73bbfd81788",
+      "evidence": "sha256:6fa7729c8f8a90e3e3f2a5ba8560637acd382ada6e5270f1a4b5043d65a6523f",
       "scenarios": [
         "parameters",
         "denial",

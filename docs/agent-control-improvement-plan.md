@@ -39,7 +39,7 @@ Operators can resolve private evidence references against the exact retained
 inventory. Changes to the deployment journal during a check require a new
 observation.
 
-The latest development wheel from `03b8b2d` passed 265 installed tests with
+The development wheel from `03b8b2d` passed 265 installed tests with
 zero skips. Two clean builds reproduced all distribution artifacts.
 The [standalone provider kit](guides/provider-portability.md#review-an-offline-wheel)
 now includes the Observe, Compile and Assure fixtures. Building its allocation
@@ -50,6 +50,16 @@ an approved plan at generation zero. Restoring the original report allowed
 one deployment and the next plan returned `NO_CHANGES`. Alternate lockfiles
 retain their own reviewed package sets on refresh. The signed gateway race
 again recorded one native installation and one recovery query.
+
+The latest development wheel from `cb7d1fb` passed 272 installed tests with
+zero skips. Seven regression tests cover changes during observation and
+approval. [Local planning](../tests/lifecycle/test_lifecycle.py) rechecks
+provider inputs before reporting a clean result. [Gateway planning](../tests/integration/test_binding_lifecycle.py)
+rejects a changed journal or workspace and a sealed SQLite origin.
+The [monitor](../tests/lifecycle/test_monitor.py) suppresses outdated recovery
+instructions when another runner advances the journal. Two builds reproduced
+the distribution and allocation wheel. The signed two-runner replay recovered
+generation 2 with one installation, one recovery query and a fenced prior writer.
 
 The next external evidence is a consented [three-persona evaluation](milestones/23-independent-adoption.md)
 and a completed [M22 operator handoff](../qualification/remote/m22-environment.example.json).
