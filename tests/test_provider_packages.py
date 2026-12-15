@@ -2,11 +2,20 @@ import json
 import os
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
+from kedgespec.cli import main
 from kedgespec.language import LOCK, resolve
-from kedgespec.language.packages import REQUIRED, locked, qualify, wheel_identity
+from kedgespec.language.packages import (
+    REQUIRED,
+    _run_installed,
+    locked,
+    qualify,
+    wheel_identity,
+)
 from kedgespec.lifecycle.workspace import write_json
 from kedgespec.serialization import ValidationError
 
@@ -86,3 +95,68 @@ class Packages(unittest.TestCase):
         for wheel in ("fixture.whl", "../fixture.whl", "/tmp/fixture.whl"):
             with self.assertRaises(ValidationError):
                 wheel_identity(wheel, "a" * 64, "fixture.conformance")
+
+    def test_isolated_interpreter_rechecks_wheel_before_import(self):
+        package = self.exercise(REQUIRED, "a" * 64)["package"]
+        with (
+            patch("kedgespec.language.packages.wheel_identity") as identity,
+            patch("importlib.util.find_spec") as find,
+            patch("runpy.run_module") as execute,
+        ):
+            identity.return_value = {**package, "engine": "different"}
+            with self.assertRaisesRegex(ValidationError, "installation differs"):
+                _run_installed(package)
+            identity.assert_called_once_with(
+                package["wheel"], package["sha256"], package["module"]
+            )
+            find.assert_not_called()
+            identity.return_value = package
+            with patch("importlib.metadata.distribution") as installed:
+                installed.return_value.locate_file.return_value = (
+                    "/installed/fixture/conformance.py"
+                )
+                find.return_value.origin = "/other/fixture/conformance.py"
+                with self.assertRaisesRegex(ValidationError, "origin differs"):
+                    _run_installed(package)
+            execute.assert_not_called()
+
+    def test_alternate_lock_owns_its_pins_until_explicit_removal(self):
+        first = self.exercise(REQUIRED, "a" * 64)
+        second = self.exercise(REQUIRED, "b" * 64)
+        alternate = self.directory / "candidate.json"
+        workspace = self.directory / LOCK
+        output = ["--out", str(alternate)]
+
+        def run(*args, status=0):
+            errors = StringIO()
+            with redirect_stdout(StringIO()), redirect_stderr(errors):
+                code = main(
+                    [
+                        "lock",
+                        str(self.source),
+                        "--providers",
+                        str(DEMO / "providers.yaml"),
+                        *args,
+                    ]
+                )
+            self.assertEqual(code, status, errors.getvalue())
+            if status:
+                self.assertIn("--upgrade-packages", errors.getvalue())
+
+        with patch("kedgespec.language.packages.wheel_identity") as identity:
+            identity.return_value = first["package"]
+            run("--package-pin", first["id"])
+            initial = workspace.read_bytes()
+            run(*output)
+            self.assertEqual(alternate.read_bytes(), initial)
+            identity.return_value = second["package"]
+            run(*output, "--upgrade-packages", "--package-pin", second["id"])
+            upgraded = alternate.read_bytes()
+            self.assertNotEqual(upgraded, initial)
+            run(*output)
+            run(*output, "--package-pin", first["id"], status=2)
+            run(*output, "--clear-packages", status=2)
+            self.assertEqual(alternate.read_bytes(), upgraded)
+            run(*output, "--upgrade-packages", "--clear-packages")
+            self.assertNotIn("packages", json.loads(alternate.read_bytes()))
+            self.assertEqual(workspace.read_bytes(), initial)

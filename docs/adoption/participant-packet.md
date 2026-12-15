@@ -5,6 +5,15 @@ environment. Use the repository or source archive revision given by the
 coordinator. The commands work with the public fixtures. New participants
 do not need implementation access or a model account.
 
+For the [M23 evaluation](../milestones/23-independent-adoption.md#design-partner-protocol),
+follow your assigned persona. Record the time you received the approved
+artifacts and the first useful result, including any help. With the
+`0.9.0a6.dev0` candidate, use the verified wheel and provider kit from the
+same manifest. Run the commands from the extracted kit root. The
+[provider guide](../guides/provider-portability.md) covers the current
+allocation wheel and its offline lock. Keep historical release exercises
+in separate environments.
+
 1. **Observe.** Run [Quickstart A](../guides/adoption/observe.md).
    Find one tool-exposure discrepancy, name its exact action and gate
    verdict, and explain the role of the catalog's visibility expectation.

@@ -9,6 +9,8 @@ The commands below use a POSIX shell.
 
 Get the wheel or source archive, the examples bundle and `SHA256SUMS`
 from the GitHub release or the verified candidate directory.
+For the `0.9.0a6.dev0` participant exercise, use the matching provider
+kit in place of the examples bundle. It includes all the examples.
 Use the source archive to build the package locally. [Release assets](https://github.com/openkedge/kedgespec/releases) · [Release qualification](https://github.com/openkedge/kedgespec/blob/main/docs/milestones/18a-public-release.md)
 
 ```sh
@@ -18,6 +20,8 @@ version=0.9.0a2  # For a candidate, use the version from its verified manifest.
 package="kedgespec-$version-py3-none-any.whl"
 # package="kedgespec-$version.tar.gz"
 examples="kedgespec-examples-$version.tar.gz"
+# For the development participant exercise instead, set
+# examples="kedgespec-provider-kit-$version.tar.gz"
 python3 - "$package" "$examples" <<'PY'
 import hashlib
 import sys

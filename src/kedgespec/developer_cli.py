@@ -51,7 +51,13 @@ def arguments(commands, explain) -> None:
     lock.add_argument("--providers", required=True, type=Path)
     lock.add_argument("--execution", type=Path)
     lock.add_argument("--out", type=Path)
-    lock.add_argument("--package-pin", action="append")
+    pins = lock.add_mutually_exclusive_group()
+    pins.add_argument("--package-pin", action="append")
+    pins.add_argument(
+        "--clear-packages",
+        action="store_true",
+        help="remove all provider package pins with --upgrade-packages",
+    )
     lock.add_argument("--upgrade-packages", action="store_true")
     providers = commands.add_parser(
         "providers", help="describe provider capabilities and qualification profiles"
@@ -399,21 +405,27 @@ def dispatch(args) -> tuple[dict | str, int]:
             return {"status": "FORMATTED", "path": str(args.spec)}, 0
         return text, 0
     if args.command == "lock":
+        if args.clear_packages and not args.upgrade_packages:
+            raise ValidationError("--clear-packages requires --upgrade-packages")
         providers = read_document(args.providers)
         execution = read_document(args.execution) if args.execution else None
+        # A new output inherits the workspace pins. Refreshing an existing
+        # alternate lock must preserve that lock's own reviewed package set.
+        output = args.out or args.spec.parent / LOCK
         result = resolve(
             args.spec,
             providers=providers,
             execution=execution,
+            lock_path=output if output.exists() else None,
             update_lock=True,
-            package_pins=args.package_pin,
+            package_pins=[] if args.clear_packages else args.package_pin,
             upgrade_packages=args.upgrade_packages,
         )
         if result.lock is None:
             raise ValidationError(
                 "dependency locks require the concise authoring profile"
             )
-        write_json(args.out or args.spec.parent / LOCK, result.lock)
+        write_json(output, result.lock)
         return result.lock, 0
     if args.command == "providers":
         if args.provider_query == "qualify":

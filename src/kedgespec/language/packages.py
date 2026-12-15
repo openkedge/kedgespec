@@ -116,23 +116,36 @@ def missing(report):
     return sorted(REQUIRED - set(passed))
 
 
+def _run_installed(package):
+    """Recheck the isolated interpreter's installation before importing provider code."""
+    import importlib.util
+    import runpy
+
+    module = package["module"]
+    if wheel_identity(package["wheel"], package["sha256"], module) != package:
+        raise ValidationError("isolated provider installation differs")
+    entry = module.replace(".", "/") + ".py"
+    path = metadata.distribution(package["name"]).locate_file(entry)
+    spec = importlib.util.find_spec(module)
+    if spec is None or not spec.origin or Path(spec.origin) != Path(path):
+        raise ValidationError("isolated provider module origin differs")
+    runpy.run_module(module, run_name="__main__")
+
+
 def qualify(name, sha, module):
     package = wheel_identity(name, sha, module)
     try:
-        # Verify import origin inside the same isolated interpreter that runs the module.
         result = subprocess.run(
             [
                 sys.executable,
                 "-I",
                 "-c",
                 (
-                    "import importlib.util,importlib.metadata,sys,runpy,pathlib;"
-                    "p=pathlib.Path(importlib.metadata.distribution(sys.argv[1]).locate_file(sys.argv[2].replace('.','/')+'.py'));"
-                    "spec=importlib.util.find_spec(sys.argv[2]);"
-                    "sys.exit(2) if pathlib.Path(spec.origin)!=p else runpy.run_module(sys.argv[2],run_name='__main__')"
+                    "import json,sys;"
+                    "from kedgespec.language.packages import _run_installed;"
+                    "_run_installed(json.loads(sys.argv[1]))"
                 ),
-                package["name"],
-                module,
+                json.dumps(package),
             ],
             check=True,
             timeout=120,

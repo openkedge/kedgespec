@@ -1,6 +1,6 @@
 # Bring a governed operation to both frameworks
 
-The host supplies a [GovernedOperations](../../src/kedgespec/adapters/governed.py)
+The host supplies a `kedgespec.adapters.governed.GovernedOperations`
 implementation. It owns the mapping from tool labels to original operation
 identities, parameters and credentials. Implement these methods in the provider
 package and pass the instance to `build_graph(adapter)` or
@@ -24,38 +24,62 @@ langgraph extras installed.
 
 ## Review an offline wheel
 
+Start at the extracted [provider kit](adoption/README.md#install) root with
+the matching development wheel installed. Provision the agents and langgraph
+extras, setuptools 84.1.0 and wheel 0.48.0 before disconnecting. Build only
+reviewed package source in a disposable environment. If the operator
+supplies a prebuilt wheel, place it alone in a fresh mirror and skip the build.
+
 ```bash
-export KEDGESPEC_MIRROR="$PWD/build/provider-mirror"
-python -m pip wheel --no-deps -w "$KEDGESPEC_MIRROR" examples/independent-provider-trial
-wheel=$(find "$KEDGESPEC_MIRROR" -name '*.whl' -print -quit)
+export KEDGESPEC_MIRROR="$(mktemp -d)"
+python -m pip wheel --no-index --no-deps --no-build-isolation \
+  -w "$KEDGESPEC_MIRROR" examples/independent-provider-trial
+wheel="$KEDGESPEC_MIRROR/kedgespec_capacity_allocation_trial-1.1.0-py3-none-any.whl"
 shasum -a 256 "$wheel"
-# Compare to the independently reviewed digest before installation.
-test "$(shasum -a 256 "$wheel" | cut -d ' ' -f 1)" = "$APPROVED_SHA256"
+```
+
+After review, set APPROVED_SHA256 to the independently accepted hex digest.
+Keep the mirror and report for subsequent plans and upgrades.
+
+```bash
+test "$(shasum -a 256 "$wheel" | cut -d ' ' -f 1)" = "${APPROVED_SHA256:?}" || exit 1
 python -m pip install --no-index --no-deps "$wheel"
+python -m pip check
 kedgespec providers qualify "$(basename "$wheel")" --sha256 "$APPROVED_SHA256" \
   --module allocation_trial.conformance > provider-report.json
+python -I -m allocation_trial --composition --expected-version 0.9.0a6.dev0 plan > registration.json
 ```
 
 Qualification executes trusted installed package code in an isolated Python
 interpreter. Use a disposable runner without service credentials. Python
-isolation does not sandbox arbitrary plugins. Only this explicit step runs
-the provider module. The module emits a JSON object with provider, profile,
+isolation does not sandbox arbitrary plugins. The isolated interpreter checks
+the wheel contents and engine again before loading the conformance module.
+The module emits a JSON object with provider, profile,
 pin and passed. Read the report and inspect the implementation before accepting
 its statements. This is maintainer evidence. Independent qualification requires
 another author and their results. Missing required scenarios exit 3 and cannot
 be locked. The catalog covers parameter checks, denial, commit, original
 receipt, one duty, refusal of an unsupported composition and both frameworks.
 
-Use the reviewed report ID as PACKAGE_PIN. In a copy of a v0.8 workspace run
+Compare `report.pin` in provider-report.json with `pin` in registration.json.
+Use the reviewed report's top-level `id` as PACKAGE_PIN. In this example
+the restart workspace tracks the allocation package as a dependency.
+The registered allocation application runs separately through the SDK.
 
 ```bash
+workspace=$(mktemp -d)
+cp -R examples/developer-adoption/. "$workspace/"
+cd "$workspace"
 kedgespec lock governance.yaml --providers providers.yaml --execution execution.yaml \
-  --package-pin "$PACKAGE_PIN"
+  --package-pin "${PACKAGE_PIN:?}"
 kedgespec plan --workspace . --review --format text
 ```
 
-A normal lock refresh retains the package set. To replace a pin include
---upgrade-packages and repeat --package-pin for the full desired set. Mirror
+Expect `CREATE` and `READY_FOR_EFFECT_ADMISSION`. A normal lock refresh
+retains the package set. A new `--out` file inherits the workspace pins.
+Subsequent refreshes use that file's own pins. To replace a pin include
+`--upgrade-packages` and repeat `--package-pin` for the full desired set.
+Use `--upgrade-packages --clear-packages` to remove the last pin. Mirror
 the wheel and hash-named JSON report together. Resolution rechecks the
 installed wheel contents, compatibility range, exact engine version, report,
 provider registration and profile. No automatic download occurs. A package

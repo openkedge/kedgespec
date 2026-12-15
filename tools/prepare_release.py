@@ -129,17 +129,13 @@ def main() -> None:
         + portable
         + [
             "docs/interoperability",
-            "examples/provider-scaffold",
-            "examples/independent-provider-trial",
-            "examples/multi-agent-governance",
-            "examples/interoperable-agent-governance",
-            "examples/extensible-governed-execution",
-            "examples/operational-governance",
-            "examples/compositional-governance",
+            # The participant packet exercises sibling fixtures across all
+            # three paths, including Observe and Compile before registration.
+            "examples",
             "docs/releases",
             "docs/adoption",
             "docs/guides",
-            "examples/cross-plane-sre/providers.yaml",
+            "docs/milestones/23-independent-adoption.md",
             "docs/milestones/14-extensible-governed-execution.md",
             "docs/milestones/15-operational-governance.md",
             "docs/qualification/16-security-review.md",

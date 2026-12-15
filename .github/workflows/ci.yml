@@ -73,6 +73,18 @@ jobs:
           "$RUNNER_TEMP/installed/bin/python" examples/extensible-governed-execution/demo.py --frameworks
           "$RUNNER_TEMP/installed/bin/python" examples/operational-governance/demo.py
           (
+            kit="$RUNNER_TEMP/kit"
+            mirror="$RUNNER_TEMP/mirror"
+            mkdir "$kit" "$mirror"
+            tar -xzf dist/kedgespec-provider-kit-*.tar.gz -C "$kit"
+            export SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)
+            python -m pip wheel --no-build-isolation --no-index --no-deps -w "$mirror" "$kit/examples/independent-provider-trial"
+            installed="$RUNNER_TEMP/installed/bin/python"
+            "$installed" -m pip install --no-index --no-deps "$mirror"/*.whl
+            "$installed" -m pip check
+            "$installed" tools/smoke_provider_kit.py "$kit" "$mirror"/*.whl
+          )
+          (
             mkdir "$RUNNER_TEMP/starter"
             tar -xzf dist/kedgespec-examples-*.tar.gz -C "$RUNNER_TEMP/starter"
             cd "$RUNNER_TEMP/starter"
