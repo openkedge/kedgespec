@@ -89,17 +89,13 @@ def monitor(group, inventory, operator):
     if not audit["active"]:
         add("INACTIVE_JOURNAL", audit, "kedgespec team audit")
     proof = group.verify()
+    changed = proof["status"] == "JOURNAL_CHANGED"
     drift = "kedgespec binding drift " + _GATEWAY
-    if state["pending"]:
-        add(
-            "RECOVERY_REQUIRED",
-            proof,
-            "kedgespec binding recover " + _GATEWAY + ' --proof "$RECOVERY_PROOF"'
-            if audit["active"]
-            else "kedgespec team audit",
-            plan=state["pending"],
-        )
-    if proof["status"] != "IN_SYNC" and not proof["observed"].get("verified"):
+    if (
+        not changed
+        and proof["status"] != "IN_SYNC"
+        and not proof["observed"].get("verified")
+    ):
         observed = proof["observed"]
         if observed.get("writer") != "EXACT":
             add("ADOPTION_UNKNOWN", proof, drift)
@@ -122,8 +118,17 @@ def monitor(group, inventory, operator):
     # Reads use independent transactions. A concurrent apply or cutover
     # makes an otherwise clean sample inconclusive.
     latest = group.journal.audit()
-    if latest != audit or latest["head"] != head:
+    if changed or latest != audit or latest["head"] != head:
         add("JOURNAL_CHANGED", latest, "kedgespec team audit")
+    elif state["pending"]:
+        add(
+            "RECOVERY_REQUIRED",
+            proof,
+            "kedgespec binding recover " + _GATEWAY + ' --proof "$RECOVERY_PROOF"'
+            if audit["active"]
+            else "kedgespec team audit",
+            plan=state["pending"],
+        )
     now = now_ms()
     if (
         not _valid(inventory)

@@ -119,6 +119,24 @@ class MonitorTests(unittest.TestCase):
             {row["code"] for row in result["findings"]},
         )
 
+    def test_superseded_intent_does_not_prompt_recovery(self):
+        self.state["pending"] = "superseded"
+        self.group.journal.audit.side_effect = [
+            {"active": True, "head": "journal-head"},
+            {"active": True, "head": "recovered"},
+        ]
+        self.group.verify.return_value = {
+            "status": "JOURNAL_CHANGED",
+            "observed": {"verified": False, "diagnostic": "JOURNAL_CHANGED"},
+        }
+        result = monitor(
+            self.group,
+            {**self.inventory, "unknown": [], "holds": [], "duties": []},
+            "operator",
+        )
+        self.assertEqual(["JOURNAL_CHANGED"], [f["code"] for f in result["findings"]])
+        self.assertNotIn("superseded", json.dumps(result))
+
     def test_invalid_collector_does_not_report_a_clean_workspace(self):
         for bad in (
             None,
