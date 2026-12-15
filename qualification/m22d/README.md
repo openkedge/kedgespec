@@ -114,3 +114,19 @@ uses one OS user and one cluster with an empty runtime inventory. The
 separate [journal exercise](../team/run.sh) covers stale restores, revoked
 signatures and a nonempty illustrative inventory. Neither exercise
 establishes independent host or operator isolation.
+
+### Restore with a retained hold and pending duty
+
+The SQL campaign pins the descriptor of the enrolled resource and uses a
+query-only gateway double for this step. After a protected operation commits,
+the consumer keeps the original receipt and a pending duty. A later
+operation loses its evidence before commit. While its outcome is unknown
+and capacity is still reserved, the campaign migrates and restores the
+deployment journal using a signed inventory from those stores.
+
+The liability_restore result records the hold, unresolved attempt, receipt
+digest and duty ID. The test rereads them at their authoritative stores
+after cutover, checks the physical row and compares the checkpoint's
+inventory with the original. The duty uses the settlement test's controlled
+clock. Only after those checks does the consumer accept late proof and
+the native resolver establish non-commit for the unresolved attempt.

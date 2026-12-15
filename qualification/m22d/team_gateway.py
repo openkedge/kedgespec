@@ -17,12 +17,12 @@ from kedgespec.serialization import ValidationError
 DEPLOY = ("author", "reviewer", "deployer")
 
 
-def group(root, journal, send, clock, signed=None, proofs=None):
+def group(root, journal, send, clock, signed=None, proofs=None, *, reader=None):
     return GatewayGroup(
         Workspace.load(root),
         journal,
         send,
-        endpoint("kf_reader").authority,
+        reader or endpoint("kf_reader").authority,
         signed=signed,
         clock=lambda: clock,
         approval=TeamApproval(root / "trust.json", proofs or []),
@@ -113,7 +113,7 @@ def race(send, args, recovery):
             pipe.close()
 
 
-def exercise(root, local, send, clock, signed, revised):
+def deployment(root, local, send, clock, liabilities, *, reader=None):
     # All databases belong to this disposable peer-authenticated test cluster.
     sql("CREATE DATABASE ks_deployment")
     sql("CREATE DATABASE ks_checkpoint")
@@ -158,15 +158,12 @@ def exercise(root, local, send, clock, signed, revised):
     inventory = {
         "at_ms": now_ms(),
         "identity": snapshot["history"][-1]["state"]["identity"],
-        "holds": [],
-        "duties": [],
-        "receipts": [],
-        "unknown": [],
+        **liabilities,
     }
 
     def switch(db, backup):
         assert not db.initialize(backup)["active"]
-        client = group(root, db, send, clock)
+        client = group(root, db, send, clock, reader=reader)
         review = cutover(db, client.work, client, inventory)
         roles = ("reviewer", "recovery")
         approval = TeamApproval(trust, evidence(review["id"], roles)).authorize(
@@ -180,20 +177,41 @@ def exercise(root, local, send, clock, signed, revised):
         assert client.propose()["disposition"] == "NO_CHANGES"
 
     switch(journal, snapshot)
+
+    def restore_current():
+        switch(restore, journal.export())
+        assert not journal.audit()["active"]
+        try:
+            journal.token()
+        except ValidationError as exc:
+            assert "inactive or stale" in str(exc), exc
+        else:
+            raise AssertionError("superseded writer still holds its lease")
+        with connect(restore.guard) as db:
+            review = db.execute(
+                "SELECT evidence FROM ks_cutovers WHERE instance=%s", (restore.token(),)
+            ).fetchone()[0]
+            assert review["review"]["retain"] == inventory
+        return restore
+
+    return journal, evidence, restore_current
+
+
+def exercise(root, local, send, clock, signed, revised):
+    journal, evidence, restore_current = deployment(
+        root,
+        local,
+        send,
+        clock,
+        {"holds": [], "duties": [], "receipts": [], "unknown": []},
+    )
     write_json(root / "governance.json", revised)
     plan = group(root, journal, send, clock, signed).propose()
     assert plan["disposition"] == "UPDATE" and plan["generation"] == 1
     deploy = evidence(plan["id"], DEPLOY)
     recovery = evidence(plan["id"], ("recovery",))
     exits = race(send, (root, journal, clock, signed, plan, deploy), recovery)
-    switch(restore, journal.export())
-    assert not journal.audit()["active"]
-    try:
-        journal.token()
-    except ValidationError as exc:
-        assert "inactive or stale" in str(exc), exc
-    else:
-        raise AssertionError("superseded writer still holds its lease")
+    restore = restore_current()
     with connect(restore.dsn) as db:
         db.execute("CREATE ROLE ks_auditor NOLOGIN")
         db.execute("GRANT SELECT ON public.ks_journal TO ks_auditor")
@@ -211,4 +229,88 @@ def exercise(root, local, send, clock, signed, revised):
         "native_installs": 1,
         "restored_events": len(rows),
         "prior_writer_fenced": True,
+    }
+
+
+def restore_liabilities(directory, inputs, floor, expired, duty, receipt, physical):
+    """Restore deployment metadata without moving outstanding runtime records."""
+    from gateway import fixture
+
+    from kedgespec.adapters.kedgeflow import native
+    from kedgespec.adapters.kedgeflow.composition import EffectJournal
+    from kedgespec.adapters.kedgeflow.duties import ExternalDuties
+    from kedgespec.lifecycle.external import PROFILE
+    from kedgespec.lifecycle.journal import SQLiteJournal
+    from kedgespec.serialization import digest
+
+    root = directory / "retained"
+    at = now_ms()
+    work, signed, remote, writer = fixture(root, inputs, installed_at=at, floor=floor)
+    assert writer == floor
+    peer = endpoint("reader")
+    sql(f"GRANT SELECT ON kf_composition.authority TO {peer.login}")
+    target = endpoint("kf_reader")
+    request = expired.pair[0]
+    assert request["resource"] == receipt["request"]["resource"] == floor["resource"]
+
+    def inventory():
+        occupied = native.occupancy(expired, peer)
+        assert occupied["status"] == "reserved"
+        assert native.outcome(expired, peer, target)["disposition"] == "UNKNOWN"
+        assert target.lookup(request["tenant"], request["attempt_id"]) is None
+        assert (
+            target.lookup(request["tenant"], receipt["request"]["attempt_id"])
+            == receipt
+        )
+        consumer = EffectJournal(directory / "consumer.sqlite")
+        assert consumer.duties(duty["operation"]) == [duty]
+        # Use the same controlled clock as the settlement campaign.
+        service = ExternalDuties(
+            consumer, None, "test", clock=lambda: duty["occurred_at_ms"]
+        )
+        assert service.sweep()[0]["state"] == "PENDING"
+        assert service.terms(duty["id"])["receipt"] == digest(receipt)
+        return {
+            "holds": [occupied["hold"]["id"]],
+            "unknown": [request["attempt_id"]],
+            "receipts": [digest(receipt)],
+            "duties": [duty["id"]],
+        }
+
+    def send(frame):
+        assert frame["operation"] == "query"
+        return {
+            "profile": PROFILE,
+            "request_id": frame["request_id"],
+            "operation": "snapshot",
+            **remote,
+        }
+
+    before = physical(request["resource"]["id"])
+    retained = inventory()
+    local = SQLiteJournal(root / "local.sqlite")
+    client = GatewayGroup(
+        work,
+        local,
+        send,
+        peer.authority,
+        signed=signed,
+        approval=lambda w, p: {"plan": p["id"]},
+    )
+    plan = client.propose()
+    assert plan["disposition"] == "ADOPT", plan.get("reason")
+    assert client.activate(plan)["generation"] == 1
+    _, _, restore_current = deployment(
+        root, local, send, at, retained, reader=peer.authority
+    )
+    restored = restore_current()
+    assert inventory() == retained
+    assert physical(request["resource"]["id"]) == before
+    return {
+        "status": "PASSED",
+        "scope": "simulated gateway, native SQL hold and consumer duty",
+        "inventory": retained,
+        "resource": request["resource"],
+        "events": restored.audit()["events"],
+        "physical": before,
     }

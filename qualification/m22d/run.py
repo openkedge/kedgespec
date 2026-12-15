@@ -235,7 +235,15 @@ def inputs(resource, expected_version=1):
 
 
 def compiled(resource, version=1):
+    from gateway import descriptor_for
+
+    from kedgespec.adapters.kedgeflow import wire_digest
+
     doc, providers, config = inputs(resource, version)
+    # Pin the enrolled descriptor across all later physical resource versions.
+    config["descriptor_digest"] = wire_digest(
+        "ctd", descriptor_for(configuration(resource))
+    )
     result = compile_governance(
         doc, providers, execution=config, unit="m22d-protected-occupancy"
     )
@@ -547,8 +555,6 @@ def campaign(upstream, directory):
         )
 
     assert redeliver() == duties
-    settled = fulfill(directory, duties[0])
-    assert redeliver() == duties
     witness_consumption = native.witness_consumption(
         new, fresh, reader, original_reader
     )
@@ -631,6 +637,13 @@ def campaign(upstream, directory):
     assert physical(resource) == "3|free"
     assert native.occupancy(expired, reader)["status"] == "reserved"
     assert original_reader.lookup(TENANT, expired_q["attempt_id"]) is None
+    from team_gateway import restore_liabilities
+
+    retained = restore_liabilities(
+        directory, inputs, floor, expired, duties[0], committed_receipt, physical
+    )
+    settled = fulfill(directory, duties[0])
+    assert redeliver() == duties
     assert (
         native.outcome(expired, reader, original_reader, resolver=resolver)[
             "disposition"
@@ -655,6 +668,7 @@ def campaign(upstream, directory):
     assert before == {name: physical(name) for name in names}
     return {
         "gateway_lifecycle": lifecycle,
+        "liability_restore": retained,
         "status": "PASSED_DISPOSABLE_CONSUMER",
         "profile": "postgres-occupancy",
         "evidence": {

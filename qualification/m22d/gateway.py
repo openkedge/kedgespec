@@ -36,13 +36,8 @@ def record(kind, payload):
     }
 
 
-def fixture(directory, inputs, revision=1, installed_at=100, *, gateway="gateway"):
-    doc, providers, config = inputs("m22d-alpha")
+def descriptor_for(config):
     resource = config["resource"]
-    config["ownership_epoch"] += 2
-    config["policy_epoch"] += revision
-    config["max_certificate_lifetime_ms"] -= revision
-    doc["revision"] = f"gateway-{revision}"
     ctd = read_document(FIXTURES / "ctd.json")
     payload = ctd["payload"]
     adapter = {
@@ -77,8 +72,25 @@ def fixture(directory, inputs, revision=1, installed_at=100, *, gateway="gateway
             "predicate_descriptor": predicate,
         },
     )
+    return ctd
+
+
+def fixture(
+    directory, inputs, revision=1, installed_at=100, *, gateway="gateway", floor=None
+):
+    doc, providers, config = inputs(floor["resource"]["id"] if floor else "m22d-alpha")
+    resource = config["resource"]
+    unit = "m22d-protected-occupancy" if floor else "gateway-test"
+    if not floor:
+        config["ownership_epoch"] += 2
+        config["policy_epoch"] += revision
+        config["max_certificate_lifetime_ms"] -= revision
+        doc["revision"] = f"gateway-{revision}"
+    ctd = descriptor_for(config)
+    adapter = ctd["payload"]["adapter_contract"]
+    predicate = ctd["payload"]["concurrency"]["predicate_descriptor"]
     config["descriptor_digest"] = wire_digest("ctd", ctd)
-    compiled = compile_governance(doc, providers, execution=config, unit="gateway-test")
+    compiled = compile_governance(doc, providers, execution=config, unit=unit)
     native = json.loads(compiled.artifacts[REGISTRATION])
     registration = {
         "tenant": config["tenant"],
@@ -144,10 +156,10 @@ def fixture(directory, inputs, revision=1, installed_at=100, *, gateway="gateway
             + registration["acknowledger"]["max_lifetime_ms"],
         },
     )
-    publication = str(revision + 2) * 64
+    publication = floor["id"] if floor else str(revision + 2) * 64
     workspace = {
         "version": "0.5",
-        "unit": "gateway-test",
+        "unit": unit,
         "owner": "ops",
         "environment": "test",
         "activation": "kedgeflow_gateway",

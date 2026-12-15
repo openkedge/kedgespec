@@ -52,14 +52,14 @@
     "policy_change": "reviewed reinstallation, same authority epoch",
     "harness_sha256": {
       "gateway_overlay.rs": "be3c0c9fffc78d5c9d2cf0371c5e182102ab0593287fb7880518dcd3cf30533c",
-      "run.py": "385086b37695230e2c9db3d9741a8ac85200b302da6b0386b96a81a2e1ad117a",
-      "gateway.py": "a2c6ec6d91973c0c06afa9013ccb1c2b3231c521386937561e7d2759afb0fb2f",
+      "run.py": "fdcdea1256ec8f7fb0c998e9d7c87c465cba520dd7cfc50c9e12d287cc36527b",
+      "gateway.py": "0f59e4a37628cc0cda60dc702a16d3d8dccdfd4d515308b7a3ced2e3d2a1b21a",
       "gateway_bridge.py": "0a796614966437bf9e49808c5c6829ece8b07d050833b8c85951ad57553663ad",
       "fulfillment.py": "22aa19998b6c19787496e3a058654045a42a1ac723a4d6efada0258389e6c153",
       "issuer_bridge.py": "8dc5080060965d317bb0e326862fb913b81ac5c92c948847355821986ffbc490",
       "issuer_overlay.rs": "da270c02a8c6e88b5886b5a4af1eb9243d365e5397aaf862ad419fcaf99b6253",
       "issuer_overlay.py": "7cd3ae67ff59aa4d5e0b75e6362d449d42cece225dd697343ff527b1dfcf30de",
-      "team_gateway.py": "94557809d86fdcf9b5191ea7d3a853b4bbb4d83ff25add34c1c79a5be641fc85"
+      "team_gateway.py": "5bdd4f4c3aa94d127356f2c6f2856c4a8e046f09bcec0ae791ee1c8bc45d63ca"
     },
     "team_result": {
       "status": "RECOVERED",
@@ -121,7 +121,31 @@
         "query"
       ]
     },
-    "settlement": "FULFILLED_LATE"
+    "settlement": "FULFILLED_LATE",
+    "liability_restore": {
+      "events": 2,
+      "inventory": {
+        "duties": [
+          "sha256:436e2b647637ffebb76f28d37ab39dc4bd0e532029680ada59b0bdecb28b2637"
+        ],
+        "holds": [
+          "a390b4137da8388a54bf7638c6dff6f31a3f87ac0cb32ac553fc145517160e0a"
+        ],
+        "receipts": [
+          "sha256:67496b0b0ddf473e9c837803a2d2126f6989bc1ba59022230566e5b8b0752a00"
+        ],
+        "unknown": [
+          "expired-fact"
+        ]
+      },
+      "physical": "3|free",
+      "resource": {
+        "id": "m22d-alpha",
+        "incarnation": "m22d-generation-1"
+      },
+      "scope": "simulated gateway, native SQL hold and consumer duty",
+      "status": "PASSED"
+    }
   },
   "journal": {
     "status": "PASSED",
