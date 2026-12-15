@@ -16,6 +16,7 @@ from .plan import (
     desired,
     disposition,
     input_changes,
+    reviewed_compilation,
     verify_plan,
 )
 from .providers import (
@@ -315,7 +316,8 @@ def apply(
             except ValidationError as exc:
                 return _reject(store, state, plan, "APPROVAL_REQUIRED", str(exc))
         try:
-            _, config, compiled, resolved = desired(workspace)
+            observed = inspect(workspace)
+            compiled = reviewed_compilation(workspace, plan)
         except (ValidationError, OSError) as exc:
             return _reject(
                 store,
@@ -323,21 +325,6 @@ def apply(
                 plan,
                 "STALE_PLAN",
                 f"The current desired source or provider configuration cannot be validated: {exc}",
-                stale=True,
-            )
-        if (
-            digest(config) != plan["provider_config_digest"]
-            or compiled.spec.digest != plan["declared"]["digest"]
-            or compiled.manifest != plan["manifest"]
-            or (resolved.lock["id"] if resolved.lock else None)
-            != plan["changes"].get("dependency_lock")
-        ):
-            return _reject(
-                store,
-                state,
-                plan,
-                "STALE_PLAN",
-                "Source, provider configuration, or compiled artifacts changed.",
                 stale=True,
             )
         impacts = budget_impacts(workspace, compiled)
@@ -352,7 +339,6 @@ def apply(
                 "UNSUPPORTED",
                 "The plan has unresolved mandatory coverage or an inspection gap.",
             )
-        observed = inspect(workspace)
         deployment = state["deployed"]
         if (
             deployment

@@ -2,7 +2,6 @@
 
 from typing import Protocol
 
-from ..serialization import ValidationError, digest
 from . import apply, plan, providers, recovery, runtime
 from .workspace import Workspace
 
@@ -32,9 +31,7 @@ class LocalGroup:
 
     def prepare(self, proposal):
         plan.verify_plan(proposal)
-        _, _, compiled, _ = plan.desired(self.workspace)
-        if digest(compiled.manifest) != proposal["compilation"]:
-            raise ValidationError("stale local compilation")
+        compiled = plan.reviewed_compilation(self.workspace, proposal)
         return {
             p.target: p.prepare(compiled)
             for p in providers.local_providers(self.workspace)

@@ -12,8 +12,9 @@ from kedgespec.case import load_case
 from kedgespec.compiler.pipeline import compile_governance
 from kedgespec.lifecycle.apply import apply
 from kedgespec.lifecycle.approval import LocalApproval
+from kedgespec.lifecycle.groups import LocalGroup
 from kedgespec.lifecycle.plan import create
-from kedgespec.lifecycle.providers import LocalProvider
+from kedgespec.lifecycle.providers import LocalProvider, inspect
 from kedgespec.lifecycle.records import verify_record
 from kedgespec.lifecycle.recovery import recover
 from kedgespec.lifecycle.runtime import active_harness, authorize, observe
@@ -185,6 +186,40 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(apply(self.workspace, update)["status"], "APPROVAL_REQUIRED")
         self.deploy()
         self.assertEqual(create(self.workspace)["disposition"], "NO_CHANGES")
+
+    def test_clean_result_rechecks_provider_pins_after_observation(self):
+        first = self.approved()
+        self.assertEqual(apply(self.workspace, first)["status"], "DEPLOYED")
+        clean = create(self.workspace)
+        providers = self.workspace.providers()
+
+        def changing(work):
+            result = inspect(work)
+            changed = deepcopy(providers)
+            changed["providers"].reverse()
+            write_json(work.path("providers"), changed)
+            return result
+
+        with (
+            patch("kedgespec.lifecycle.plan.inspect", changing),
+            self.assertRaisesRegex(ValidationError, "STALE_PLAN"),
+        ):
+            create(self.workspace)
+        with patch("kedgespec.lifecycle.apply.inspect", changing):
+            for saved in (clean, first):
+                write_json(self.workspace.path("providers"), providers)
+                self.assertEqual(apply(self.workspace, saved)["status"], "STALE_PLAN")
+        self.assertEqual(self.store.read()["generation"], 1)
+
+    def test_group_prepare_requires_the_reviewed_workspace(self):
+        saved = create(self.workspace)
+        self.assertTrue(LocalGroup(self.workspace).prepare(saved))
+        write_json(
+            self.workspace.root / "workspace.yaml",
+            {**self.workspace.config, "owner": "successor"},
+        )
+        with self.assertRaisesRegex(ValidationError, "STALE_PLAN"):
+            LocalGroup(self.workspace).prepare(saved)
 
     def test_misleading_operation_list_fails_even_when_rehashed(self):
         plan = create(self.workspace)

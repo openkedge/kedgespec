@@ -141,6 +141,25 @@ def desired(workspace: Workspace) -> tuple[dict, dict, Compilation, Resolution]:
     return source.document, config, compiled, source
 
 
+def reviewed_compilation(workspace: Workspace, plan: dict) -> Compilation:
+    """Resolve the saved input identities, including pins absent from the artifacts."""
+    if (
+        workspace.identity != plan["workspace"]
+        or Workspace.load(workspace.root).identity != workspace.identity
+    ):
+        raise ValidationError("STALE_PLAN: workspace configuration changed")
+    _, providers, compiled, resolved = desired(workspace)
+    if (
+        digest(providers) != plan["provider_config_digest"]
+        or compiled.spec.digest != plan["declared"]["digest"]
+        or compiled.manifest != plan["manifest"]
+        or (resolved.lock["id"] if resolved.lock else None)
+        != plan["changes"].get("dependency_lock")
+    ):
+        raise ValidationError("STALE_PLAN: source, provider or dependency inputs changed")
+    return compiled
+
+
 def budget_impacts(workspace: Workspace, compiled: Compilation) -> list[dict]:
     configuration = compiled.manifest.get("execution", {}).get("configuration", {})
     return plan_impacts(
@@ -346,6 +365,8 @@ def create(
             comparison["review"]["approval"] = approval
         plan = {"id": digest(body), **body}
         verify_plan(plan)
+        if action == "NO_CHANGES":
+            reviewed_compilation(workspace, plan)
         store.append(
             record(
                 workspace,
