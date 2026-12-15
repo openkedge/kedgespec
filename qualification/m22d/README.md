@@ -93,3 +93,24 @@ checks the exact resource incarnation, version, fence, reservation and active
 flag before and after recovery. The fixture leaves the enforcement epoch
 unchanged. The separate fault-injection campaign advances writer policy epochs.
 Both campaigns use one host and fixture credentials.
+
+### Shared journal with the signed gateway
+
+Set KF_TEST_M22D_TEAM=1 and repeat the native control command in a fresh
+fixture. The runner needs the team extra. The campaign creates three more
+databases in the disposable cluster for the deployment journal, checkpoint
+and restore. The operator fixture signs migration, deployment, recovery and
+restore with distinct ephemeral role keys. Two processes read the same
+reviewed update before racing. Only the winner can publish. The bridge
+kills that process immediately after the native installation and gateway
+acknowledgement, before the process sees the response. The fenced runner
+receives a recovery signature and must recover with exactly one query.
+
+Check the team field in KEDGESPEC_NATIVE_GATEWAY for exit codes [-9, 0],
+one install, one recovery query, four restored events and a fenced prior
+writer. A read-only database role checks the original approvals and
+recovery proof. The restored workspace must plan cleanly. This replay
+uses one OS user and one cluster with an empty runtime inventory. The
+separate [journal exercise](../team/run.sh) covers stale restores, revoked
+signatures and a nonempty illustrative inventory. Neither exercise
+establishes independent host or operator isolation.

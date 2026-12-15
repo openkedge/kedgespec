@@ -92,17 +92,25 @@ def exercise(request, inputs, compiled):
             "query"
         }
         assert group(offset=61000).verify()["status"] == "DRIFT"
-        write_json(
-            root / "governance.json", {**doc, "revision": "reviewed-reinstallation"}
-        )
-        change = group({**request["signed"], "install": request["next"]})
-        plan = change.propose()
-        assert plan["disposition"] == "UPDATE", plan.get("reason")
-        assert change.activate(plan)["status"] == "RECOVERY_REQUIRED"
-        mark = len(sent)
-        recovered = group().recover()
-        assert recovered["generation"] == 2 and sent[mark:] == ["query"]
-        assert group().propose()["disposition"] == "NO_CHANGES"
+        revised = {**doc, "revision": "reviewed-reinstallation"}
+        signed = {**request["signed"], "install": request["next"]}
+        extra = {}
+        if os.getenv("KF_TEST_M22D_TEAM") == "1":
+            from team_gateway import exercise as team_race
+
+            extra["team"] = team_race(
+                root, first.journal, send, request["now"], signed, revised
+            )
+        else:
+            write_json(root / "governance.json", revised)
+            change = group(signed)
+            plan = change.propose()
+            assert plan["disposition"] == "UPDATE", plan.get("reason")
+            assert change.activate(plan)["status"] == "RECOVERY_REQUIRED"
+            mark = len(sent)
+            recovered = group().recover()
+            assert recovered["generation"] == 2 and sent[mark:] == ["query"]
+            assert group().propose()["disposition"] == "NO_CHANGES"
         assert sql(physical) == "241|0|unreserved|t"
         print(
             json.dumps(
@@ -111,6 +119,7 @@ def exercise(request, inputs, compiled):
                     "generation": 2,
                     "frames": sent,
                     "native_writer_version": 241,
+                    **extra,
                 }
             ),
             flush=True,

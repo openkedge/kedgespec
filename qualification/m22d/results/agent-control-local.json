@@ -54,11 +54,48 @@
       "gateway_overlay.rs": "be3c0c9fffc78d5c9d2cf0371c5e182102ab0593287fb7880518dcd3cf30533c",
       "run.py": "385086b37695230e2c9db3d9741a8ac85200b302da6b0386b96a81a2e1ad117a",
       "gateway.py": "a2c6ec6d91973c0c06afa9013ccb1c2b3231c521386937561e7d2759afb0fb2f",
-      "gateway_bridge.py": "3d4b83abec043734d11533a844cea74f44176fcaa1b859e63ba6d6f2af9ab199",
+      "gateway_bridge.py": "0a796614966437bf9e49808c5c6829ece8b07d050833b8c85951ad57553663ad",
       "fulfillment.py": "22aa19998b6c19787496e3a058654045a42a1ac723a4d6efada0258389e6c153",
       "issuer_bridge.py": "8dc5080060965d317bb0e326862fb913b81ac5c92c948847355821986ffbc490",
       "issuer_overlay.rs": "da270c02a8c6e88b5886b5a4af1eb9243d365e5397aaf862ad419fcaf99b6253",
-      "issuer_overlay.py": "7cd3ae67ff59aa4d5e0b75e6362d449d42cece225dd697343ff527b1dfcf30de"
+      "issuer_overlay.py": "7cd3ae67ff59aa4d5e0b75e6362d449d42cece225dd697343ff527b1dfcf30de",
+      "team_gateway.py": "94557809d86fdcf9b5191ea7d3a853b4bbb4d83ff25add34c1c79a5be641fc85"
+    },
+    "team_result": {
+      "status": "RECOVERED",
+      "generation": 2,
+      "frames": [
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "apply",
+        "apply",
+        "query",
+        "apply",
+        "query",
+        "query",
+        "query"
+      ],
+      "native_writer_version": 241,
+      "team": {
+        "process_exit": [
+          -9,
+          0
+        ],
+        "recovery_queries": 1,
+        "native_installs": 1,
+        "restored_events": 4,
+        "prior_writer_fenced": true
+      }
     }
   },
   "signed_issuer": "ISSUED",

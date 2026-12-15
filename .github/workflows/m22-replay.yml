@@ -91,11 +91,17 @@ jobs:
           grep -F KEDGESPEC_NATIVE_ISSUANCE "$out/issuer.log"
           grep -F "1 passed; 0 failed" "$out/issuer.log"
           export KF_TEST_M22D_GATEWAY=1 KF_TEST_M22D_MIGRATIONS="$PWD/migrations/postgres"
-          bash "$upstream/scripts/start-etcd.sh" -- python "$upstream/scripts/test-postgres.py" \
-            --bindir "$RUNNER_TEMP/kf-postgres/bin" --peer --command cargo +1.98.0 test --locked --test governance -- \
-            --exact kedgespec_gateway_roundtrip --nocapture 2>&1 | tee "$out/gateway.log"
-          grep -F KEDGESPEC_NATIVE_GATEWAY "$out/gateway.log"
-          grep -F "1 passed; 0 failed" "$out/gateway.log"
+          for mode in gateway team; do
+            export KF_TEST_M22D_TEAM=0
+            if [[ "$mode" == team ]]; then export KF_TEST_M22D_TEAM=1; fi
+            bash "$upstream/scripts/start-etcd.sh" -- python "$upstream/scripts/test-postgres.py" \
+              --bindir "$RUNNER_TEMP/kf-postgres/bin" --peer --command cargo +1.98.0 test --locked --test governance -- \
+              --exact kedgespec_gateway_roundtrip --nocapture 2>&1 | tee "$out/$mode.log"
+            grep -F KEDGESPEC_NATIVE_GATEWAY "$out/$mode.log"
+            grep -F "1 passed; 0 failed" "$out/$mode.log"
+          done
+          grep -F KEDGESPEC_NATIVE_GATEWAY "$out/team.log" | cut -d' ' -f2- |
+            jq -e '.team.process_exit == [-9,0] and .team.native_installs == 1 and .team.prior_writer_fenced'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
