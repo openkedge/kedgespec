@@ -93,5 +93,8 @@ KEDGESPEC_MONITOR_ENABLED to true. No repair job runs.
 
 Run `bash qualification/team/run.sh` with PostgreSQL binaries on PATH
 to replay migration, a two-process race, process death, query-only recovery,
-signature refusals, monitoring, separate-reader verification and restore.
-The local fixture uses a protocol double and illustrative runtime references.
+signature refusals, monitoring, separate-reader verification, restore and
+promotion. The promotion test uses a second pair of databases and a local
+gateway double labeled prod. It never contacts a production service.
+See the [native test procedure](../../qualification/m22d/README.md#shared-journal-with-the-signed-gateway)
+for the signed gateway race and the separate live inventory test.

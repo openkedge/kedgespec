@@ -19,7 +19,16 @@ identifies both wheel hashes, provider commits, test results and trial scope.
 | B · `da5299a` | [Review and test](guides/review-and-test.md), reproducible [candidate](releases/0.9.0a5.md), 246 installed-wheel tests with no skips. | Hosted replay, protected runner and publication require external configuration. |
 | C · `15627e2` | [One binding](guides/gateway-lifecycle.md). The CLI reached generation 2 after a lost response. It observed the real PostgreSQL authority and sent one install to a simulated gateway. | The separate [signed native replay](../qualification/m22d/README.md#native-control-replay) also adopted and recovered a reinstallation at a fixed authority epoch. Automated writer publication and retirement are unsupported. |
 | D · `2ef7de0` | [Team operation](guides/team-operation.md). Two processes raced on PostgreSQL against the [signed native gateway](../qualification/m22d/README.md#shared-journal-with-the-signed-gateway). One installed and died. The survivor recovered with one query. A read-only role verified the restored journal. | One binding on one host. The native race uses empty inventory. A separate [restore](../qualification/m22d/README.md#restore-with-a-retained-hold-and-pending-duty) verifies a live PostgreSQL hold and pending consumer duty with a simulated gateway. Monitoring is opt-in. |
-| E · `2d7492a` | [Operation adapters, package pins and external duties](guides/provider-portability.md). The installed wheel passed 254 tests without skips. The allocation package passed eight scenarios and five maintainer replays. Delayed and repeated proof preserved one historical escalation. | Zero independent participants. No authorized cross-host topology or independently authored new tool. |
+| E · `2d7492a` | [Operation adapters, package pins and external duties](guides/provider-portability.md). The original development wheel passed 254 tests without skips. The allocation package passed eight scenarios and five maintainer replays. Delayed and repeated proof preserved one historical escalation. | Zero independent participants. No authorized cross-host topology or independently authored new tool. |
+
+The December 15 follow-up at `ed6b40a` passed 257 installed-wheel tests
+without skips and reproduced all distribution artifacts. Gateway plans now
+support offline display and comparison with PR review. Team cutover checks
+all input pins and targets. Recovery rejects a historical deployment key
+even when re-enrolled under a different name. In a separate promotion test,
+two disposable environments used different journals and gateway doubles.
+The destination rejected the source approval and a destination signature
+for the source plan, applied its own approved revision once and converged.
 
 The next external evidence is a consented [three-persona evaluation](milestones/23-independent-adoption.md)
 and a completed [M22 operator handoff](../qualification/remote/m22-environment.example.json).

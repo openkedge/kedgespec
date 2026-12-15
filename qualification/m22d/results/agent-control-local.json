@@ -7,13 +7,13 @@
     "reproduced": true
   },
   "development": {
-    "source": "2d7492a1472ab23d72126cbffd856faa75c0a392",
+    "source": "ed6b40a605546e90a3ac2daa5debf8abbf5ca96b",
     "wheel": "kedgespec-0.9.0a6.dev0-py3-none-any.whl",
-    "sha256": "9f8701f210edf9588b3803aa7131a6cfea96af61062a84d08da371911241c99f",
+    "sha256": "f911d1d20b1d0c9604c2605412880960b8d39039652a0f31611e70db13c3d4fa",
     "reproduced": true
   },
   "installed_unit_and_integration_tests": {
-    "run": 254,
+    "run": 257,
     "skips": 0,
     "failures": 0
   },
@@ -126,13 +126,13 @@
       "events": 2,
       "inventory": {
         "duties": [
-          "sha256:436e2b647637ffebb76f28d37ab39dc4bd0e532029680ada59b0bdecb28b2637"
+          "sha256:ac4a9c4c67ef8a213dcd425758f27544345305ca9706a965f1570118a134b45c"
         ],
         "holds": [
-          "a390b4137da8388a54bf7638c6dff6f31a3f87ac0cb32ac553fc145517160e0a"
+          "4bc2d2144fc719d9f6026b2871197a4dae133ee7dcaa4198707488557bf9e185"
         ],
         "receipts": [
-          "sha256:67496b0b0ddf473e9c837803a2d2126f6989bc1ba59022230566e5b8b0752a00"
+          "sha256:7c673862dab782e830883406ef3b80b351163f23ddd678a21cb0d670dcb6b149"
         ],
         "unknown": [
           "expired-fact"
@@ -155,7 +155,23 @@
       -9,
       0
     ],
-    "scope": "PostgreSQL journal, protocol double, operator inventory fixture"
+    "scope": "PostgreSQL journal, protocol double, operator inventory fixture",
+    "promotion": {
+      "source": "test",
+      "destination": "prod",
+      "result": "NO_CHANGES",
+      "generation": 2,
+      "writes": [
+        "publish_policy",
+        "register_descriptor",
+        "install"
+      ],
+      "reused_approval": false
+    },
+    "harness_sha256": {
+      "run.py": "b209a0998bcb75ecf1db64c0b91e215c98754db87ffeef2d1a63776827727fdd",
+      "run.sh": "135eaefd3ede5f0a83c82693e92f7997abb57624179e1176193270a1c7d4d7d2"
+    }
   },
   "installed_allocation": {
     "id": "sha256:4c02f8aa01dd41c978f75431498cd201cae75026dd123456369927661a5628a2",

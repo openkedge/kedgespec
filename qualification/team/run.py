@@ -17,7 +17,7 @@ from kedgespec.lifecycle.external import PROFILE
 from kedgespec.lifecycle.journal import SQLiteJournal
 from kedgespec.lifecycle.postgres import PostgresJournal, connect
 from kedgespec.lifecycle.team import TeamApproval, now_ms, sign
-from kedgespec.lifecycle.team_cli import cutover, migration
+from kedgespec.lifecycle.team_cli import cutover, migration, promotion
 from kedgespec.lifecycle.workspace import Workspace, write_json
 from kedgespec.serialization import ValidationError, read_document
 
@@ -89,6 +89,120 @@ def refused(action):
     except ValidationError:
         return
     raise AssertionError("expected refusal")
+
+
+def promote(staging, source_plan, source_proofs, config, evidence):
+    """Promote between two disposable environments with separate histories."""
+    target = directory / "destination"
+    destination = PostgresJournal("dbname=destination", "dbname=destination_checkpoint")
+    destination.initialize()
+    production_trust = target / "trust.json"
+    write_json(
+        production_trust,
+        {
+            "keys": {
+                role: {**key, "environments": ["prod"]}
+                for role, key in config["keys"].items()
+            },
+            "revoked": [],
+        },
+    )
+    writes = []
+    remote = {}
+
+    def forward(frame):
+        base = {"profile": PROFILE, "request_id": frame["request_id"]}
+        if frame["operation"] == "query":
+            return {**base, "operation": "snapshot", **remote}
+        record = json.loads(frame["record"])
+        kind = record["kind"]
+        assert frame["record"] == signed[kind]
+        writes.append(kind)
+        if kind == "install":
+            remote.update(updated)
+        return {
+            **base,
+            "operation": "applied",
+            "kind": kind,
+            "record": frame["record"],
+            "digest": wire_digest("enforcement-record", record),
+        }
+
+    def client(proofs=()):
+        return GatewayGroup(
+            Workspace.load(target),
+            destination,
+            forward,
+            lambda *_: {"status": "installed", "target_time_ms": 1, "request": writer},
+            signed=signed,
+            approval=TeamApproval(production_trust, list(proofs)),
+        )
+
+    def configured(revision):
+        workspace, records, current, authority = fixture(
+            target, inputs, revision, now_ms(), gateway="prod-gateway"
+        )
+        write_json(
+            target / "workspace.yaml",
+            {
+                **workspace.config,
+                "environment": "prod",
+                "approval": "ed25519_team",
+                "binding": {
+                    **workspace.config["binding"],
+                    "address": "prod/reservation/gateway",
+                },
+            },
+        )
+        return records, current, authority
+
+    def deploy(plan):
+        approvals = evidence(plan["id"], ("author", "reviewer", "deployer"), "prod")
+        return client(approvals).activate(plan)
+
+    signed, initial, writer = configured(1)
+    remote.update(initial)
+    adopt = client().propose()
+    assert adopt["disposition"] == "ADOPT" and deploy(adopt)["generation"] == 1
+    refused(lambda: promotion(staging, client().work))
+    signed, updated, writer = configured(2)
+    compared = json.loads(
+        subprocess.check_output(
+            [
+                sys.executable,
+                "-m",
+                "kedgespec",
+                "team",
+                "promote",
+                staging.root,
+                target,
+            ],
+            text=True,
+        )
+    )
+    assert compared["status"] == "INPUTS_MATCH"
+    plan = client().propose()
+    assert plan["disposition"] == "UPDATE"
+    assert plan["id"] != source_plan["id"] and plan["backend"] != source_plan["backend"]
+    assert plan["compilation"] == source_plan["compilation"]
+    refused(lambda: client(source_proofs).activate(plan))
+    refused(
+        lambda: client(
+            evidence(source_plan["id"], ("author", "reviewer", "deployer"), "prod")
+        ).activate(plan)
+    )
+    assert not writes
+    assert deploy(plan)["generation"] == 2
+    assert writes == ["publish_policy", "register_descriptor", "install"]
+    assert client().propose()["disposition"] == "NO_CHANGES"
+    return {
+        "source": staging.config["environment"],
+        "destination": "prod",
+        "result": "NO_CHANGES",
+        "generation": 2,
+        "writes": writes,
+        "reused_approval": False,
+    }
 
 
 def main():
@@ -273,6 +387,8 @@ def main():
             "SELECT evidence FROM ks_cutovers WHERE instance=%s", (restore.token(),)
         ).fetchone()[0]
         assert data["review"]["retain"] == inventory
+    promoted = promote(Workspace.load(directory), plan, proofs, config, evidence)
+    assert saved == restore.audit()
     print(
         json.dumps(
             {
@@ -282,6 +398,7 @@ def main():
                 "process_exit": results,
                 "scope": "PostgreSQL journal, protocol double, operator inventory fixture",
                 "restore": restore.audit(),
+                "promotion": promoted,
             }
         )
     )
