@@ -58,6 +58,18 @@ def fingerprint(workspace, providers, compiled, resolution):
 
 
 def plan_fingerprint(plan):
+    if isinstance(plan, dict) and plan.get("kind") == "binding_plan":
+        from .binding_review import verify_saved
+
+        verify_saved(plan)
+        return {
+            "workspace": plan["workspace"]["config_digest"],
+            **{key: plan["inputs"][key] for key in ("providers", "execution", "lock")},
+            "compilation": plan["compilation"],
+        }
+    from .plan import verify_plan
+
+    verify_plan(plan)
     return {
         "workspace": plan["workspace"]["config_digest"],
         "providers": plan["provider_config_digest"],
@@ -87,7 +99,26 @@ def workspace_review(base, proposed, witnesses=()):
     )
     annotate(report["review"], locations(old_source), locations(new_source))
     # A PR checkout never reads a runtime database or simulates live liabilities.
-    gaps = compatibility(new, current, [])
+    if "binding" in new.config:
+        gaps = list(current.manifest["unsupported"])
+        if {p["adapter"]: p["id"] for p in right["providers"]} != new.config["targets"]:
+            gaps.append(
+                {
+                    "rule": "$workspace",
+                    "code": "TARGET_MISMATCH",
+                    "detail": "Gateway projection target inventory differs.",
+                }
+            )
+        if not current.external_compatible and not gaps:
+            gaps.append(
+                {
+                    "rule": "$workspace",
+                    "code": "UNSUPPORTED_GATEWAY",
+                    "detail": "An enrolled external projection is required.",
+                }
+            )
+    else:
+        gaps = compatibility(new, current, [])
     report["coverage"]["unresolved"] = gaps
     report["review"]["coverage_gaps"] = gaps
     report["coverage"]["basis"] = "INDEPENDENT_WORKSPACE_INPUTS"
@@ -117,6 +148,7 @@ def compare_review(summary, plan):
     if (
         not isinstance(summary, dict)
         or summary.get("kind") != "speculative_review"
+        or not isinstance(summary.get("inputs"), dict)
         or summary.get("id") != digest({k: v for k, v in summary.items() if k != "id"})
     ):
         raise ValidationError("review summary identity mismatch")
@@ -146,8 +178,6 @@ def arguments(commands):
 
 
 def run(args):
-    from .plan import verify_plan
-
     if args.against or args.plan:
         if (
             not (args.against and args.plan)
@@ -158,9 +188,9 @@ def run(args):
         ):
             raise ValidationError("use --against SUMMARY --plan PLAN alone")
         plan = read_document(args.plan)
-        verify_plan(plan)
         report = compare_review(read_document(args.against), plan)
-        return report, 3 if report["changed"] else 0
+        blocked = report["disposition"] in ("BLOCKED", "RECOVERY_REQUIRED")
+        return report, 3 if report["changed"] or blocked else 0
     if not (args.base and args.workspace):
         raise ValidationError("provide --base and --workspace directories")
     summary, report = workspace_review(

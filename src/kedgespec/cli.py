@@ -482,7 +482,15 @@ def main(argv: list[str] | None = None) -> int:
             return 0 if report["status"] == "PASSED" else 1
         if args.command == "show":
             plan = read_document(args.plan_file)
-            if args.format == "text":
+            if isinstance(plan, dict) and plan.get("kind") == "binding_plan":
+                from .lifecycle.binding_review import render_saved, verify_saved
+
+                if args.format == "text":
+                    print(render_saved(plan))
+                else:
+                    verify_saved(plan)
+                    _json(plan)
+            elif args.format == "text":
                 print(render(plan))
             else:
                 verify_plan(plan)

@@ -40,7 +40,9 @@ manual review. The search stops at 256 cases. Supply a replayable case with
 
 The PR cannot attest to active state, local capacity or duties. Inspect the
 fresh plan on the operator host. A changed fingerprint exits 3 and lists the
-differing inputs. Obtain a new review for those inputs. Even a matching
+differing inputs. A blocked or recovery-required plan also exits 3.
+For a [gateway workspace](gateway-lifecycle.md), use the saved output of
+`kedgespec binding plan` for the same offline show and review commands. Obtain a new review for those inputs. Even a matching
 fingerprint still requires approval of the exact deployment plan.
 
 Set KEDGESPEC_WORKSPACE to the repository-relative workspace path. Use a

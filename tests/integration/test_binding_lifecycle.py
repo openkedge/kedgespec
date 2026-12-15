@@ -4,14 +4,18 @@ import json
 import runpy
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 from pathlib import Path
 
+from kedgespec.cli import main
 from kedgespec.lifecycle.bindings import GatewayGroup
 from kedgespec.lifecycle.external import PROFILE
 from kedgespec.lifecycle.journal import SQLiteJournal
 from kedgespec.lifecycle.plan import create
+from kedgespec.lifecycle.review import workspace_review
 from kedgespec.lifecycle.workspace import Workspace, write_json
-from kedgespec.serialization import ValidationError
+from kedgespec.serialization import ValidationError, digest
 
 ROOT = Path(__file__).resolve().parents[2] / "qualification/m22d"
 inputs = runpy.run_path(str(ROOT / "run.py"))["inputs"]
@@ -68,6 +72,97 @@ class BindingTests(unittest.TestCase):
         self.signed = None
         self.assertEqual("NO_CHANGES", self.group().propose()["disposition"])
         return plan
+
+    def command(self, *args, expected=0):
+        stdout, stderr = StringIO(), StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            self.assertEqual(expected, main(list(map(str, args))), stderr.getvalue())
+        return stdout.getvalue()
+
+    def test_offline_gateway_review_and_live_revalidation(self):
+        summary, _ = workspace_review(self.root, self.root)
+        saved = self.root / "plan.json"
+        review = self.root / "review.json"
+        write_json(review, summary)
+        plan = self.group().propose()
+        write_json(saved, plan)
+        display = self.command("show", saved)
+        for field in (
+            "ADOPT",
+            plan["id"],
+            plan["address"],
+            "EXACT",
+            "ACKNOWLEDGEMENT_CURRENT",
+        ):
+            self.assertIn(field, display)
+        self.assertEqual(
+            plan, json.loads(self.command("show", saved, "--format", "json"))
+        )
+        args = ("review", "--against", review, "--plan", saved)
+        self.assertEqual([], json.loads(self.command(*args))["changed"])
+        self.assertEqual(["query"], self.traffic)
+        self.assertFalse(self.journal.history())
+        self.change(owner="new-owner")
+        with self.assertRaisesRegex(ValidationError, "STALE_PLAN"):
+            self.group().activate(plan)
+        write_json(saved, self.group().propose())
+        self.assertEqual(
+            ["workspace"], json.loads(self.command(*args, expected=3))["changed"]
+        )
+
+    def test_saved_create_update_and_clean_plans_preserve_disposition(self):
+        original = self.remote
+        saved = self.root / "plan.json"
+
+        def check(action):
+            plan = self.group().propose()
+            write_json(saved, plan)
+            self.assertIn(action, self.command("show", saved))
+            review = self.root / "summary.json"
+            write_json(review, workspace_review(self.root, self.root)[0])
+            report = json.loads(
+                self.command("review", "--against", review, "--plan", saved)
+            )
+            self.assertEqual(report["disposition"], action)
+            self.assertEqual(report["changed"], [])
+
+        self.remote = {"installation": None, "acknowledgement": None}
+        check("CREATE")
+        self.remote = original
+        self.adopt()
+        check("NO_CHANGES")
+        self.work, self.signed, _, self.writer = fixture(self.root, inputs, 2)
+        check("UPDATE")
+
+    def test_offline_review_blocks_unavailable_or_inconsistent_adoption(self):
+        review, saved = self.root / "review.json", self.root / "plan.json"
+        summary, _ = workspace_review(self.root, self.root)
+        write_json(review, summary)
+        self.clock = 60100
+        blocked = self.group().propose()
+        write_json(saved, blocked)
+        self.assertIn("ACKNOWLEDGEMENT_EXPIRED", self.command("show", saved))
+        args = ("review", "--against", review, "--plan", saved)
+        self.assertEqual(
+            "BLOCKED", json.loads(self.command(*args, expected=3))["disposition"]
+        )
+        edited = {**blocked, "disposition": "ADOPT", "reason": None}
+        for value in (
+            edited,
+            {**edited, "id": digest({k: v for k, v in edited.items() if k != "id"})},
+        ):
+            write_json(saved, value)
+            self.command("show", saved, expected=2)
+            self.command(*args, expected=2)
+        self.change(
+            targets={
+                "cedar": "wrong",
+                "harness": self.work.config["targets"]["harness"],
+            }
+        )
+        summary, report = workspace_review(self.root, self.root)
+        self.assertEqual(1, summary["gaps"])
+        self.assertEqual("TARGET_MISMATCH", report["coverage"]["unresolved"][0]["code"])
 
     def test_single_owner_and_no_silent_deletion(self):
         plan = self.adopt()

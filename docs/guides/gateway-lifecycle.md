@@ -53,7 +53,10 @@ gateway() {
     --observer "$OBSERVER" --journal "$JOURNAL" "${@:2}"
 }
 gateway plan --signed "$SIGNED" --out plan.json
-# Inspect the plan, then supply its reviewed ID.
+kedgespec show plan.json
+# For a PR, compare with the summary from the proposed workspace.
+kedgespec review --against summary.json --plan plan.json
+# Inspect the saved observations, then supply the reviewed plan ID.
 gateway apply plan.json --signed "$SIGNED" --plan-id "$ID" --operator "$USER"
 gateway plan --detailed-exitcode
 kedgespec state list --workspace "$WORK" --journal "$JOURNAL"
@@ -62,7 +65,15 @@ gateway drift
 gateway recover
 ```
 
-Use Bash for the example. Select one SQLite journal across all workspaces
+Use Bash for the example. Generate summary.json with
+`kedgespec review --base "$BASE" --workspace "$WORK" > summary.json` from
+the reviewed inputs. The summary identifies the proposed workspace,
+providers, execution, lock and compilation. A mismatch, blocked plan or
+pending recovery exits 3 during comparison. The offline commands check the
+saved content. Only a live apply can revalidate adoption and the current
+journal against an approved plan.
+
+Select one SQLite journal across all workspaces
 that share ownership. The default is workspace-local. The installation key
 uses tenant, conflict domain and gateway component. Adoption verifies the
 original envelope digests and native registration without calling apply on
