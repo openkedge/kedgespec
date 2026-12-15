@@ -5,7 +5,7 @@ from pathlib import Path
 
 from ..serialization import ValidationError, digest, read_document
 from .binding_cli import observer, transport
-from .bindings import GatewayGroup
+from .bindings import GatewayGroup, gateway_inputs, targets_match
 from .journal import SQLiteJournal, heads
 from .postgres import PostgresJournal, backup
 from .team import TeamApproval, now_ms, sign
@@ -47,15 +47,20 @@ def cutover(journal, work, group, inventory):
             "cutover requires one isolated verified binding in this workspace"
         )
     state = states[0]
-    proof = group.verify()
     from .plan import desired
 
+    _, providers, compiled, resolved = desired(work)
+
     if (
-        digest(desired(work)[2].manifest) != state["compilation"]
-        or work.config["binding"] != state["inputs"]["binding"]
+        not compiled.external_compatible
+        or not targets_match(work, providers)
+        or digest(compiled.manifest) != state["compilation"]
+        or gateway_inputs(work, providers, work.execution(), compiled, resolved)
+        != state["inputs"]
         or work.config["owner"] != state["owner"]
     ):
         raise ValidationError("workspace pins differ from restored state")
+    proof = group.verify()
     if (
         proof["status"] != "IN_SYNC"
         or proof["observed"]["installed"] != state["verified"]["installed"]

@@ -100,6 +100,20 @@ def verify(trust, proofs, roles, environment, subject, now):
     return by_role
 
 
+def _independent_recovery(trust, actor, original):
+    """Compare against historical signatures even after an actor or key rotation."""
+    _, public, invalid = crypto()
+    key = public.from_public_bytes(bytes.fromhex(trust["keys"][actor]["public"]))
+    if actor in original["actors"].values():
+        raise ValidationError("independent recovery role required")
+    for proof in original["proofs"]:
+        try:
+            key.verify(bytes.fromhex(proof["signature"]), message(proof["claims"]))
+        except invalid:
+            continue
+        raise ValidationError("recovery key signed the original deployment")
+
+
 class TeamApproval:
     mechanism = "ed25519_team"
 
@@ -108,9 +122,11 @@ class TeamApproval:
         self.proofs = proofs
         self.clock = clock
 
-    def authorize(self, environment, subject, roles):
+    def authorize(self, environment, subject, roles, *, independent_of=None):
         trust = read_document(self.trust)
         actors = verify(trust, self.proofs, roles, environment, subject, self.clock())
+        if independent_of is not None:
+            _independent_recovery(trust, actors["recovery"], independent_of)
         return {"actors": actors, "trust": digest(trust), "proofs": self.proofs}
 
     def verify(self, workspace, plan):

@@ -37,8 +37,9 @@ private file. Signatures expire in ten minutes by default, one hour maximum.
    Approval here cannot authorize a runtime action.
 4. On lost response the recovery actor signs the original pending plan ID.
    Supply that single --proof to binding recover. The recovery actor authorizes
-   observation only. Historical approval evidence stays attached to the
-   original intent. Inspect the full chain with team audit and state show.
+   observation only. Its actor and signing key must be independent of
+   all three original signers, including after trust rotation. Historical
+   approval evidence stays attached to the original intent. Inspect the full chain with team audit and state show.
 5. Run `kedgespec team promote staging/ production/` to compare the resolved
    governance, provider, execution, lock and compilation inputs. It only
    checks pins. Use a separate destination backend, reobserve the installation,
@@ -55,7 +56,8 @@ private file. Signatures expire in ten minutes by default, one hour maximum.
   `kedgespec team restore --snapshot backup.json --id "$BACKUP_ID"`.
   The inserted history is inactive. The checkpoint rejects a superseded head.
 - Configure the destination workspace for team approval with the original
-  deployment pins, address and owner. Query live heads and compare the
+  deployment pins, address and owner. Cutover checks provider, execution,
+  lock and compilation identities and the selected projection targets. Query live heads and compare the
   current operator inventory using `kedgespec team cutover --workspace "$WORK" --control "$SOCKET" --observer "$OBSERVER" --inventory "$INVENTORY"`.
   Inventory contains identity (the binding key), at_ms (Unix milliseconds)
   and arrays of holds, unknown outcomes, duties and receipts named holds,

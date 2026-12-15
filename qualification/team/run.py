@@ -167,6 +167,14 @@ def main():
         db.enable(review["journal"], {"review": review, "approval": approval})
         assert db.audit()["active"]
 
+    enrolled = Workspace.load(directory).config
+    write_json(
+        directory / "workspace.yaml",
+        {**enrolled, "targets": {**enrolled["targets"], "cedar": "different-target"}},
+    )
+    incompatible = group()
+    refused(lambda: cutover(journal, incompatible.work, incompatible, inventory))
+    write_json(directory / "workspace.yaml", enrolled)
     local.seal(snapshot["head"], restore_status["instance"])
     switch(journal)
     refused(lambda: local.append(snapshot["head"], "INTENT", {}))
@@ -200,6 +208,25 @@ def main():
     assert (directory / "count").read_text() == "install\n"
     refused(journal.export)
     refused(lambda: group(proofs=proofs).recover())
+    # Trust rotation must not allow one of the original signers to assume
+    # recovery under another actor name, even after the old entry is removed.
+    rotated = {
+        "keys": {"standby": {**config["keys"]["reviewer"], "role": "recovery"}},
+        "revoked": [],
+    }
+    write_json(trust, rotated)
+    now = now_ms()
+    alias = sign(
+        keys["reviewer"].private_bytes_raw(),
+        "standby",
+        "recovery",
+        "test",
+        subject,
+        issued=now,
+        expires=now + 55000,
+    )
+    refused(lambda: group(proofs=[alias]).recover())
+    write_json(trust, config)
     recovered = group(proofs=evidence(subject, ["recovery"])).recover()
     assert recovered["generation"] == 2
     assert (directory / "count").read_text() == "install\n"

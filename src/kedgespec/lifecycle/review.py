@@ -100,8 +100,10 @@ def workspace_review(base, proposed, witnesses=()):
     annotate(report["review"], locations(old_source), locations(new_source))
     # A PR checkout never reads a runtime database or simulates live liabilities.
     if "binding" in new.config:
+        from .bindings import targets_match
+
         gaps = list(current.manifest["unsupported"])
-        if {p["adapter"]: p["id"] for p in right["providers"]} != new.config["targets"]:
+        if not targets_match(new, right):
             gaps.append(
                 {
                     "rule": "$workspace",

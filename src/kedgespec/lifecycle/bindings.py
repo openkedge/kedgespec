@@ -14,6 +14,22 @@ from .workspace import Workspace
 ACTIONS = {"ADOPT", "CREATE", "UPDATE", "MOVE", "HANDOFF"}
 
 
+def gateway_inputs(work, providers, config, compiled, resolution):
+    return {
+        "providers": digest(providers),
+        "execution": digest(config),
+        "lock": resolution.lock["id"] if resolution.lock else None,
+        "binding": work.config["binding"],
+        "governance": compiled.manifest["governance"],
+    }
+
+
+def targets_match(work, providers):
+    return {p["adapter"]: p["id"] for p in providers["providers"]} == work.config[
+        "targets"
+    ]
+
+
 def query(send, reader, scope):
     snapshot = external.inspect(send)
     writer = reader(scope["tenant"], scope["resource"]["id"])
@@ -131,13 +147,7 @@ class GatewayGroup:
                 raise ValidationError(
                     "address or workspace already owns another installation"
                 )
-        inputs = {
-            "providers": digest(providers),
-            "execution": digest(config),
-            "lock": resolution.lock["id"] if resolution.lock else None,
-            "binding": binding,
-            "governance": compiled.manifest["governance"],
-        }
+        inputs = gateway_inputs(self.work, providers, config, compiled, resolution)
         return (
             history,
             previous,
@@ -183,8 +193,7 @@ class GatewayGroup:
         if not compiled.external_compatible:
             return result("BLOCKED", compiled.manifest["unsupported"])
         binding = self.work.config["binding"]
-        selected = {p["adapter"]: p["id"] for p in self.work.providers()["providers"]}
-        if selected != self.work.config["targets"]:
+        if not targets_match(self.work, self.work.providers()):
             return result("BLOCKED", "projection target inventory differs")
         target = authority_publication(compiled, binding["publication"])
         body["writer"] = target
@@ -444,12 +453,8 @@ class GatewayGroup:
                 state["release"]["workspace"]["environment"],
                 state["pending"],
                 ("recovery",),
+                independent_of=state["approval"]["detail"],
             )
-            if (
-                auth["actors"]["recovery"]
-                in state["approval"]["detail"]["actors"].values()
-            ):
-                raise ValidationError("independent recovery role required")
             state = {**state, "recovery": auth}
         return self._finish(head, state)
 
