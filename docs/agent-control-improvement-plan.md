@@ -72,6 +72,13 @@ Its [verification record](../qualification/m22d/results/local-handoff.json)
 separates the GitHub runs from the local signed replay. Hosted M22 remains
 unrun while the ten unpublished provider commits stay local.
 
+The separate [M23 participant archive](milestones/23-independent-adoption.md#prepare-a-separate-participant-archive)
+for `b5f72e6` reproduced with SHA-256
+`2c880529f6d9804c73b477ae70cde12f36e4390b4a573e5f23d27e9d6b10b27d`.
+Maintainer checks verified a witnessed expansion, a preference-only edit
+and an unsupported approval against the same baseline. The archive omits
+the private Git bundles. No participant results have been collected.
+
 The next external evidence is a consented [three-persona evaluation](milestones/23-independent-adoption.md)
 and a completed [M22 operator handoff](../qualification/remote/m22-environment.example.json).
 Use separate control, consumer and protected target hosts. Keep the peer service

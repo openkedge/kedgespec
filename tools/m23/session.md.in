@@ -1,0 +1,45 @@
+# M23 session record
+
+Complete only with organizational permission and voluntary participant
+consent. Agree on access, retention and withdrawal before collecting any
+feedback. Use a pseudonym. Skip any question or withdraw at any time.
+Return only a sanitized record through the agreed channel. Omit names,
+local paths, credentials, real policies, private target data and raw logs.
+
+- Candidate @VERSION@ from KedgeSpec commit `@SOURCE@`
+- Wheel SHA-256 `@WHEEL_SHA@`
+- Provider kit SHA-256 `@KIT_SHA@`
+- Session ID, assigned role and independent participant status
+- Consent and collection authorized [ ] Yes [ ] No
+- OS, architecture, Python version and extras installed
+- Installation outcome, elapsed time and blockers
+- First useful governance result and minutes since receiving the packet
+- Assistance before the first result, including unsolicited help
+- Task order, documentation consulted and time spent on each step
+- Incorrect assumptions, missing capabilities, useful diagnostics and defects
+
+## Review notes
+
+| Proposal | Rule and impact | Evidence or diagnostic | What remains unknown | Deployment decision and reason | Help and elapsed time |
+| --- | --- | --- | --- | --- | --- |
+| A | | | | | |
+| B | | | | | |
+| C | | | | | |
+
+## Assigned task
+
+- Outcome, including any failed or blocked attempts
+- What happened at the advisory, authorization, admission and effect boundaries
+- How the original outcome and any open liability or duty were verified
+- What was confusing, what you tried and which assistance changed the outcome
+- Usefulness from 1 to 5 and any remaining blocker
+
+## Independent provider exercise, if assigned
+
+- New action, provider artifact digest, profile, registration and qualification IDs
+- Setup, implementation and recovery effort, application edits and core edits
+- Verified effect count, original receipt, duties and observation method
+- Scenarios attempted, pass and failure counts, unsupported combination and refusal
+- Sanitized reproduction or agreed reference to independently authored code
+
+Record a failed attempt as a failure. Leave unobserved times blank.

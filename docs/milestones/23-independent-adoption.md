@@ -47,6 +47,32 @@ result before sharing a maintainer run. Assign the path by the participant’s
 need. Preserve unsuccessful outcomes and distinguish assistance, environment
 setup and work on application code.
 
+### Prepare a separate participant archive
+
+Use a clean, approved KedgeSpec distribution. Keep the private M22 source
+handoff and operational logs with the operator. In an environment with
+the selected wheel installed directly from the distribution, set
+`SOURCE` to the reviewed full commit and `DIST` to the release directory.
+From the checkout containing the packet builder, run
+
+```sh
+set -eu
+python tools/prepare_m23.py --distribution "$DIST" --source "$SOURCE" \
+  --output participant.tar.gz > participant.tar.gz.sha256
+shasum -a 256 -c participant.tar.gz.sha256
+```
+
+The builder checks the release identity, both artifacts and the installed
+wheel digest, then exercises three proposed changes using the installed CLI.
+The archive contains the original wheel and provider kit, four workspace
+directories, a neutral exercise, a blank session record and checksums.
+Only the facilitator needs the builder. Give each consenting participant
+the same archive and supply its digest separately through an approved
+channel. Record their first answer and any assistance before discussing
+the result. Report a retest separately. The builder collects no feedback.
+
+### Assign the exercise
+
 | Persona | Exercise | Observable success |
 | --- | --- | --- |
 | Agent application developer | Use Observe with an existing agent case and inspect the advisory and mandatory decisions. If dispatch authority is required, compile one supported operation. | Can identify which result is advisory, when current native authority is required, and whether the first useful output was observed before any integration help. |

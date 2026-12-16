@@ -1,0 +1,91 @@
+# Review a proposed change to agent controls
+
+Use the candidate and role assigned by the coordinator. Record when you
+received the packet. Work in a disposable directory with synthetic data.
+No production account, model API or KedgeFlow checkout is needed. The
+packet contains no telemetry or feedback submission step.
+
+## Setup
+
+Verify the archive digest supplied separately by the coordinator before
+extracting it. Start in the extracted `participant` directory with a fresh
+Python 3.11–3.13 environment. Use a platform with a Cedar wheel. The
+installer needs the package index or a provisioned dependency mirror.
+
+```sh
+set -eu
+shasum -a 256 -c SHA256SUMS
+packet="$PWD"
+export KEDGESPEC_WHEEL="$PWD/@WHEEL@"
+work=$(mktemp -d)
+python3 -m venv "$work/venv"
+. "$work/venv/bin/activate"
+python -m pip install "$KEDGESPEC_WHEEL"
+python -m pip check
+kedgespec --version
+kedgespec doctor
+tar -xzf @KIT@
+```
+
+Check the version against `session.md`. Record any installation problems.
+For each task, note the first useful result, elapsed time and any help.
+Stop a blocked quickstart after 20 minutes and record what happened.
+Keep failed attempts in your record.
+
+## Your assigned task
+
+- **Application developer.** Follow [Observe](docs/guides/adoption/observe.md).
+  Try a sanitized example from your agent if authorized. Explain what the
+  agent can see, what it can do and who decides. Mark any unknowns.
+- **Platform engineer.** Follow [Compile](docs/guides/adoption/compile.md)
+  and [Assure](docs/guides/adoption/assure.md). Trace a decision through
+  admission to the receipt and duty. Use the [composed example](examples/compositional-governance/README.md)
+  to explain how a lost response affects reserved capacity. Compare your
+  results to the three proposals below.
+- **Provider developer.** Follow the [installed allocation exercise](docs/guides/provider-portability.md).
+  Record the approved wheel digest and registration pin separately. Change a
+  supported enrollment field on a disposable copy, compare the new pin and
+  recover an interrupted operation. Verify the physical result through the
+  observer. For the independent integration, bring a previously unseen tool
+  and follow the [custom action exercise](docs/adoption/design-partners/custom-provider.md).
+  Record any necessary core edits, refusal of an unsupported combination
+  and the effort spent implementing and recovering the new action. Report
+  the allocation example and the new implementation separately.
+
+For the provider exercise, return to the packet root after the guide.
+Review `registration.json` with the operator and set `APPROVED_PIN` to
+the reviewed registration pin and `COMPOSITION_ID` to the reviewed
+`qualification.composition.id`. Run the installed example only against its
+disposable fixture. Keep the generated database and credentials private.
+
+```sh
+cd "$packet"
+python -I -m allocation_trial --composition --expected-version @VERSION@ run \
+  --approved-pin "${APPROVED_PIN:?}" --reviewed-composition "${COMPOSITION_ID:?}" \
+  --out "$work/allocation" > "$work/allocation.json"
+```
+
+## For everyone
+
+Compare each proposed workspace to the same base. Use each directory's
+`governance.yaml` and the saved review to explain what changed. Review
+exit code 3 indicates a coverage gap. Keep the report and continue with
+the next proposal. Other failures should be investigated separately.
+
+```sh
+cd "$packet"
+for proposal in A B C; do
+  result=0
+  kedgespec review --base review/base --workspace "review/$proposal" \
+    --out "$work/$proposal.json" > "$work/$proposal-summary.json" || result=$?
+  case "$result" in 0|3) ;; *) exit "$result" ;; esac
+  cat "$work/$proposal-summary.json"
+  python -m json.tool "$work/$proposal.json" > "$work/$proposal-readable.json"
+done
+```
+
+For each proposal identify the changed rule, the impact on mandatory
+authority, what the harness recommends, what the selected writer can enforce
+and what remains unresolved. Cite a specific witness or diagnostic where
+available. Explain whether you would approve deployment and why. No
+deployment is needed. Keep full reports and any private data local.

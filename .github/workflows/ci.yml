@@ -66,6 +66,8 @@ jobs:
           wheel=$(find dist -name '*.whl' -print -quit)
           "$RUNNER_TEMP/installed/bin/python" -m pip install "$wheel[agents,langgraph]"
           "$RUNNER_TEMP/installed/bin/kedgespec" --version
+          "$RUNNER_TEMP/installed/bin/python" tools/prepare_m23.py --distribution dist \
+            --source "$GITHUB_SHA" --output "$RUNNER_TEMP/m23.tar.gz"
           "$RUNNER_TEMP/installed/bin/kedgespec" validate examples/native-authorization/governance.yaml
           "$RUNNER_TEMP/installed/bin/kedgespec" providers
           "$RUNNER_TEMP/installed/bin/kedgespec" interchange
