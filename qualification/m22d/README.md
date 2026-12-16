@@ -1,5 +1,11 @@
 # Disposable external composition qualification
 
+For the private `b5f72e6` replay, start with the [offline source handoff](local-handoff.md).
+The archive is kept outside version control. Verify the external SHA-256
+`be9a2169f47dda7dc089b4f836dfd1e7af3b7c27fefed9263d1a52ee49d22649`
+before extraction. The [record](results/local-handoff.json) identifies the
+exact distribution, Git bundles, hosted push jobs and local native results.
+
 Install the candidate KedgeSpec wheel with the team extra in a separate environment. The native
 fixtures take the verified KedgeFlow delivery checkout at
 `9d43ef3cff1c6ed3b39d1a27e1d142874dd9f307`. They verify the pinned provider

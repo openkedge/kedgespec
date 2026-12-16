@@ -51,7 +51,7 @@ one deployment and the next plan returned `NO_CHANGES`. Alternate lockfiles
 retain their own reviewed package sets on refresh. The signed gateway race
 again recorded one native installation and one recovery query.
 
-The latest development wheel from `cb7d1fb` passed 272 installed tests with
+The development wheel from `cb7d1fb` passed 272 installed tests with
 zero skips. Seven regression tests cover changes during observation and
 approval. [Local planning](../tests/lifecycle/test_lifecycle.py) rechecks
 provider inputs before reporting a clean result. [Gateway planning](../tests/integration/test_binding_lifecycle.py)
@@ -60,6 +60,17 @@ The [monitor](../tests/lifecycle/test_monitor.py) suppresses outdated recovery
 instructions when another runner advances the journal. Two builds reproduced
 the distribution and allocation wheel. The signed two-runner replay recovered
 generation 2 with one installation, one recovery query and a fenced prior writer.
+
+On December 16, all 20 jobs across nine GitHub push workflows passed at
+`b5f72e6`. The [shared journal](https://github.com/openkedge/kedgespec/actions/runs/49658430717)
+and [package preview](https://github.com/openkedge/kedgespec/actions/runs/49658430852)
+ran there. The [disposable SQL workflow](https://github.com/openkedge/kedgespec/actions/runs/49658430731)
+used the public KedgeFlow baseline `abfe6a4`. The separate M22 replay used
+privately restored source on one host. The [local handoff](../qualification/m22d/local-handoff.md)
+includes both source histories and the reproducible `b5f72e6` distribution.
+Its [verification record](../qualification/m22d/results/local-handoff.json)
+separates the GitHub runs from the local signed replay. Hosted M22 remains
+unrun while the ten unpublished provider commits stay local.
 
 The next external evidence is a consented [three-persona evaluation](milestones/23-independent-adoption.md)
 and a completed [M22 operator handoff](../qualification/remote/m22-environment.example.json).

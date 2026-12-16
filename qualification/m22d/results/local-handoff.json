@@ -1,0 +1,271 @@
+{
+  "scope": "Local source recovery and disposable single-host execution on macOS",
+  "kedgespec": "b5f72e65d89ed1a3ce14f84429d58f3d96bc984a",
+  "kedgeflow": {
+    "public_base": "abfe6a403f6bad56c49637b71c64d4ef64d6b69c",
+    "delivery": "9d43ef3cff1c6ed3b39d1a27e1d142874dd9f307",
+    "implementation": "80be19d12e60b9727db367807d460f9d7495894d",
+    "implementation_tree": "53082433e0b71c71a7acb7d18c11596d9b57aa4e"
+  },
+  "distribution": {
+    "wheel": "kedgespec-0.9.0a6.dev0-py3-none-any.whl",
+    "sha256": "a6b70dd63f189fbf1f4b9b08fbdcf0313b593e8653ade296855fe4c71ab8e0e7",
+    "reproduced": true
+  },
+  "source_bundles": {
+    "kedgeflow.bundle": "035845768a0396497c4a9f1e014f4c3a9c50216d9154de099f01c4a42fd115f4",
+    "kedgespec.bundle": "7fbd240fff47555e7d8995701c9ea927775f903f710272e31b9afebd5418f9a3"
+  },
+  "installed_tests": {
+    "passed": 272,
+    "skips": 0
+  },
+  "sql": {
+    "status": "PASSED_DISPOSABLE_CONSUMER",
+    "legacy_regressions": 23,
+    "liability_restore": "PASSED"
+  },
+  "bounded_model": {
+    "model": {
+      "states": 9,
+      "status": "PASSED"
+    },
+    "mutants": {
+      "trust_absence": {
+        "trace": [
+          "collapse absence to terminal"
+        ],
+        "violation": "unresolved liability released"
+      },
+      "unqualified_issuance": {
+        "trace": [
+          "issue without exact terminal evidence"
+        ],
+        "violation": "successor issued without authoritative evidence"
+      }
+    }
+  },
+  "native": {
+    "issuer": "ISSUED",
+    "gateway": {
+      "status": "RECOVERED",
+      "generation": 2,
+      "frames": [
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "apply",
+        "apply",
+        "query",
+        "apply",
+        "query",
+        "query"
+      ],
+      "native_writer_version": 241
+    },
+    "team": {
+      "status": "RECOVERED",
+      "generation": 2,
+      "frames": [
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "apply",
+        "apply",
+        "query",
+        "apply",
+        "query",
+        "query",
+        "query"
+      ],
+      "native_writer_version": 241,
+      "team": {
+        "process_exit": [
+          -9,
+          0
+        ],
+        "recovery_queries": 1,
+        "native_installs": 1,
+        "restored_events": 4,
+        "prior_writer_fenced": true
+      }
+    }
+  },
+  "github_push": {
+    "repository": "openkedge/kedgespec",
+    "commit": "b5f72e65d89ed1a3ce14f84429d58f3d96bc984a",
+    "disposable_sql_provider": "abfe6a403f6bad56c49637b71c64d4ef64d6b69c",
+    "runs": [
+      {
+        "workflow": "Normative interchange",
+        "id": 49658430844,
+        "jobs": [
+          {
+            "id": 152950126484,
+            "name": "interchange-security",
+            "conclusion": "success"
+          },
+          {
+            "id": 152950127321,
+            "name": "cross-language",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "workflow": "Shared journal qualification",
+        "id": 49658430717,
+        "jobs": [
+          {
+            "id": 152950126795,
+            "name": "race-and-recover",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "workflow": "Portable specification conformance",
+        "id": 49658430812,
+        "jobs": [
+          {
+            "id": 152950127012,
+            "name": "registered-native",
+            "conclusion": "success"
+          },
+          {
+            "id": 152950127701,
+            "name": "portable",
+            "conclusion": "success"
+          },
+          {
+            "id": 152950127731,
+            "name": "current-native",
+            "conclusion": "success"
+          },
+          {
+            "id": 152950127760,
+            "name": "registered-independent",
+            "conclusion": "success"
+          },
+          {
+            "id": 152950127762,
+            "name": "current-independent",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "workflow": "Qualified reference execution",
+        "id": 49658430720,
+        "jobs": [
+          {
+            "id": 152950126560,
+            "name": "registration-approval-and-recovery",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "workflow": "Formal verification",
+        "id": 49658430819,
+        "jobs": [
+          {
+            "id": 152950126624,
+            "name": "formal",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "workflow": "Operational governance reference",
+        "id": 49658430742,
+        "jobs": [
+          {
+            "id": 152950126415,
+            "name": "disposable-deployment",
+            "conclusion": "success"
+          },
+          {
+            "id": 152950127066,
+            "name": "composed-release-install (sdist)",
+            "conclusion": "success"
+          },
+          {
+            "id": 152950127112,
+            "name": "composed-release-install (wheel)",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "workflow": "Disposable KedgeFlow qualification",
+        "id": 49658430731,
+        "jobs": [
+          {
+            "id": 152950126506,
+            "name": "disposable-sql",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "workflow": "Cross-framework governed tools",
+        "id": 49658431029,
+        "jobs": [
+          {
+            "id": 152950127215,
+            "name": "governed-invocation",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "workflow": "Reference conformance",
+        "id": 49658430852,
+        "jobs": [
+          {
+            "id": 152950126790,
+            "name": "package-preview",
+            "conclusion": "success"
+          },
+          {
+            "id": 152950127094,
+            "name": "conformance (3.13)",
+            "conclusion": "success"
+          },
+          {
+            "id": 152950127204,
+            "name": "native-preview",
+            "conclusion": "success"
+          },
+          {
+            "id": 152950127366,
+            "name": "conformance (3.11)",
+            "conclusion": "success"
+          },
+          {
+            "id": 152950127650,
+            "name": "conformance (3.12)",
+            "conclusion": "success"
+          }
+        ]
+      }
+    ]
+  },
+  "hosted_m22": "NOT_RUN",
+  "cross_host": "BLOCKED_REMOTE_ENVIRONMENT",
+  "independent_participants": 0
+}
