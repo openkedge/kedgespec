@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -19,6 +20,28 @@ from smoke_public_release import (
     run,
     sha256,
 )
+
+
+def check_guides(root: Path, wheel: Path) -> None:
+    """Check the task guides in the extracted archive, away from the checkout."""
+    guide = root / "docs/guides/provider-portability.md"
+    require(wheel.name in guide.read_text(), "Provider guide names a different wheel")
+    for path in (
+        guide,
+        root / "docs/guides/adoption/observe.md",
+        root / "docs/guides/adoption/compile.md",
+        root / "docs/guides/adoption/assure.md",
+        root / "docs/adoption/design-partners/custom-provider.md",
+        root / "examples/independent-provider-trial/README.md",
+    ):
+        for target in re.findall(r"\]\(([^)]+)\)", path.read_text()):
+            if target.startswith(("#", "https://", "http://")):
+                continue
+            file = (path.parent / target.split("#")[0]).resolve()
+            require(
+                file.is_relative_to(root) and file.is_file(),
+                f"Missing kit reference {target}",
+            )
 
 
 def check_lock(root: Path, work: Path, wheel: Path) -> dict:
@@ -126,6 +149,7 @@ def main():
     args = parser.parse_args()
     root = args.kit.resolve()
     require(not (root / ".git").exists(), "Use a freshly extracted kit")
+    check_guides(root, args.wheel)
     os.environ.pop("PYTHONPATH", None)
     with TemporaryDirectory(prefix="kedgespec-provider-kit-") as temporary:
         work = Path(temporary)

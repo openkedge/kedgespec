@@ -34,8 +34,10 @@ registration review and a feedback template. The
 maintainer run. Preserve independent participant observations in a separate
 consented session.
 
-Start with the publicly released provider kit and a clean virtual
-environment. Follow the SDK quickstart to create a distinct action, for
+Start with the assigned provider kit and a clean virtual environment.
+For M23 use the packet's own KedgeSpec wheel and keep the historical
+installation commands separate. Record your initial results before reading
+the maintainer reports. Follow the SDK quickstart to create a distinct action, for
 example writing a review flag on a local test record. Give it its own
 action ID, closed parameter schema, resource scope, evidence fact and
 operator authority. Bind an independently approved implementation and

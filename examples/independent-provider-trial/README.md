@@ -1,6 +1,13 @@
 # Independent capacity allocation trial
 
-The current provider wheel (1.1.0) requires the development engine and includes the [two-framework conformance exercise](../../docs/guides/provider-portability.md). The historical archive below remains pinned to its original engine.
+For the M23 participant packet, follow the
+[two-framework exercise](../../docs/guides/provider-portability.md) with
+provider wheel 1.1.1 and the packet's own KedgeSpec wheel. The test loses
+one successful response in each framework and queries the original receipt.
+Keep this environment for the participant exercise. The M18B and M21
+commands below reproduce earlier trials in their own environments.
+
+## Historical M18B trial
 
 Register `resource.allocate_capacity@1` using the qualified KedgeSpec
 `0.9.0a2` package. This standalone consumer performs local allocations
@@ -99,7 +106,7 @@ fixture credentials and any local context private.
 
 ## Portable composition trial
 
-The M21 mode uses the `0.9.0a4.dev0` development wheel and the bundled
+The historical M21 trial uses the `0.9.0a4.dev0` development wheel and the bundled
 `composition-governance.json`. Use a fresh environment outside the source
 checkout. Set `assets` to the directory containing the verified M21 build.
 

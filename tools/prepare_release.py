@@ -138,6 +138,8 @@ def main() -> None:
             "docs/milestones/23-independent-adoption.md",
             "docs/milestones/14-extensible-governed-execution.md",
             "docs/milestones/15-operational-governance.md",
+            "docs/milestones/18b-independent-provider-trial.md",
+            "docs/milestones/21-portable-requirement-composition.md",
             "docs/qualification/16-security-review.md",
             "docs/guides/upgrade-0.9.md",
             "tests/integration/test_extensible_execution.py",
