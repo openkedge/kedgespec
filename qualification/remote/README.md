@@ -3,7 +3,7 @@
 ## M22 operator handoff
 
 Use the [pending template](m22-environment.example.json) in a private
-directory. Its source and wheel pins come from the [local replay](../m22d/results/settlement-handoff.json).
+directory. Its source and wheel pins come from the [local replay](../m22d/results/framework-handoff.json).
 Keep the status pending. Enter stable account IDs and references to private
 evidence. Keep credentials, access tokens, keys and raw logs out of this file.
 

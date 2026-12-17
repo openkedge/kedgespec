@@ -1,6 +1,15 @@
 # Disposable external composition qualification
 
-The [latest private replay](results/settlement-handoff.json) covers
+The [framework replay](results/framework-handoff.json) covers KedgeSpec
+`d557972` with consumer enrollment and allocation provider 1.1.1.
+Verify the private archive `kedgespec-m22-d557972.tar.gz` against SHA-256
+`0058da270c272342924241f6a59d36b1748ccb6f32627009d0f9e4f26bd3842b` before extraction.
+Follow its enclosed `kit/README.md` for source and wheel checks. Use the
+[operator checklist](../remote/README.md#m22-operator-handoff) in this
+checkout for that exact wheel. The preflight embedded in the archived
+product source still identifies the earlier settlement replay.
+
+The earlier [settlement replay](results/settlement-handoff.json) covers
 `9995092` and includes consumer enrollment. Verify archive SHA-256
 `cd069860b4465217990e0a6feef44183182e5c269dd8a4802f585d664fe73614`
 before extracting `kedgespec-m22-9995092.tar.gz`. Follow the enclosed

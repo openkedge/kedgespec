@@ -3,9 +3,9 @@
   "profile": "m22-terminal-recovery-cross-host",
   "source_commits": {
     "kedgeflow": "9d43ef3cff1c6ed3b39d1a27e1d142874dd9f307",
-    "kedgespec": "9995092f9c2961934cfe45f6c69f9899f65bb076"
+    "kedgespec": "d5579727c00e2d3b8d1fbc31e89a8664da5b0db3"
   },
-  "wheel_sha256": "0fb121ed9356483def3d5ce1edced501cd2f73cb76f6a8652f83ef6f2088fd61",
+  "wheel_sha256": "b5b8e4ba032e8bf6cc0f49ba5113cfff7c1af68800af6929b680dcdf113b09e1",
   "authorized_hosts": [],
   "provider_instances": [],
   "trust_roots": [],

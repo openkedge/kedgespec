@@ -1,0 +1,138 @@
+{
+  "scope": "Local source recovery and disposable single-host execution on macOS",
+  "kedgespec": "d5579727c00e2d3b8d1fbc31e89a8664da5b0db3",
+  "kedgeflow": {
+    "public_base": "abfe6a403f6bad56c49637b71c64d4ef64d6b69c",
+    "delivery": "9d43ef3cff1c6ed3b39d1a27e1d142874dd9f307",
+    "implementation": "80be19d12e60b9727db367807d460f9d7495894d",
+    "implementation_tree": "53082433e0b71c71a7acb7d18c11596d9b57aa4e"
+  },
+  "distribution": {
+    "wheel": "kedgespec-0.9.0a6.dev0-py3-none-any.whl",
+    "sha256": "b5b8e4ba032e8bf6cc0f49ba5113cfff7c1af68800af6929b680dcdf113b09e1",
+    "reproduced": true
+  },
+  "source_bundles": {
+    "kedgeflow.bundle": "035845768a0396497c4a9f1e014f4c3a9c50216d9154de099f01c4a42fd115f4",
+    "kedgespec.bundle": "191580a0c4a73e4f597b0d878e33a240389ba31d8168b2c1ed788bcf67e833e5"
+  },
+  "installed_tests": {
+    "passed": 277,
+    "skips": 0,
+    "additional_team_settlement": 4
+  },
+  "sql": {
+    "status": "PASSED_DISPOSABLE_CONSUMER",
+    "legacy_regressions": 23,
+    "liability_restore": "PASSED",
+    "settlement": "FULFILLED_LATE",
+    "escalation_acknowledged": true
+  },
+  "bounded_model": {
+    "model": {
+      "states": 9,
+      "status": "PASSED"
+    },
+    "mutants": {
+      "trust_absence": {
+        "trace": [
+          "collapse absence to terminal"
+        ],
+        "violation": "unresolved liability released"
+      },
+      "unqualified_issuance": {
+        "trace": [
+          "issue without exact terminal evidence"
+        ],
+        "violation": "successor issued without authoritative evidence"
+      }
+    }
+  },
+  "native": {
+    "issuer": "ISSUED",
+    "gateway": {
+      "status": "RECOVERED",
+      "generation": 2,
+      "frames": [
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "apply",
+        "apply",
+        "query",
+        "apply",
+        "query",
+        "query"
+      ],
+      "native_writer_version": 241
+    },
+    "team": {
+      "status": "RECOVERED",
+      "generation": 2,
+      "frames": [
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "apply",
+        "apply",
+        "query",
+        "apply",
+        "query",
+        "query",
+        "query"
+      ],
+      "native_writer_version": 241,
+      "team": {
+        "process_exit": [
+          -9,
+          0
+        ],
+        "recovery_queries": 1,
+        "native_installs": 1,
+        "restored_events": 4,
+        "prior_writer_fenced": true
+      }
+    }
+  },
+  "hosted_m22": "NOT_RUN",
+  "cross_host": "BLOCKED_REMOTE_ENVIRONMENT",
+  "independent_participants": 0,
+  "provider_kit": {
+    "scope": "maintainer fixture",
+    "observe": "AUTHORITY_DRIFT: DENY, tool visible",
+    "compile": "READY_FOR_EFFECT_ADMISSION; contraction WITNESSED",
+    "assure": "LangGraph and OpenAI Agents SDK: RESERVATION_INELIGIBLE, COMMITTED, one restart each",
+    "package": {
+      "wheel_sha256": "1274cfda3a936f23ecb3707b8ab7bbb255fd7b1ff5161ac9cea4f3e671695da0",
+      "evidence": "sha256:36e14d164538e3e9fa67604025d569415e63c29151fcd61dc69c44cfc54ef4bb",
+      "scenarios": [
+        "parameters",
+        "denial",
+        "commit",
+        "original_receipt",
+        "lost_reply",
+        "single_duty",
+        "unsupported_composition",
+        "langgraph",
+        "agents"
+      ],
+      "altered_evidence": "STALE_PLAN",
+      "restored": "DEPLOYED",
+      "next_plan": "NO_CHANGES"
+    }
+  },
+  "participant_packet_sha256": "10fe68891ad64e6affc68edddf37e120780ce87787e64f8f28b473933e6ad9d7"
+}

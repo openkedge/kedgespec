@@ -91,6 +91,18 @@ The separate participant packet reproduced twice with SHA-256
 `ec766eb5de3b0fa2a09efd7184aa715d3651be6e73335de17c035fcaa183ace5`.
 The push workflow results above apply only to `b5f72e6`.
 
+The [framework replay](../qualification/m22d/results/framework-handoff.json)
+at `d557972` passed 277 installed tests without skips. LangGraph rejects
+caller-supplied outcomes and passes the original provider inspection to
+the writer. Both helpers recheck parameters after inspection and return
+an unknown outcome on a lost reply. Allocation provider 1.1.1 passed nine
+installed scenarios, including response loss after commit and recovery by
+original receipt in both frameworks. The signed PostgreSQL replay recovered
+generation 2 with one native install and one recovery query. The separate
+participant archive reproduced twice with SHA-256
+`10fe68891ad64e6affc68edddf37e120780ce87787e64f8f28b473933e6ad9d7`.
+These results cover disposable maintainer fixtures.
+
 The next external evidence is a consented [three-persona evaluation](milestones/23-independent-adoption.md)
 and a completed [M22 operator handoff](../qualification/remote/README.md#m22-operator-handoff).
 Use separate control, consumer and protected target hosts. Keep the peer service
