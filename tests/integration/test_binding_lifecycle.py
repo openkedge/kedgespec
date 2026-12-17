@@ -135,6 +135,23 @@ class BindingTests(unittest.TestCase):
         self.work, self.signed, _, self.writer = fixture(self.root, inputs, 2)
         check("UPDATE")
 
+    def test_protected_review_compares_the_verified_gateway_predecessor(self):
+        self.adopt()
+        saved = self.root / "plan.json"
+        review = self.root / "summary.json"
+        args = ("review", "--against", review, "--plan", saved, "--check-deployed-base")
+        write_json(review, workspace_review(self.root, self.root)[0])
+        write_json(saved, self.group().propose())
+        self.assertEqual(json.loads(self.command(*args))["baseline"]["status"], "MATCH")
+        self.work, self.signed, _, self.writer = fixture(self.root, inputs, 2)
+        write_json(review, workspace_review(self.root, self.root)[0])
+        write_json(saved, self.group().propose())
+        report = json.loads(self.command(*args, expected=3))
+        self.assertEqual(report["changed"], [])
+        self.assertIn("compilation", report["baseline"]["changed"])
+        self.assertEqual(report["baseline"]["status"], "DIFFERENT")
+        self.assertEqual(set(self.traffic), {"query"})
+
     def test_offline_review_blocks_unavailable_or_inconsistent_adoption(self):
         review, saved = self.root / "review.json", self.root / "plan.json"
         summary, _ = workspace_review(self.root, self.root)

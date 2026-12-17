@@ -12,7 +12,7 @@ from ..serialization import ValidationError, digest, read_document, validate_str
 from .drift import findings
 from .providers import inspect
 from .records import record
-from .review import annotate, locations, pending_duties
+from .review import annotate, deployed_fingerprint, locations, pending_duties
 from .state import StateStore
 from .workspace import Workspace
 
@@ -84,6 +84,8 @@ def verify_plan(plan: dict) -> None:
             "this saved v0.3 plan requires replanning before approval or apply"
         )
     validate_structure("governance-plan", plan, PLAN_VERSION)
+    if not isinstance(plan["changes"].get("review", {}), dict):
+        raise ValidationError("malformed plan review")
     validate_structure(
         "compilation-manifest", plan["manifest"], plan["manifest"].get("version", "0.2")
     )
@@ -156,7 +158,9 @@ def reviewed_compilation(workspace: Workspace, plan: dict) -> Compilation:
         or (resolved.lock["id"] if resolved.lock else None)
         != plan["changes"].get("dependency_lock")
     ):
-        raise ValidationError("STALE_PLAN: source, provider or dependency inputs changed")
+        raise ValidationError(
+            "STALE_PLAN: source, provider or dependency inputs changed"
+        )
     return compiled
 
 
@@ -313,10 +317,12 @@ def create(
                     "approval": "REVIEW_EXACT_PLAN_BEFORE_DEPLOYMENT",
                 }
             review = comparison["review"]
+            verification = store.verification(old) if old else {}
+            review["baseline_inputs"] = deployed_fingerprint(old, verification)
             if "rules" in review:
                 annotate(
                     review,
-                    store.verification(old).get("locations", {}) if old else {},
+                    verification.get("locations", {}),
                     locations(resolved),
                 )
             review["pending_duties"] = pending_duties(workspace)

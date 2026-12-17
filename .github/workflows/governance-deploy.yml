@@ -40,8 +40,10 @@ jobs:
           test -n "$TARGET"
           plan=$(mktemp "$RUNNER_TEMP/plan.XXXXXX")
           kedgespec plan --workspace "$TARGET" --review --finite --out "$plan" >/dev/null
-          kedgespec review --against "$RUNNER_TEMP/checked-review/summary.json" --plan "$plan"
+          kedgespec review --against "$RUNNER_TEMP/checked-review/summary.json" --plan "$plan" --check-deployed-base
           test "$(jq -r .id "$plan")" = "$EXACT"
-          kedgespec approve "$plan" --workspace "$TARGET" --plan-id "$EXACT" --operator "$GITHUB_ACTOR" >/dev/null
+          if [[ "$(jq -r .disposition "$plan")" != NO_CHANGES ]]; then
+            kedgespec approve "$plan" --workspace "$TARGET" --plan-id "$EXACT" --operator "$GITHUB_ACTOR" >/dev/null
+          fi
           kedgespec apply "$plan" --workspace "$TARGET" >/dev/null
           kedgespec plan --workspace "$TARGET" --detailed-exitcode >/dev/null

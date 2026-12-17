@@ -10,6 +10,7 @@ from . import external
 from .approval import verify_approval
 from .journal import Journal, heads, tip
 from .plan import desired
+from .review import binding_fingerprint
 from .workspace import Workspace
 
 ACTIONS = {"ADOPT", "CREATE", "UPDATE", "MOVE", "HANDOFF"}
@@ -260,6 +261,9 @@ class GatewayGroup:
                 "workspace": self.work.identity,
                 "identity": key,
                 "inputs": inputs,
+                "baseline_inputs": binding_fingerprint(previous["release"])
+                if previous and not previous["pending"]
+                else None,
                 "compilation": digest(compiled.manifest),
                 "journal": tip(history),
                 "backend": self.journal.token(),

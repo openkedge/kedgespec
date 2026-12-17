@@ -57,16 +57,42 @@ def fingerprint(workspace, providers, compiled, resolution):
     }
 
 
+def deployed_fingerprint(deployment, verification):
+    """Bind the prior manifest to its recorded deployment inputs, never today's files."""
+    inputs = verification.get("inputs")
+    if (
+        not deployment
+        or not isinstance(inputs, dict)
+        or not {"workspace", "providers", "dependency_lock"} <= inputs.keys()
+    ):
+        return None
+    manifest = deployment["manifest"]
+    compilation = digest(manifest)
+    if compilation != deployment["pointer"]["compilation"]:
+        raise ValidationError("deployed compilation differs from its recorded pointer")
+    return {
+        "workspace": inputs["workspace"],
+        "providers": inputs["providers"],
+        "execution": digest(manifest.get("execution", {}).get("configuration")),
+        "lock": inputs["dependency_lock"],
+        "compilation": compilation,
+    }
+
+
+def binding_fingerprint(plan):
+    return {
+        "workspace": plan["workspace"]["config_digest"],
+        **{key: plan["inputs"][key] for key in ("providers", "execution", "lock")},
+        "compilation": plan["compilation"],
+    }
+
+
 def plan_fingerprint(plan):
     if isinstance(plan, dict) and plan.get("kind") == "binding_plan":
         from .binding_review import verify_saved
 
         verify_saved(plan)
-        return {
-            "workspace": plan["workspace"]["config_digest"],
-            **{key: plan["inputs"][key] for key in ("providers", "execution", "lock")},
-            "compilation": plan["compilation"],
-        }
+        return binding_fingerprint(plan)
     from .plan import verify_plan
 
     verify_plan(plan)
@@ -146,6 +172,38 @@ def workspace_review(base, proposed, witnesses=()):
     return {"id": digest(summary), **summary}, report
 
 
+def _directions(authority):
+    if authority is None:
+        return None
+    if not isinstance(authority, dict):
+        raise ValidationError("invalid review authority")
+    values = {key: authority.get(key) for key in ("expansion", "contraction")}
+    if any(
+        v not in ("RULED_OUT_BY_STRUCTURAL_IDENTITY", "UNKNOWN", "WITNESSED")
+        for v in values.values()
+    ):
+        raise ValidationError("invalid review authority directions")
+    return values
+
+
+def _compare_base(expected, plan):
+    if plan["kind"] == "binding_plan":
+        generation = plan["generation"]
+        baseline = plan.get("baseline_inputs")
+    else:
+        generation = plan["expected_generation"]
+        review = plan["changes"].get("review", {})
+        baseline = review.get("baseline_inputs")
+        if review.get("status") == "BASELINE_SOURCE_UNAVAILABLE":
+            baseline = None
+    if generation == 0:
+        return {"status": "NO_DEPLOYMENT", "changed": []}
+    if not isinstance(baseline, dict) or set(baseline) != set(expected):
+        return {"status": "UNAVAILABLE", "changed": []}
+    changed = sorted(key for key in baseline if baseline[key] != expected[key])
+    return {"status": "DIFFERENT" if changed else "MATCH", "changed": changed}
+
+
 def compare_review(summary, plan):
     if (
         not isinstance(summary, dict)
@@ -155,12 +213,23 @@ def compare_review(summary, plan):
     ):
         raise ValidationError("review summary identity mismatch")
     expected = summary.get("inputs", {}).get("proposed")
+    base = summary["inputs"].get("base")
     actual = plan_fingerprint(plan)
     if not isinstance(expected, dict) or set(expected) != set(actual):
         raise ValidationError("review is missing proposed input fingerprints")
+    if not isinstance(base, dict) or set(base) != set(actual):
+        raise ValidationError("review is missing base input fingerprints")
+    planned = None
+    if plan["kind"] == "governance_plan":
+        planned = plan["changes"].get("review", {}).get("authority")
     return {
         "review": summary["id"],
         "changed": [key for key in actual if actual[key] != expected[key]],
+        "baseline": _compare_base(base, plan),
+        "authority": {
+            "reviewed": _directions(summary.get("authority")),
+            "planned": _directions(planned),
+        },
         "plan": plan["id"],
         "disposition": plan["disposition"],
     }
@@ -177,10 +246,15 @@ def arguments(commands):
     command.add_argument("--out", type=Path, help="save full sensitive report")
     command.add_argument("--against", type=Path, help="redacted review summary")
     command.add_argument("--plan", type=Path)
+    command.add_argument(
+        "--check-deployed-base",
+        action="store_true",
+        help="stop changes if the existing deployment differs from the reviewed base or cannot be compared",
+    )
 
 
 def run(args):
-    if args.against or args.plan:
+    if args.against or args.plan or args.check_deployed_base:
         if (
             not (args.against and args.plan)
             or args.base
@@ -192,6 +266,12 @@ def run(args):
         plan = read_document(args.plan)
         report = compare_review(read_document(args.against), plan)
         blocked = report["disposition"] in ("BLOCKED", "RECOVERY_REQUIRED")
+        if (
+            args.check_deployed_base
+            and report["disposition"] != "NO_CHANGES"
+            and report["baseline"]["status"] in ("DIFFERENT", "UNAVAILABLE")
+        ):
+            blocked = True
         return report, 3 if report["changed"] or blocked else 0
     if not (args.base and args.workspace):
         raise ValidationError("provide --base and --workspace directories")

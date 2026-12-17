@@ -3,16 +3,19 @@ import json
 import shutil
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 
 from kedgespec import release
+from kedgespec.cli import main
 from kedgespec.lifecycle.apply import apply
 from kedgespec.lifecycle.approval import LocalApproval
 from kedgespec.lifecycle.plan import create, render
 from kedgespec.lifecycle.review import compare_review, workspace_review
-from kedgespec.lifecycle.workspace import Workspace
+from kedgespec.lifecycle.workspace import Workspace, write_json
 from kedgespec.policy_tests import run_suite
-from kedgespec.serialization import ValidationError
+from kedgespec.serialization import ValidationError, digest
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 BASE = EXAMPLES / "developer-adoption"
@@ -59,6 +62,88 @@ class Review(unittest.TestCase):
         self.assertIn("governance.yaml:", text)
         self.assertIn("instance-console", text)
         self.assertIn("Adoption", text)
+
+    def compare_protected(self, summary, plan):
+        against, saved = self.root / "summary.json", self.root / "plan.json"
+        write_json(against, summary)
+        write_json(saved, plan)
+        stdout = StringIO()
+        with redirect_stdout(stdout):
+            code = main(
+                [
+                    "review",
+                    "--against",
+                    str(against),
+                    "--plan",
+                    str(saved),
+                    "--check-deployed-base",
+                ]
+            )
+        return json.loads(stdout.getvalue()), code
+
+    def test_preference_review_cannot_hide_expansion_from_installed_base(self):
+        original = self.source.read_text()
+        self.source.write_text(
+            original.replace(
+                "resources: instance-console",
+                "resources: [instance-console, instance-b]",
+            )
+        )
+        first = create(self.work)
+        LocalApproval().approve(self.work, first, first["id"])
+        self.assertEqual("DEPLOYED", apply(self.work, first)["status"])
+        self.source.write_text(original.replace("Prefer local", "Favor local"))
+        summary, review = workspace_review(BASE, self.root)
+        self.assertTrue(review["review"]["preference_only"])
+        plan = create(self.work, include_review=True, finite=True)
+        report, code = self.compare_protected(summary, plan)
+        self.assertEqual(code, 3)
+        self.assertEqual(report["changed"], [])
+        self.assertEqual(report["baseline"]["status"], "DIFFERENT")
+        self.assertIn("compilation", report["baseline"]["changed"])
+        self.assertEqual(
+            report["authority"]["reviewed"]["expansion"],
+            "RULED_OUT_BY_STRUCTURAL_IDENTITY",
+        )
+        self.assertEqual(report["authority"]["planned"]["expansion"], "WITNESSED")
+        self.assertNotIn("instance-b", json.dumps(report))
+
+    def test_protected_review_distinguishes_empty_matching_and_unknown_bases(self):
+        summary, _ = workspace_review(BASE, self.root)
+        first = create(self.work, include_review=True, finite=True)
+        report, code = self.compare_protected(summary, first)
+        self.assertEqual((report["baseline"]["status"], code), ("NO_DEPLOYMENT", 0))
+        LocalApproval().approve(self.work, first, first["id"])
+        self.assertEqual("DEPLOYED", apply(self.work, first)["status"])
+        self.source.write_text(
+            self.source.read_text().replace("Prefer local", "Favor local")
+        )
+        summary, _ = workspace_review(BASE, self.root)
+        reviewed = create(self.work, include_review=True, finite=True)
+        report, code = self.compare_protected(summary, reviewed)
+        self.assertEqual((report["baseline"]["status"], code), ("MATCH", 0))
+        report, code = self.compare_protected(summary, create(self.work))
+        self.assertEqual((report["baseline"]["status"], code), ("UNAVAILABLE", 3))
+        LocalApproval().approve(self.work, reviewed, reviewed["id"])
+        self.assertEqual("DEPLOYED", apply(self.work, reviewed)["status"])
+        clean = create(self.work, include_review=True, finite=True)
+        report, code = self.compare_protected(summary, clean)
+        self.assertEqual((report["baseline"]["status"], code), ("DIFFERENT", 0))
+        self.assertEqual(report["disposition"], "NO_CHANGES")
+
+    def test_apply_rechecks_reviewed_baseline_at_the_writer(self):
+        first = create(self.work)
+        LocalApproval().approve(self.work, first, first["id"])
+        self.assertEqual("DEPLOYED", apply(self.work, first)["status"])
+        self.source.write_text(
+            self.source.read_text().replace("Prefer local", "Favor local")
+        )
+        changed = create(self.work, include_review=True, finite=True)
+        changed["changes"]["review"]["baseline_inputs"]["lock"] = "sha256:" + "0" * 64
+        changed["id"] = digest({k: v for k, v in changed.items() if k != "id"})
+        LocalApproval().approve(self.work, changed, changed["id"])
+        result = apply(self.work, changed)
+        self.assertEqual((result["status"], result["generation"]), ("STALE_PLAN", 1))
 
     def test_bounds(self):
         self.source.write_text(

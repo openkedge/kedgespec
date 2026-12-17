@@ -38,6 +38,17 @@ the saved content and summarizes it offline. `show plan.json --format json`
 prints the complete plan. These checks do not authenticate its author or
 confirm current provider state. Review the complete plan before approving.
 
+For a local deployment, `changes.review.baseline_inputs` records fingerprints
+from the last verified manifest and its verification record. Gateway plans
+record `baseline_inputs` from the previously verified journal release. A
+missing prior record contributes no fingerprints. The comparison command
+reports proposed differences separately from the deployed base. With
+`--check-deployed-base` a different or unavailable predecessor prevents a
+changing plan from passing the comparison. Generation zero has no recorded
+predecessor. Clean plans still require the exact proposed inputs. Apply
+revalidates the recorded fingerprints before a new deployment. Generate
+fresh plans to use this check, since the new fields affect the plan ID.
+
 | Disposition | With `--detailed-exitcode` | Next step |
 | --- | --- | --- |
 | `NO_CHANGES` | 0 | No approval. Apply rechecks observations and inputs under the lock and leaves the verified deployment unchanged. |

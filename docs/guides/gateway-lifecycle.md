@@ -55,7 +55,7 @@ gateway() {
 gateway plan --adopt-only --signed "$SIGNED" --out plan.json
 kedgespec show plan.json
 # For a PR, compare with the summary from the proposed workspace.
-kedgespec review --against summary.json --plan plan.json
+kedgespec review --against summary.json --plan plan.json --check-deployed-base
 # Inspect the saved observations, then supply the reviewed plan ID.
 gateway apply plan.json --signed "$SIGNED" --plan-id "$ID" --operator "$USER"
 gateway plan --detailed-exitcode
@@ -76,7 +76,12 @@ Generate summary.json with
 `kedgespec review --base "$BASE" --workspace "$WORK" > summary.json` from
 the reviewed inputs. The summary identifies the proposed workspace,
 providers, execution, lock and compilation. A mismatch, blocked plan or
-pending recovery exits 3 during comparison. The offline commands check the
+pending recovery exits 3 during comparison. With `--check-deployed-base`,
+changes to an existing binding also require the PR base to match its last
+verified release. First adoption reports `NO_DEPLOYMENT` because the
+journal has no prior owner. Inspect the existing native installation
+separately. Gateway plans retain fingerprints without local authority
+witnesses, so `authority.planned` is null. The offline commands check the
 saved content. Only a live apply can revalidate adoption and the current
 journal against an approved plan.
 

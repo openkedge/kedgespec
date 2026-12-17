@@ -28,6 +28,7 @@ from .providers import (
     verify_execution,
 )
 from .records import record
+from .review import deployed_fingerprint
 from .state import StateStore
 from .workspace import Workspace, sync_directory, write_json
 
@@ -363,9 +364,17 @@ def apply(
                 stale=True,
             )
 
+        review = plan["changes"].get("review", {})
         if (
             findings(workspace, state, observed) != plan["drift"]
             or input_changes(store, state, plan) != planned_changes["inputs"]
+            or (
+                "baseline_inputs" in review
+                and review["baseline_inputs"]
+                != deployed_fingerprint(
+                    deployment, store.verification(deployment) if deployment else {}
+                )
+            )
             or disposition(state, plan) != action
         ):
             return _reject(
