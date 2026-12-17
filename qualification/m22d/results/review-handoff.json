@@ -1,0 +1,169 @@
+{
+  "scope": "Local source recovery and disposable single-host execution on macOS",
+  "kedgespec": "1d9f220d3c8270826226ea197c822d9df3b0cc17",
+  "kedgeflow": {
+    "public_base": "abfe6a403f6bad56c49637b71c64d4ef64d6b69c",
+    "delivery": "9d43ef3cff1c6ed3b39d1a27e1d142874dd9f307",
+    "implementation": "80be19d12e60b9727db367807d460f9d7495894d",
+    "implementation_tree": "53082433e0b71c71a7acb7d18c11596d9b57aa4e"
+  },
+  "distribution": {
+    "wheel": "kedgespec-0.9.0a6.dev0-py3-none-any.whl",
+    "sha256": "4232a6e84385dcd3c2a97b85312360f950bea86a0bea5f5dd401f21e9f4bb47b",
+    "reproduced": true
+  },
+  "source_bundles": {
+    "kedgeflow.bundle": "035845768a0396497c4a9f1e014f4c3a9c50216d9154de099f01c4a42fd115f4",
+    "kedgespec.bundle": "519cd3f4decb97ad6eaef79260cc56f5db510bee62e6a6bc13ab1b09f699fc19"
+  },
+  "installed_tests": {
+    "passed": 281,
+    "skips": 0,
+    "additional_team_settlement": 4
+  },
+  "sql": {
+    "status": "PASSED_DISPOSABLE_CONSUMER",
+    "legacy_regressions": 23,
+    "liability_restore": "PASSED",
+    "settlement": "FULFILLED_LATE",
+    "escalation_acknowledged": true
+  },
+  "bounded_model": {
+    "model": {
+      "states": 9,
+      "status": "PASSED"
+    },
+    "mutants": {
+      "trust_absence": {
+        "trace": [
+          "collapse absence to terminal"
+        ],
+        "violation": "unresolved liability released"
+      },
+      "unqualified_issuance": {
+        "trace": [
+          "issue without exact terminal evidence"
+        ],
+        "violation": "successor issued without authoritative evidence"
+      }
+    }
+  },
+  "native": {
+    "issuer": "ISSUED",
+    "gateway": {
+      "status": "RECOVERED",
+      "generation": 2,
+      "frames": [
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "apply",
+        "apply",
+        "query",
+        "apply",
+        "query",
+        "query"
+      ],
+      "native_writer_version": 241
+    },
+    "team": {
+      "status": "RECOVERED",
+      "generation": 2,
+      "frames": [
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "apply",
+        "apply",
+        "query",
+        "apply",
+        "query",
+        "query",
+        "query"
+      ],
+      "native_writer_version": 241,
+      "team": {
+        "process_exit": [
+          -9,
+          0
+        ],
+        "recovery_queries": 1,
+        "native_installs": 1,
+        "restored_events": 4,
+        "prior_writer_fenced": true
+      }
+    }
+  },
+  "hosted_m22": "NOT_RUN",
+  "cross_host": "BLOCKED_REMOTE_ENVIRONMENT",
+  "independent_participants": 0,
+  "provider_kit": {
+    "scope": "maintainer fixture",
+    "observe": "AUTHORITY_DRIFT: DENY, tool visible",
+    "compile": "READY_FOR_EFFECT_ADMISSION; contraction WITNESSED",
+    "assure": "LangGraph and OpenAI Agents SDK: RESERVATION_INELIGIBLE, COMMITTED, one restart each",
+    "package": {
+      "wheel_sha256": "83900ad03fac6a58afcdafa69dfa05a4ce374c8aa324f1943b558ca74b87192d",
+      "evidence": "sha256:5ebf9b78b9c628425df7374c2be3972d0db258719e09dea6b1eb3001aab5633b",
+      "scenarios": [
+        "parameters",
+        "denial",
+        "commit",
+        "original_receipt",
+        "lost_reply",
+        "single_duty",
+        "unsupported_composition",
+        "langgraph",
+        "agents"
+      ],
+      "altered_evidence": "STALE_PLAN",
+      "restored": "DEPLOYED",
+      "next_plan": "NO_CHANGES"
+    }
+  },
+  "participant_packet_sha256": "b604d6387aeb2fb4d5b413f1f4ff3f790db930126b0bf1b3903221c4ee08d26f",
+  "protected_workflow": {
+    "scope": "Local execution of the final governance-deploy shell step with a disposable target and synthetic review summaries",
+    "hosted": "NOT_RUN",
+    "checks": [
+      {
+        "case": "create",
+        "exit": 0,
+        "generation": 1
+      },
+      {
+        "case": "different_base_expands_authority",
+        "exit": 3,
+        "generation": 1
+      },
+      {
+        "case": "incorrect_exact_id",
+        "exit": 1,
+        "generation": 1
+      },
+      {
+        "case": "matching_update",
+        "exit": 0,
+        "generation": 2
+      },
+      {
+        "case": "clean_rerun",
+        "exit": 0,
+        "generation": 2
+      }
+    ]
+  }
+}

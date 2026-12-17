@@ -103,6 +103,17 @@ participant archive reproduced twice with SHA-256
 `10fe68891ad64e6affc68edddf37e120780ce87787e64f8f28b473933e6ad9d7`.
 These results cover disposable maintainer fixtures.
 
+At `1d9f220`, [protected review](guides/review-and-test.md#review-both-input-sets)
+compares both ends of a proposed change. A preference-only PR against
+a stricter installation produced a witnessed expansion. The local
+[workflow rehearsal](../qualification/m22d/results/review-handoff.json)
+stopped before approval on that mismatch and on a wrong plan ID. With
+the correct base and exact ID, the update reached generation 2 and the
+clean rerun stayed there. Two builds reproduced the distribution. The wheel
+passed 281 tests without skips, nine provider scenarios, 23 SQL regressions
+and the signed two-runner recovery. The separate participant archive has
+SHA-256 `b604d6387aeb2fb4d5b413f1f4ff3f790db930126b0bf1b3903221c4ee08d26f`.
+
 The next external evidence is a consented [three-persona evaluation](milestones/23-independent-adoption.md)
 and a completed [M22 operator handoff](../qualification/remote/README.md#m22-operator-handoff).
 Use separate control, consumer and protected target hosts. Keep the peer service

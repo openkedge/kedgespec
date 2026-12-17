@@ -1,13 +1,20 @@
 # Disposable external composition qualification
 
+The [protected review replay](results/review-handoff.json) covers KedgeSpec
+`1d9f220` and the signed local gateway. Verify the private archive
+`kedgespec-m22-1d9f220.tar.gz` against SHA-256
+`e8d79ebcf615e9490c02d35ab35f8661aa7f3e49d0771f941e2e826075cb2343`
+before extraction. Follow `kit/README.md` and use the [operator checklist](../remote/README.md#m22-operator-handoff)
+in this checkout or the matching files in `kit/qualification/remote`.
+Earlier checklists in the bundled Git history identify other builds.
+The deployment workflow rehearsal ran the final shell step locally with
+synthetic reviews. It did not run a hosted job or exercise hosted approvals.
+
 The [framework replay](results/framework-handoff.json) covers KedgeSpec
 `d557972` with consumer enrollment and allocation provider 1.1.1.
 Verify the private archive `kedgespec-m22-d557972.tar.gz` against SHA-256
 `0058da270c272342924241f6a59d36b1748ccb6f32627009d0f9e4f26bd3842b` before extraction.
-Follow its enclosed `kit/README.md` for source and wheel checks. Use the
-[operator checklist](../remote/README.md#m22-operator-handoff) in this
-checkout for that exact wheel. The preflight embedded in the archived
-product source still identifies the earlier settlement replay.
+Follow its enclosed `kit/README.md` for source and wheel checks.
 
 The earlier [settlement replay](results/settlement-handoff.json) covers
 `9995092` and includes consumer enrollment. Verify archive SHA-256

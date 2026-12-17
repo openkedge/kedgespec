@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REPLAY = ROOT / "m22d/results/framework-handoff.json"
+REPLAY = ROOT / "m22d/results/review-handoff.json"
 ROLES = {"control", "consumer", "peer", "postgres"}
 INVENTORY = {
     "authorized_hosts": "host domain authorization",
