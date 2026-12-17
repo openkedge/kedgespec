@@ -12,7 +12,7 @@ provider's checks and receipts.
 
 [Playground](https://www.openkedge.io/kedgespec/playground) · [Quickstart](#quickstart) · [Read the paper](https://arxiv.org/abs/2612.03493) · [Provider coverage](docs/interoperability/compatibility.md)
 
-[![A versioned control declaration feeds planning and compilation. Supported provider projections reach agent reasoning, authorization, coordination, and protected execution. Linked decisions, receipts, and duties provide operational evidence.](docs/assets/cross-plane-governance.svg)](docs/assets/cross-plane-governance.svg)
+[![KedgeSpec live cross-plane compiler routing: one versioned declaration of MAY mandates, MUST/MUST NOT hard policies, SHOULD/SHOULD NOT tenets, and AFTER...MUST obligations compiles through Typed NIR into Skill/Harness, Authorization Gateway (Cedar/OPA), Protected Execution (KedgeFlow NEC), and Obligation Monitor (Temporal/StepObl), with tenets strictly excluded from Cedar (Corollary 3) and receipts linked in the Normative Reasoning Ledger.](docs/assets/cross-plane-compiler-routing.svg)](https://www.openkedge.io/kedgespec/playground)
 
 ## Example spec
 

@@ -1,0 +1,692 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="660" viewBox="0 0 1200 660" role="img" aria-labelledby="ks-title ks-desc">
+  <title id="ks-title">KedgeSpec — Live Cross-Plane Compiler Routing</title>
+  <desc id="ks-desc">Animated cross-plane compiler routing workflow for Agent Control as Code. One versioned declaration of four normative primitives — MAY mandates, MUST/MUST NOT hard policies, SHOULD/SHOULD NOT discretionary tenets, and AFTER...MUST post-commit obligations — compiles through the Typed NIR Compiler (Compile(N, C)) into four runtime planes: Skill/Harness, Authorization Gateway (AWS AgentCore Cedar/OPA), Protected Execution (KedgeFlow NEC/Fenced SQL), and Obligation Monitor (Temporal/StepObl). Discretionary tenets are strictly excluded from Cedar (Corollary 3, zero discretion loss). Execution receipts and duty settlements flow into the Normative Reasoning Ledger (NRL).</desc>
+
+  <defs>
+    <!-- Canvas & surface gradients -->
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#050c09"/>
+      <stop offset="52%" stop-color="#071310"/>
+      <stop offset="100%" stop-color="#060d14"/>
+    </linearGradient>
+
+    <radialGradient id="hubAura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.18"/>
+      <stop offset="55%" stop-color="#10b981" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="hubGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0a2018"/>
+      <stop offset="100%" stop-color="#061410"/>
+    </linearGradient>
+
+    <linearGradient id="nrlGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#091a16"/>
+      <stop offset="50%" stop-color="#0a1d1f"/>
+      <stop offset="100%" stop-color="#0b1a24"/>
+    </linearGradient>
+
+    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1" fill="#34d399" fill-opacity="0.09"/>
+    </pattern>
+
+    <clipPath id="outerClip">
+      <rect width="1200" height="660" rx="22"/>
+    </clipPath>
+
+    <!-- Soft glow filters for signal packets & live dot -->
+    <filter id="glowSoft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3.2" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="glowStrong" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <style>
+      .sans { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace; }
+
+      /* Live indicator pulse */
+      @keyframes livePulse {
+        0%, 100% { opacity: 0.95; transform: scale(1); }
+        50% { opacity: 0.35; transform: scale(1.65); }
+      }
+      .live-halo {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: livePulse 2.4s ease-in-out infinite;
+      }
+
+      /* Subtle continuous ambient wire flow */
+      @keyframes dashFlow {
+        from { stroke-dashoffset: 36; }
+        to { stroke-dashoffset: 0; }
+      }
+      .wire-ambient {
+        fill: none;
+        stroke-width: 1.5;
+        stroke-dasharray: 4 8;
+        opacity: 0.24;
+        animation: dashFlow 2.6s linear infinite;
+      }
+      .wire-base {
+        fill: none;
+        stroke-width: 1.75;
+        opacity: 0.26;
+      }
+
+      /* 16-second 4-phase choreography:
+         Phase 1 (MAY):    0%  – 25%
+         Phase 2 (MUST):   25% – 50%
+         Phase 3 (SHOULD): 50% – 75%
+         Phase 4 (AFTER):  75% – 100% */
+
+      @keyframes phase1Hi {
+        0%, 23% { opacity: 1; }
+        25%, 98% { opacity: 0; }
+        100% { opacity: 1; }
+      }
+      @keyframes phase2Hi {
+        0%, 24% { opacity: 0; }
+        26%, 48% { opacity: 1; }
+        50%, 100% { opacity: 0; }
+      }
+      @keyframes phase3Hi {
+        0%, 49% { opacity: 0; }
+        51%, 73% { opacity: 1; }
+        75%, 100% { opacity: 0; }
+      }
+      @keyframes phase4Hi {
+        0%, 74% { opacity: 0; }
+        76%, 98% { opacity: 1; }
+        100% { opacity: 0; }
+      }
+
+      /* Wire highlight timing (lights up as packets traverse) */
+      @keyframes wL1 {
+        0%, 22% { opacity: 0.95; }
+        25%, 99% { opacity: 0; }
+        100% { opacity: 0.95; }
+      }
+      @keyframes wL2 {
+        0%, 24% { opacity: 0; }
+        26%, 47% { opacity: 0.95; }
+        50%, 100% { opacity: 0; }
+      }
+      @keyframes wL3 {
+        0%, 49% { opacity: 0; }
+        51%, 72% { opacity: 0.95; }
+        75%, 100% { opacity: 0; }
+      }
+      @keyframes wL4 {
+        0%, 74% { opacity: 0; }
+        76%, 97% { opacity: 0.95; }
+        100% { opacity: 0; }
+      }
+
+      /* Right-side target plane highlight states */
+      /* Harness (01) receives ALL 4 modalities */
+      @keyframes targetHarness {
+        0%, 9% { opacity: 0.25; }
+        12%, 22% { opacity: 0.95; }
+        25%, 34% { opacity: 0.25; }
+        37%, 47% { opacity: 0.95; }
+        50%, 59% { opacity: 0.25; }
+        62%, 72% { opacity: 1; }
+        75%, 84% { opacity: 0.25; }
+        87%, 97% { opacity: 0.95; }
+        100% { opacity: 0.25; }
+      }
+      /* Gateway (02) receives MAY (P1) and MUST (P2); EXCLUDED for SHOULD (P3) and AFTER (P4) */
+      @keyframes targetGateway {
+        0%, 9% { opacity: 0; }
+        12%, 22% { opacity: 0.95; }
+        25%, 34% { opacity: 0; }
+        37%, 47% { opacity: 0.95; }
+        50%, 100% { opacity: 0; }
+      }
+      /* Execution (03) receives MAY (P1), MUST (P2), and AFTER (P4) */
+      @keyframes targetExec {
+        0%, 9% { opacity: 0; }
+        12%, 22% { opacity: 0.9; }
+        25%, 34% { opacity: 0; }
+        37%, 47% { opacity: 0.95; }
+        50%, 84% { opacity: 0; }
+        87%, 97% { opacity: 0.95; }
+        100% { opacity: 0; }
+      }
+      /* Monitor (04) receives AFTER (P4) */
+      @keyframes targetMonitor {
+        0%, 84% { opacity: 0; }
+        87%, 98% { opacity: 1; }
+        100% { opacity: 0; }
+      }
+
+      /* Corollary 3 barrier pill: clean unobstructed wires in P1/P2/P4, pops bright in Phase 3 (SHOULD) */
+      @keyframes barrierPulse {
+        0%, 49% { opacity: 0; }
+        52%, 73% { opacity: 1; }
+        76%, 100% { opacity: 0; }
+      }
+
+      /* NRL evidence bar glow in Phase 4 */
+      @keyframes nrlGlow {
+        0%, 88% { opacity: 0.15; }
+        92%, 99% { opacity: 0.95; }
+        100% { opacity: 0.15; }
+      }
+
+      /* Center Hub subtle heartbeat when receiving each modality */
+      @keyframes hubPulse {
+        0%, 7%, 15%, 32%, 40%, 57%, 65%, 82%, 90%, 100% { stroke-opacity: 0.45; }
+        10%, 35%, 60%, 85% { stroke-opacity: 1; }
+      }
+
+      .p1-only { animation: phase1Hi 16s ease-in-out infinite; }
+      .p2-only { animation: phase2Hi 16s ease-in-out infinite; }
+      .p3-only { animation: phase3Hi 16s ease-in-out infinite; }
+      .p4-only { animation: phase4Hi 16s ease-in-out infinite; }
+
+      .wl1 { animation: wL1 16s ease-in-out infinite; }
+      .wl2 { animation: wL2 16s ease-in-out infinite; }
+      .wl3 { animation: wL3 16s ease-in-out infinite; }
+      .wl4 { animation: wL4 16s ease-in-out infinite; }
+
+      .t-harness { animation: targetHarness 16s ease-in-out infinite; }
+      .t-gateway { animation: targetGateway 16s ease-in-out infinite; }
+      .t-exec    { animation: targetExec 16s ease-in-out infinite; }
+      .t-monitor { animation: targetMonitor 16s ease-in-out infinite; }
+
+      .barrier-pill { animation: barrierPulse 16s ease-in-out infinite; }
+      .nrl-hi       { animation: nrlGlow 16s ease-in-out infinite; }
+      .hub-border   { animation: hubPulse 16s ease-in-out infinite; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .live-halo, .wire-ambient, .p1-only, .p2-only, .p3-only, .p4-only,
+        .wl1, .wl2, .wl3, .wl4, .t-harness, .t-gateway, .t-exec, .t-monitor,
+        .barrier-pill, .nrl-hi, .hub-border {
+          animation: none !important;
+        }
+        .p1-only { opacity: 1 !important; }
+        .p2-only, .p3-only, .p4-only { opacity: 0 !important; }
+        .barrier-pill { opacity: 0.9 !important; }
+      }
+    </style>
+  </defs>
+
+  <!-- Outer rounded container -->
+  <g clip-path="url(#outerClip)">
+    <rect width="1200" height="660" fill="url(#bgGrad)"/>
+    <rect width="1200" height="660" fill="url(#dotGrid)"/>
+    <ellipse cx="600" cy="326" rx="280" ry="185" fill="url(#hubAura)"/>
+  </g>
+  <rect x="0.75" y="0.75" width="1198.5" height="658.5" rx="21.25" fill="none" stroke="#1e3a30" stroke-width="1.5"/>
+
+  <!-- ═══════════════════════ HEADER STRIP ═══════════════════════ -->
+  <g>
+    <!-- Live pulsing dot -->
+    <circle cx="42" cy="40" r="7" fill="#34d399" fill-opacity="0.28" class="live-halo"/>
+    <circle cx="42" cy="40" r="4" fill="#34d399"/>
+
+    <text x="58" y="44" fill="#f8fafc" font-size="13" font-weight="700" letter-spacing="1.2" class="mono">
+      LIVE CROSS-PLANE COMPILER ROUTING
+    </text>
+    <text x="34" y="68" fill="#8ea79d" font-size="13.5" font-weight="500" class="sans">
+      Declare once  ·  N = (H, M, T, O)  →  Compile(N, C)  →  Reason consistently. Enforce everywhere.
+    </text>
+
+    <!-- Legend (top right) -->
+    <g transform="translate(658, 30)">
+      <line x1="0" y1="10" x2="18" y2="10" stroke="#34d399" stroke-width="2.5" stroke-linecap="round"/>
+      <text x="25" y="14" fill="#cbd5e1" font-size="11" class="mono">Active route</text>
+
+      <line x1="126" y1="10" x2="146" y2="10" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3"/>
+      <text x="153" y="14" fill="#bae6fd" font-size="11" class="mono">SHOULD ✕ Cedar (Cor. 3)</text>
+
+      <line x1="336" y1="10" x2="356" y2="10" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4 3"/>
+      <text x="363" y="14" fill="#fde68a" font-size="11" class="mono">Receipt → NRL</text>
+    </g>
+
+    <text x="1166" y="68" text-anchor="end" fill="#6ee7b7" fill-opacity="0.8" font-size="11" class="mono">
+      Agent Control as Code · KedgeSpec
+    </text>
+
+    <line x1="34" y1="84" x2="1166" y2="84" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1"/>
+  </g>
+
+  <!-- ═══════════════════════ COLUMN HEADERS ═══════════════════════ -->
+  <text x="34" y="110" fill="#6ee7b7" font-size="10.5" font-weight="700" letter-spacing="1.1" class="mono">
+    01 · ONE VERSIONED DECLARATION
+  </text>
+  <text x="600" y="110" text-anchor="middle" fill="#a7f3d0" font-size="10.5" font-weight="700" letter-spacing="1.1" class="mono">
+    02 · TYPED NIR COMPILER
+  </text>
+  <text x="874" y="110" fill="#93c5fd" font-size="10.5" font-weight="700" letter-spacing="1.1" class="mono">
+    03 · TARGET RUNTIME PLANES
+  </text>
+
+  <!-- ═══════════════════════ ROUTING WIRES ═══════════════════════ -->
+  <g>
+    <!-- Base static wires: Left (x=306) -> Center Hub (x=468, y=326) -->
+    <path d="M 306 170 C 387 170, 387 326, 468 326" class="wire-base" stroke="#34d399"/>
+    <path d="M 306 274 C 387 274, 387 326, 468 326" class="wire-base" stroke="#fb7185"/>
+    <path d="M 306 378 C 387 378, 387 326, 468 326" class="wire-base" stroke="#38bdf8"/>
+    <path d="M 306 482 C 387 482, 387 326, 468 326" class="wire-base" stroke="#fbbf24"/>
+
+    <!-- Ambient flowing dashes on left wires -->
+    <path d="M 306 170 C 387 170, 387 326, 468 326" class="wire-ambient" stroke="#34d399"/>
+    <path d="M 306 274 C 387 274, 387 326, 468 326" class="wire-ambient" stroke="#fb7185"/>
+    <path d="M 306 378 C 387 378, 387 326, 468 326" class="wire-ambient" stroke="#38bdf8"/>
+    <path d="M 306 482 C 387 482, 387 326, 468 326" class="wire-ambient" stroke="#fbbf24"/>
+
+    <!-- Active illuminated left wires (per phase) -->
+    <path d="M 306 170 C 387 170, 387 326, 468 326" fill="none" stroke="#34d399" stroke-width="3" class="wl1"/>
+    <path d="M 306 274 C 387 274, 387 326, 468 326" fill="none" stroke="#fb7185" stroke-width="3" class="wl2"/>
+    <path d="M 306 378 C 387 378, 387 326, 468 326" fill="none" stroke="#38bdf8" stroke-width="3" class="wl3"/>
+    <path d="M 306 482 C 387 482, 387 326, 468 326" fill="none" stroke="#fbbf24" stroke-width="3" class="wl4"/>
+
+    <!-- Base static wires: Center Hub (x=732, y=326) -> Right Planes (x=874) -->
+    <path d="M 732 326 C 803 326, 803 170, 874 170" class="wire-base" stroke="#38bdf8"/>
+    <path d="M 732 326 C 803 326, 803 274, 874 274" class="wire-base" stroke="#34d399"/>
+    <path d="M 732 326 C 803 326, 803 378, 874 378" class="wire-base" stroke="#fb7185"/>
+    <path d="M 732 326 C 803 326, 803 482, 874 482" class="wire-base" stroke="#fbbf24"/>
+
+    <!-- Ambient flowing dashes on right wires -->
+    <path d="M 732 326 C 803 326, 803 170, 874 170" class="wire-ambient" stroke="#38bdf8"/>
+    <path d="M 732 326 C 803 326, 803 274, 874 274" class="wire-ambient" stroke="#34d399"/>
+    <path d="M 732 326 C 803 326, 803 378, 874 378" class="wire-ambient" stroke="#fb7185"/>
+    <path d="M 732 326 C 803 326, 803 482, 874 482" class="wire-ambient" stroke="#fbbf24"/>
+
+    <!-- Phase 1 (MAY) outgoing illuminated wires: -> Harness, Gateway, Execution -->
+    <g class="p1-only">
+      <path d="M 732 326 C 803 326, 803 170, 874 170" fill="none" stroke="#34d399" stroke-width="2.8" opacity="0.9"/>
+      <path d="M 732 326 C 803 326, 803 274, 874 274" fill="none" stroke="#34d399" stroke-width="2.8" opacity="0.95"/>
+      <path d="M 732 326 C 803 326, 803 378, 874 378" fill="none" stroke="#34d399" stroke-width="2.5" opacity="0.8"/>
+    </g>
+
+    <!-- Phase 2 (MUST / NOT) outgoing illuminated wires: -> Harness, Gateway, Execution -->
+    <g class="p2-only">
+      <path d="M 732 326 C 803 326, 803 170, 874 170" fill="none" stroke="#fb7185" stroke-width="2.5" opacity="0.85"/>
+      <path d="M 732 326 C 803 326, 803 274, 874 274" fill="none" stroke="#fb7185" stroke-width="3" opacity="0.95"/>
+      <path d="M 732 326 C 803 326, 803 378, 874 378" fill="none" stroke="#fb7185" stroke-width="3" opacity="0.95"/>
+    </g>
+
+    <!-- Phase 3 (SHOULD / NOT) outgoing illuminated wires: -> Harness ONLY; dashed barrier to Gateway -->
+    <g class="p3-only">
+      <path d="M 732 326 C 803 326, 803 170, 874 170" fill="none" stroke="#38bdf8" stroke-width="3.2" opacity="1"/>
+      <path d="M 732 326 C 803 326, 803 274, 874 274" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5 5" opacity="0.7"/>
+    </g>
+
+    <!-- Phase 4 (AFTER ... MUST) outgoing illuminated wires: -> Harness, Execution, Monitor -->
+    <g class="p4-only">
+      <path d="M 732 326 C 803 326, 803 170, 874 170" fill="none" stroke="#fbbf24" stroke-width="2.4" opacity="0.8"/>
+      <path d="M 732 326 C 803 326, 803 378, 874 378" fill="none" stroke="#fbbf24" stroke-width="2.8" opacity="0.9"/>
+      <path d="M 732 326 C 803 326, 803 482, 874 482" fill="none" stroke="#fbbf24" stroke-width="3.2" opacity="1"/>
+    </g>
+
+    <!-- Evidence return bus: Monitor & Execution -> Normative Reasoning Ledger (NRL) -->
+    <path d="M 1020 524 V 542 H 600 V 556" fill="none" stroke="#fbbf24" stroke-opacity="0.32" stroke-width="1.6" stroke-dasharray="4 5"/>
+    <path d="M 1020 524 V 542 H 600 V 556" fill="none" stroke="#fbbf24" stroke-width="2.4" class="p4-only"/>
+    <path d="M 600 510 V 556" fill="none" stroke="#34d399" stroke-opacity="0.3" stroke-width="1.5" stroke-dasharray="3 4"/>
+    <circle cx="600" cy="542" r="3" fill="#fbbf24" fill-opacity="0.7"/>
+  </g>
+
+  <!-- ═══════════════════════ ANIMATED SIGNAL PACKETS (SMIL) ═══════════════════════ -->
+  <g filter="url(#glowSoft)">
+    <!-- PHASE 1 (0–4s): MAY (Emerald) -->
+    <circle r="4.5" fill="#6ee7b7">
+      <animateMotion dur="16s" repeatCount="indefinite" keyTimes="0;0.01;0.10;0.11;1" keyPoints="0;0;1;1;1" calcMode="linear" path="M 306 170 C 387 170, 387 326, 468 326"/>
+      <animate attributeName="opacity" dur="16s" repeatCount="indefinite" keyTimes="0;0.01;0.02;0.09;0.105;1" values="0;0;1;1;0;0"/>
+    </circle>
+    <circle r="4.2" fill="#6ee7b7">
+      <animateMotion dur="16s" repeatCount="indefinite" keyTimes="0;0.10;0.21;0.22;1" keyPoints="0;0;1;1;1" calcMode="linear" path="M 732 326 C 803 326, 803 170, 874 170"/>
+      <animate attributeName="opacity" dur="16s" repeatCount="indefinite" keyTimes="0;0.10;0.115;0.20;0.215;1" values="0;0;1;1;0;0"/>
+    </circle>
+    <circle r="4.5" fill="#34d399">
+      <animateMotion dur="16s" repeatCount="indefinite" keyTimes="0;0.10;0.21;0.22;1" keyPoints="0;0;1;1;1" calcMode="linear" path="M 732 326 C 803 326, 803 274, 874 274"/>
+      <animate attributeName="opacity" dur="16s" repeatCount="indefinite" keyTimes="0;0.10;0.115;0.20;0.215;1" values="0;0;1;1;0;0"/>
+    </circle>
+    <circle r="4.0" fill="#34d399">
+      <animateMotion dur="16s" repeatCount="indefinite" keyTimes="0;0.10;0.21;0.22;1" keyPoints="0;0;1;1;1" calcMode="linear" path="M 732 326 C 803 326, 803 378, 874 378"/>
+      <animate attributeName="opacity" dur="16s" repeatCount="indefinite" keyTimes="0;0.10;0.115;0.20;0.215;1" values="0;0;1;1;0;0"/>
+    </circle>
+
+    <!-- PHASE 2 (4–8s): MUST / NOT (Rose) -->
+    <circle r="4.5" fill="#fda4af">
+      <animateMotion dur="16s" repeatCount="indefinite" keyTimes="0;0.26;0.35;0.36;1" keyPoints="0;0;1;1;1" calcMode="linear" path="M 306 274 C 387 274, 387 326, 468 326"/>
+      <animate attributeName="opacity" dur="16s" repeatCount="indefinite" keyTimes="0;0.26;0.27;0.34;0.355;1" values="0;0;1;1;0;0"/>
+    </circle>
+    <circle r="4.0" fill="#fda4af">
+      <animateMotion dur="16s" repeatCount="indefinite" keyTimes="0;0.35;0.46;0.47;1" keyPoints="0;0;1;1;1" calcMode="linear" path="M 732 326 C 803 326, 803 170, 874 170"/>
+      <animate attributeName="opacity" dur="16s" repeatCount="indefinite" keyTimes="0;0.35;0.365;0.45;0.465;1" values="0;0;1;1;0;0"/>
+    </circle>
+    <circle r="4.5" fill="#fb7185">
+      <animateMotion dur="16s" repeatCount="indefinite" keyTimes="0;0.35;0.46;0.47;1" keyPoints="0;0;1;1;1" calcMode="linear" path="M 732 326 C 803 326, 803 274, 874 274"/>
+      <animate attributeName="opacity" dur="16s" repeatCount="indefinite" keyTimes="0;0.35;0.365;0.45;0.465;1" values="0;0;1;1;0;0"/>
+    </circle>
+    <circle r="4.5" fill="#fb7185">
+      <animateMotion dur="16s" repeatCount="indefinite" keyTimes="0;0.35;0.46;0.47;1" keyPoints="0;0;1;1;1" calcMode="linear" path="M 732 326 C 803 326, 803 378, 874 378"/>
+      <animate attributeName="opacity" dur="16s" repeatCount="indefinite" keyTimes="0;0.35;0.365;0.45;0.465;1" values="0;0;1;1;0;0"/>
+    </circle>
+
+    <!-- PHASE 3 (8–12s): SHOULD / NOT (Sky) -> Harness ONLY; blocked before Cedar -->
+    <circle r="4.5" fill="#7dd3fc">
+      <animateMotion dur="16s" repeatCount="indefinite" keyTimes="0;0.51;0.60;0.61;1" keyPoints="0;0;1;1;1" calcMode="linear" path="M 306 378 C 387 378, 387 326, 468 326"/>
+      <animate attributeName="opacity" dur="16s" repeatCount="indefinite" keyTimes="0;0.51;0.52;0.59;0.605;1" values="0;0;1;1;0;0"/>
+    </circle>
+    <circle r="4.8" fill="#38bdf8">
+      <animateMotion dur="16s" repeatCount="indefinite" keyTimes="0;0.60;0.71;0.72;1" keyPoints="0;0;1;1;1" calcMode="linear" path="M 732 326 C 803 326, 803 170, 874 170"/>
+      <animate attributeName="opacity" dur="16s" repeatCount="indefinite" keyTimes="0;0.60;0.615;0.70;0.715;1" values="0;0;1;1;0;0"/>
+    </circle>
+    <!-- Blocked probe packet that stops at the Corollary 3 barrier -->
+    <circle r="3.8" fill="#7dd3fc">
+      <animateMotion dur="16s" repeatCount="indefinite" keyTimes="0;0.60;0.655;0.67;1" keyPoints="0;0;0.46;0.46;0.46" calcMode="linear" path="M 732 326 C 803 326, 803 274, 874 274"/>
+      <animate attributeName="opacity" dur="16s" repeatCount="indefinite" keyTimes="0;0.60;0.61;0.655;0.675;1" values="0;0;0.95;0.95;0;0"/>
+    </circle>
+
+    <!-- PHASE 4 (12–16s): AFTER ... MUST (Amber) -> Harness, Execution Outbox, Monitor -> NRL -->
+    <circle r="4.5" fill="#fcd34d">
+      <animateMotion dur="16s" repeatCount="indefinite" keyTimes="0;0.76;0.85;0.86;1" keyPoints="0;0;1;1;1" calcMode="linear" path="M 306 482 C 387 482, 387 326, 468 326"/>
+      <animate attributeName="opacity" dur="16s" repeatCount="indefinite" keyTimes="0;0.76;0.77;0.84;0.855;1" values="0;0;1;1;0;0"/>
+    </circle>
+    <circle r="4.0" fill="#fcd34d">
+      <animateMotion dur="16s" repeatCount="indefinite" keyTimes="0;0.85;0.94;0.95;1" keyPoints="0;0;1;1;1" calcMode="linear" path="M 732 326 C 803 326, 803 170, 874 170"/>
+      <animate attributeName="opacity" dur="16s" repeatCount="indefinite" keyTimes="0;0.85;0.865;0.93;0.945;1" values="0;0;1;1;0;0"/>
+    </circle>
+    <circle r="4.4" fill="#fbbf24">
+      <animateMotion dur="16s" repeatCount="indefinite" keyTimes="0;0.85;0.94;0.95;1" keyPoints="0;0;1;1;1" calcMode="linear" path="M 732 326 C 803 326, 803 378, 874 378"/>
+      <animate attributeName="opacity" dur="16s" repeatCount="indefinite" keyTimes="0;0.85;0.865;0.93;0.945;1" values="0;0;1;1;0;0"/>
+    </circle>
+    <circle r="4.8" fill="#fbbf24">
+      <animateMotion dur="16s" repeatCount="indefinite" keyTimes="0;0.85;0.94;0.95;1" keyPoints="0;0;1;1;1" calcMode="linear" path="M 732 326 C 803 326, 803 482, 874 482"/>
+      <animate attributeName="opacity" dur="16s" repeatCount="indefinite" keyTimes="0;0.85;0.865;0.93;0.945;1" values="0;0;1;1;0;0"/>
+    </circle>
+    <!-- Evidence packet flowing down to NRL -->
+    <circle r="4.2" fill="#fcd34d">
+      <animateMotion dur="16s" repeatCount="indefinite" keyTimes="0;0.91;0.985;1" keyPoints="0;0;1;1" calcMode="linear" path="M 1020 524 V 542 H 600 V 556"/>
+      <animate attributeName="opacity" dur="16s" repeatCount="indefinite" keyTimes="0;0.91;0.92;0.98;0.995;1" values="0;0;1;1;0;0"/>
+    </circle>
+  </g>
+
+  <!-- ═══════════════════════ COROLLARY 3 BARRIER PILL (OVER R1) ═══════════════════════ -->
+  <g transform="translate(803, 297)" class="barrier-pill">
+    <rect x="-64" y="-12" width="128" height="24" rx="12" fill="#071826" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="0" y="3.5" text-anchor="middle" fill="#bae6fd" font-size="9.5" font-weight="700" class="mono">
+      ✕ EXCLUDED (Cor. 3)
+    </text>
+  </g>
+
+  <!-- ═══════════════════════ LEFT COLUMN: 4 NORMATIVE PRIMITIVES ═══════════════════════ -->
+  <!-- 1. MAY — Delegated Mandates -->
+  <g transform="translate(34, 128)">
+    <rect width="272" height="84" rx="14" fill="#0a1f18" stroke="#34d399" stroke-opacity="0.32" stroke-width="1.3"/>
+    <rect width="272" height="84" rx="14" fill="#10b981" fill-opacity="0.09" stroke="#34d399" stroke-width="2" class="p1-only"/>
+    <!-- Badge -->
+    <rect x="14" y="13" width="46" height="20" rx="5" fill="#063726" stroke="#34d399" stroke-opacity="0.55" stroke-width="1"/>
+    <text x="37" y="26.5" text-anchor="middle" fill="#6ee7b7" font-size="10.5" font-weight="700" class="mono">MAY</text>
+    <rect x="234" y="13" width="24" height="20" rx="5" fill="#04110c" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1"/>
+    <text x="246" y="26.5" text-anchor="middle" fill="#a7f3d0" font-size="10.5" font-weight="700" class="mono">M</text>
+    <!-- Labels -->
+    <text x="14" y="53" fill="#f8fafc" font-size="15" font-weight="700" class="sans">Delegated Mandates</text>
+    <text x="14" y="71" fill="#8ea79d" font-size="11.5" class="sans">Scoped authority &amp; tool grants</text>
+    <!-- Port dot -->
+    <circle cx="272" cy="42" r="4" fill="#34d399"/>
+  </g>
+
+  <!-- 2. MUST / MUST NOT — Hard Policies -->
+  <g transform="translate(34, 232)">
+    <rect width="272" height="84" rx="14" fill="#1f0d14" stroke="#fb7185" stroke-opacity="0.32" stroke-width="1.3"/>
+    <rect width="272" height="84" rx="14" fill="#f43f5e" fill-opacity="0.10" stroke="#fb7185" stroke-width="2" class="p2-only"/>
+    <rect x="14" y="13" width="118" height="20" rx="5" fill="#3b0c19" stroke="#fb7185" stroke-opacity="0.55" stroke-width="1"/>
+    <text x="73" y="26.5" text-anchor="middle" fill="#fda4af" font-size="10.5" font-weight="700" class="mono">MUST / MUST NOT</text>
+    <rect x="234" y="13" width="24" height="20" rx="5" fill="#14070c" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1"/>
+    <text x="246" y="26.5" text-anchor="middle" fill="#fecdd3" font-size="10.5" font-weight="700" class="mono">H</text>
+    <text x="14" y="53" fill="#f8fafc" font-size="15" font-weight="700" class="sans">Hard Policies</text>
+    <text x="14" y="71" fill="#b49aa2" font-size="11.5" class="sans">Non-negotiable safety boundaries</text>
+    <circle cx="272" cy="42" r="4" fill="#fb7185"/>
+  </g>
+
+  <!-- 3. SHOULD / NOT — Discretionary Tenets -->
+  <g transform="translate(34, 336)">
+    <rect width="272" height="84" rx="14" fill="#091a26" stroke="#38bdf8" stroke-opacity="0.32" stroke-width="1.3"/>
+    <rect width="272" height="84" rx="14" fill="#0ea5e9" fill-opacity="0.10" stroke="#38bdf8" stroke-width="2" class="p3-only"/>
+    <rect x="14" y="13" width="102" height="20" rx="5" fill="#082b42" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1"/>
+    <text x="65" y="26.5" text-anchor="middle" fill="#7dd3fc" font-size="10.5" font-weight="700" class="mono">SHOULD / NOT</text>
+    <rect x="234" y="13" width="24" height="20" rx="5" fill="#05111a" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1"/>
+    <text x="246" y="26.5" text-anchor="middle" fill="#bae6fd" font-size="10.5" font-weight="700" class="mono">T</text>
+    <text x="14" y="53" fill="#f8fafc" font-size="15" font-weight="700" class="sans">Discretionary Tenets</text>
+    <text x="14" y="71" fill="#90a9bc" font-size="11.5" class="sans">Defeasible contextual preferences</text>
+    <circle cx="272" cy="42" r="4" fill="#38bdf8"/>
+  </g>
+
+  <!-- 4. AFTER ... MUST — Post-Commit Obligations -->
+  <g transform="translate(34, 440)">
+    <rect width="272" height="84" rx="14" fill="#1e180a" stroke="#fbbf24" stroke-opacity="0.32" stroke-width="1.3"/>
+    <rect width="272" height="84" rx="14" fill="#f59e0b" fill-opacity="0.10" stroke="#fbbf24" stroke-width="2" class="p4-only"/>
+    <rect x="14" y="13" width="112" height="20" rx="5" fill="#382807" stroke="#fbbf24" stroke-opacity="0.55" stroke-width="1"/>
+    <text x="70" y="26.5" text-anchor="middle" fill="#fcd34d" font-size="10.5" font-weight="700" class="mono">AFTER ... MUST</text>
+    <rect x="234" y="13" width="24" height="20" rx="5" fill="#141005" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1"/>
+    <text x="246" y="26.5" text-anchor="middle" fill="#fde68a" font-size="10.5" font-weight="700" class="mono">O</text>
+    <text x="14" y="53" fill="#f8fafc" font-size="15" font-weight="700" class="sans">Post-Commit Obligations</text>
+    <text x="14" y="71" fill="#b4a78b" font-size="11.5" class="sans">Event-time duties after commit</text>
+    <circle cx="272" cy="42" r="4" fill="#fbbf24"/>
+  </g>
+
+  <!-- ═══════════════════════ CENTER HUB: TYPED NIR COMPILER ═══════════════════════ -->
+  <g transform="translate(468, 208)">
+    <!-- Main hub card -->
+    <rect width="264" height="236" rx="18" fill="url(#hubGrad)" stroke="#34d399" stroke-width="1.6" class="hub-border"/>
+
+    <!-- Input & output ports -->
+    <circle cx="0" cy="118" r="4.5" fill="#6ee7b7"/>
+    <circle cx="264" cy="118" r="4.5" fill="#6ee7b7"/>
+
+    <!-- Top label -->
+    <text x="132" y="26" text-anchor="middle" fill="#8ea79d" font-size="10" font-weight="600" letter-spacing="1.2" class="mono">
+      TYPED NIR · COMPILE(N, C)
+    </text>
+
+    <!-- Main heading -->
+    <text x="132" y="54" text-anchor="middle" fill="#ffffff" font-size="20" font-weight="700" class="sans">
+      KedgeSpec Compiler
+    </text>
+
+    <!-- Static Coverage OK badge -->
+    <rect x="40" y="68" width="184" height="26" rx="13" fill="#063726" stroke="#34d399" stroke-opacity="0.6" stroke-width="1.1"/>
+    <path d="M 55 81 L 59 85 L 66 77" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="139" y="85" text-anchor="middle" fill="#a7f3d0" font-size="10.8" font-weight="700" class="mono">
+      STATIC COVERAGE OK
+    </text>
+
+    <!-- Deterministic artifact hashes -->
+    <g transform="translate(22, 106)">
+      <rect x="0" y="0" width="104" height="22" rx="6" fill="#04110c" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1"/>
+      <text x="52" y="14.5" text-anchor="middle" fill="#6ee7b7" font-size="10" class="mono">cedar:a4f91c</text>
+
+      <rect x="116" y="0" width="104" height="22" rx="6" fill="#04110c" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1"/>
+      <text x="168" y="14.5" text-anchor="middle" fill="#7dd3fc" font-size="10" class="mono">skill:7b2e04</text>
+    </g>
+
+    <line x1="20" y1="142" x2="244" y2="142" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1"/>
+
+    <!-- Dynamic Phase Trace Box (cycles 1..4) -->
+    <g transform="translate(16, 152)">
+      <!-- Phase 1: MAY -->
+      <g class="p1-only">
+        <rect width="232" height="44" rx="10" fill="#07291d" stroke="#34d399" stroke-opacity="0.5" stroke-width="1"/>
+        <text x="116" y="17" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700" class="mono">TRACING MAY (M)</text>
+        <text x="116" y="34" text-anchor="middle" fill="#e2e8f0" font-size="10.5" class="mono">Harness · Cedar permit() · NEC</text>
+      </g>
+      <!-- Phase 2: MUST -->
+      <g class="p2-only">
+        <rect width="232" height="44" rx="10" fill="#2c0b15" stroke="#fb7185" stroke-opacity="0.55" stroke-width="1"/>
+        <text x="116" y="17" text-anchor="middle" fill="#fda4af" font-size="10" font-weight="700" class="mono">TRACING MUST / NOT (H)</text>
+        <text x="116" y="34" text-anchor="middle" fill="#ffe4e6" font-size="10.5" class="mono">Harness · Cedar forbid() · NEC</text>
+      </g>
+      <!-- Phase 3: SHOULD -->
+      <g class="p3-only">
+        <rect width="232" height="44" rx="10" fill="#072236" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="1"/>
+        <text x="116" y="17" text-anchor="middle" fill="#7dd3fc" font-size="10" font-weight="700" class="mono">TRACING SHOULD (T)</text>
+        <text x="116" y="34" text-anchor="middle" fill="#e0f2fe" font-size="10.5" class="mono">Harness ONLY · ✕ Cedar Barrier</text>
+      </g>
+      <!-- Phase 4: AFTER -->
+      <g class="p4-only">
+        <rect width="232" height="44" rx="10" fill="#2a1f07" stroke="#fbbf24" stroke-opacity="0.55" stroke-width="1"/>
+        <text x="116" y="17" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="700" class="mono">TRACING AFTER...MUST (O)</text>
+        <text x="116" y="34" text-anchor="middle" fill="#fef3c7" font-size="10.5" class="mono">Harness · Outbox · Monitor</text>
+      </g>
+    </g>
+
+    <!-- 4-Phase Stepper Dots at bottom of Hub -->
+    <g transform="translate(64, 210)">
+      <!-- M -->
+      <rect x="0" y="0" width="26" height="14" rx="7" fill="#0c261d" stroke="#34d399" stroke-opacity="0.35"/>
+      <rect x="0" y="0" width="26" height="14" rx="7" fill="#34d399" fill-opacity="0.3" stroke="#34d399" stroke-width="1.2" class="p1-only"/>
+      <text x="13" y="10.5" text-anchor="middle" fill="#ecfdf5" font-size="9" font-weight="700" class="mono">M</text>
+
+      <!-- H -->
+      <rect x="36" y="0" width="26" height="14" rx="7" fill="#261018" stroke="#fb7185" stroke-opacity="0.35"/>
+      <rect x="36" y="0" width="26" height="14" rx="7" fill="#fb7185" fill-opacity="0.3" stroke="#fb7185" stroke-width="1.2" class="p2-only"/>
+      <text x="49" y="10.5" text-anchor="middle" fill="#fff1f2" font-size="9" font-weight="700" class="mono">H</text>
+
+      <!-- T -->
+      <rect x="72" y="0" width="26" height="14" rx="7" fill="#0b2030" stroke="#38bdf8" stroke-opacity="0.35"/>
+      <rect x="72" y="0" width="26" height="14" rx="7" fill="#38bdf8" fill-opacity="0.3" stroke="#38bdf8" stroke-width="1.2" class="p3-only"/>
+      <text x="85" y="10.5" text-anchor="middle" fill="#f0f9ff" font-size="9" font-weight="700" class="mono">T</text>
+
+      <!-- O -->
+      <rect x="108" y="0" width="26" height="14" rx="7" fill="#261e0c" stroke="#fbbf24" stroke-opacity="0.35"/>
+      <rect x="108" y="0" width="26" height="14" rx="7" fill="#fbbf24" fill-opacity="0.3" stroke="#fbbf24" stroke-width="1.2" class="p4-only"/>
+      <text x="121" y="10.5" text-anchor="middle" fill="#fffbeb" font-size="9" font-weight="700" class="mono">O</text>
+    </g>
+  </g>
+
+  <!-- Lifecycle strip directly under Center Hub -->
+  <g transform="translate(468, 468)">
+    <rect width="264" height="42" rx="11" fill="#081512" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1"/>
+    <text x="132" y="17" text-anchor="middle" fill="#6ee7b7" font-size="9.5" font-weight="700" letter-spacing="0.9" class="mono">
+      GOVERNANCE LIFECYCLE
+    </text>
+    <text x="132" y="33" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="600" class="mono">
+      plan → approve → apply → reconcile
+    </text>
+  </g>
+
+  <!-- ═══════════════════════ RIGHT COLUMN: 4 TARGET RUNTIME PLANES ═══════════════════════ -->
+  <!-- 01 · Skill / Harness -->
+  <g transform="translate(874, 128)">
+    <rect width="292" height="84" rx="14" fill="#091520" stroke="#ffffff" stroke-opacity="0.13" stroke-width="1.3"/>
+    <rect width="292" height="84" rx="14" fill="#0ea5e9" fill-opacity="0.09" stroke="#38bdf8" stroke-width="1.9" class="t-harness"/>
+    <circle cx="0" cy="42" r="4" fill="#38bdf8"/>
+
+    <!-- Icon + Header -->
+    <rect x="14" y="13" width="26" height="26" rx="7" fill="#0b2940" stroke="#38bdf8" stroke-opacity="0.4"/>
+    <rect x="20" y="20" width="14" height="11" rx="2.5" fill="none" stroke="#7dd3fc" stroke-width="1.5"/>
+    <circle cx="24.5" cy="25.5" r="1.2" fill="#7dd3fc"/>
+    <circle cx="29.5" cy="25.5" r="1.2" fill="#7dd3fc"/>
+
+    <text x="49" y="24" fill="#94a3b8" font-size="10.5" font-weight="700" class="mono">01</text>
+    <text x="68" y="24" fill="#f8fafc" font-size="14" font-weight="700" class="sans">Skill / Harness</text>
+    <rect x="228" y="12" width="50" height="18" rx="5" fill="#072236" stroke="#38bdf8" stroke-opacity="0.45"/>
+    <text x="253" y="24" text-anchor="middle" fill="#7dd3fc" font-size="9.5" font-weight="700" class="mono">AGENT</text>
+
+    <text x="49" y="42" fill="#7dd3fc" font-size="10.5" class="mono">SKILL.md · SDK · LangGraph · MCP</text>
+    <text x="14" y="69" fill="#94a8b8" font-size="11.5" class="sans">Preflight envelopes &amp; SCC preference ranker</text>
+  </g>
+
+  <!-- 02 · Authorization Gateway (AgentCore Cedar / OPA) -->
+  <g transform="translate(874, 232)">
+    <rect width="292" height="84" rx="14" fill="#081a14" stroke="#ffffff" stroke-opacity="0.13" stroke-width="1.3"/>
+    <rect width="292" height="84" rx="14" fill="#10b981" fill-opacity="0.10" stroke="#34d399" stroke-width="1.9" class="t-gateway"/>
+    <circle cx="0" cy="42" r="4" fill="#34d399"/>
+
+    <rect x="14" y="13" width="26" height="26" rx="7" fill="#073123" stroke="#34d399" stroke-opacity="0.4"/>
+    <path d="M 27 18 L 33 21 V 26 C 33 30 30 32.5 27 34 C 24 32.5 21 30 21 26 V 21 Z" fill="none" stroke="#6ee7b7" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M 24.5 26 L 26.3 27.8 L 29.8 24.3" fill="none" stroke="#6ee7b7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <text x="49" y="24" fill="#94a3b8" font-size="10.5" font-weight="700" class="mono">02</text>
+    <text x="68" y="24" fill="#f8fafc" font-size="13.2" font-weight="700" class="sans">Authorization Gateway</text>
+    <rect x="234" y="12" width="46" height="18" rx="5" fill="#063022" stroke="#34d399" stroke-opacity="0.45"/>
+    <text x="257" y="24" text-anchor="middle" fill="#6ee7b7" font-size="9.5" font-weight="700" class="mono">CEDAR</text>
+
+    <text x="49" y="42" fill="#6ee7b7" font-size="10.5" class="mono">AWS AgentCore · Native Cedar · OPA</text>
+    <text x="14" y="69" fill="#8ea79d" font-size="11.5" class="sans">Deterministic permit() &amp; forbid() policies</text>
+  </g>
+
+  <!-- 03 · Protected Execution (KedgeFlow NEC) -->
+  <g transform="translate(874, 336)">
+    <rect width="292" height="84" rx="14" fill="#1a0d13" stroke="#ffffff" stroke-opacity="0.13" stroke-width="1.3"/>
+    <rect width="292" height="84" rx="14" fill="#f43f5e" fill-opacity="0.10" stroke="#fb7185" stroke-width="1.9" class="t-exec"/>
+    <circle cx="0" cy="42" r="4" fill="#fb7185"/>
+
+    <rect x="14" y="13" width="26" height="26" rx="7" fill="#36101c" stroke="#fb7185" stroke-opacity="0.4"/>
+    <rect x="21.5" y="25" width="11" height="8.5" rx="2" fill="none" stroke="#fda4af" stroke-width="1.5"/>
+    <path d="M 24 25 V 22.5 A 3 3 0 0 1 30 22.5 V 25" fill="none" stroke="#fda4af" stroke-width="1.5"/>
+
+    <text x="49" y="24" fill="#94a3b8" font-size="10.5" font-weight="700" class="mono">03</text>
+    <text x="68" y="24" fill="#f8fafc" font-size="14" font-weight="700" class="sans">Protected Execution</text>
+    <rect x="236" y="12" width="42" height="18" rx="5" fill="#330c18" stroke="#fb7185" stroke-opacity="0.45"/>
+    <text x="257" y="24" text-anchor="middle" fill="#fda4af" font-size="9.5" font-weight="700" class="mono">NEC</text>
+
+    <text x="49" y="42" fill="#fda4af" font-size="10.5" class="mono">KedgeFlow NEC · Witness · Fenced SQL</text>
+    <text x="14" y="69" fill="#b49aa2" font-size="11.5" class="sans">Single-use approvals, pools &amp; atomic receipts</text>
+  </g>
+
+  <!-- 04 · Obligation Monitor (Temporal / StepObl) -->
+  <g transform="translate(874, 440)">
+    <rect width="292" height="84" rx="14" fill="#1a150a" stroke="#ffffff" stroke-opacity="0.13" stroke-width="1.3"/>
+    <rect width="292" height="84" rx="14" fill="#f59e0b" fill-opacity="0.10" stroke="#fbbf24" stroke-width="1.9" class="t-monitor"/>
+    <circle cx="0" cy="42" r="4" fill="#fbbf24"/>
+
+    <rect x="14" y="13" width="26" height="26" rx="7" fill="#332508" stroke="#fbbf24" stroke-opacity="0.4"/>
+    <circle cx="27" cy="26" r="6.5" fill="none" stroke="#fcd34d" stroke-width="1.5"/>
+    <path d="M 27 22.5 V 26.2 L 29.6 27.8" fill="none" stroke="#fcd34d" stroke-width="1.5" stroke-linecap="round"/>
+
+    <text x="49" y="24" fill="#94a3b8" font-size="10.5" font-weight="700" class="mono">04</text>
+    <text x="68" y="24" fill="#f8fafc" font-size="14" font-weight="700" class="sans">Obligation Monitor</text>
+    <rect x="232" y="12" width="46" height="18" rx="5" fill="#302307" stroke="#fbbf24" stroke-opacity="0.45"/>
+    <text x="255" y="24" text-anchor="middle" fill="#fcd34d" font-size="9.5" font-weight="700" class="mono">DUTY</text>
+
+    <text x="49" y="42" fill="#fcd34d" font-size="10.5" class="mono">Temporal · StepObl · EventBridge</text>
+    <text x="14" y="69" fill="#b4a78b" font-size="11.5" class="sans">Durable event-time deadlines &amp; escalations</text>
+  </g>
+
+  <!-- ═══════════════════════ BOTTOM BAR: NORMATIVE REASONING LEDGER (NRL) ═══════════════════════ -->
+  <g transform="translate(34, 558)">
+    <rect width="1132" height="72" rx="14" fill="url(#nrlGrad)" stroke="#234c44" stroke-width="1.4"/>
+    <rect width="1132" height="72" rx="14" fill="#fbbf24" fill-opacity="0.05" stroke="#fbbf24" stroke-width="1.6" class="nrl-hi"/>
+
+    <!-- Ledger icon -->
+    <rect x="18" y="16" width="40" height="40" rx="10" fill="#0c2e26" stroke="#34d399" stroke-opacity="0.45"/>
+    <path d="M 30 36 L 35 41 L 45 30" fill="none" stroke="#6ee7b7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <text x="72" y="33" fill="#f8fafc" font-size="15.5" font-weight="700" class="sans">
+      Normative Reasoning Ledger (NRL)
+    </text>
+    <text x="72" y="53" fill="#94a89e" font-size="12" class="sans">
+      Linked Judgments (J1–J7)  ·  Original Receipts  ·  Duty Settlements  ·  Drift Reconciliation
+    </text>
+
+    <!-- Right-side guarantee pills -->
+    <g transform="translate(658, 22)">
+      <rect x="0" y="0" width="144" height="28" rx="8" fill="#06291e" stroke="#34d399" stroke-opacity="0.4"/>
+      <text x="72" y="17.5" text-anchor="middle" fill="#a7f3d0" font-size="10.5" font-weight="600" class="mono">Cedar: Byte-Identical</text>
+
+      <rect x="154" y="0" width="146" height="28" rx="8" fill="#072236" stroke="#38bdf8" stroke-opacity="0.4"/>
+      <text x="227" y="17.5" text-anchor="middle" fill="#bae6fd" font-size="10.5" font-weight="600" class="mono">Zero Discretion Loss</text>
+
+      <rect x="310" y="0" width="146" height="28" rx="8" fill="#2c0b15" stroke="#fb7185" stroke-opacity="0.4"/>
+      <text x="383" y="17.5" text-anchor="middle" fill="#fecdd3" font-size="10.5" font-weight="600" class="mono">Fail-Closed Commit</text>
+    </g>
+  </g>
+</svg>
