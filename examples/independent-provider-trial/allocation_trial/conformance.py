@@ -72,7 +72,18 @@ def exercise(root, framework):
         pass
     else:
         raise AssertionError("boolean quantity accepted")
-    adapter = AllocationOperations(
+
+    class DropFirstReply(AllocationOperations):
+        committed = None
+
+        def invoke(self, label, inspection):
+            response = super().invoke(label, inspection)
+            if self.committed is None and response["result"]["status"] == "COMMITTED":
+                self.committed = response
+                raise TimeoutError("fixture lost the response after commit")
+            return response
+
+    adapter = DropFirstReply(
         application, observer, {"small": candidate(2), "over_limit": candidate(5)}
     )
     if framework == "langgraph":
@@ -100,11 +111,19 @@ def exercise(root, framework):
             invoke("small", {"units": 3})["result"]["code"] == "INVALID_TOOL_ARGUMENTS"
         )
     assert call("over_limit")["result"]["code"] == "NATIVE_CEDAR_DENIED"
-    first = call("small")
+    lost = call("small")
+    assert lost["result"]["status"] == "OUTCOME_UNKNOWN"
+    first = adapter.committed
     assert first["result"]["status"] == "COMMITTED" and len(first["obligations"]) == 1
     original = adapter.lookup("small")
-    replay = call("small")["result"]
-    assert original == replay and replay["receipt"] == first["result"]["receipt"]
+    assert original == {
+        "status": "HISTORICAL_RESULT",
+        "receipt": first["result"]["receipt"],
+    }
+    replay = call("small")
+    assert (
+        replay["result"] == original and replay["obligations"] == first["obligations"]
+    )
     observed = observer.inspect()
     assert len(observed["allocations"]) == len(observed["duties"]) == 1
     assert observed["pools"]["standard"]["used"] == 2
@@ -139,6 +158,7 @@ def main():
                         "denial",
                         "commit",
                         "original_receipt",
+                        "lost_reply",
                         "single_duty",
                         "unsupported_composition",
                         "langgraph",

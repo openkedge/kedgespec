@@ -110,7 +110,7 @@ def build_governed_agent(
     import json
 
     from ..serialization import canonical_json, decode_document
-    from .governed import bind, exact_schema
+    from .governed import bind, exact_schema, unknown_outcome
 
     _require_sdk()
     from agents import Agent, FunctionTool
@@ -121,8 +121,12 @@ def build_governed_agent(
         raise ValidationError("review requires a registered candidate")
 
     def register(label):
-        expected = canonical_json(operations.parameters(label))
-        schema = exact_schema(operations.parameters(label))
+        parameters = operations.parameters(label)
+        expected = canonical_json(parameters)
+        schema = exact_schema(parameters)
+        invalid = canonical_json(
+            {"result": {"status": "REFUSED", "code": "INVALID_TOOL_ARGUMENTS"}}
+        )
 
         async def invoke(_context, raw):
             try:
@@ -134,25 +138,18 @@ def build_governed_agent(
                 ):
                     raise ValidationError("tool parameters differ")
             except (ValueError, ValidationError, TypeError):
-                return canonical_json(
-                    {"result": {"status": "REFUSED", "code": "INVALID_TOOL_ARGUMENTS"}}
-                )
+                return invalid
             try:
                 inspection = operations.inspect(label)
                 if "result" in inspection:
                     return canonical_json(inspection)
+                if canonical_json(operations.parameters(label)) != expected:
+                    return invalid
                 return canonical_json(
                     {**inspection, **operations.invoke(label, inspection)}
                 )
             except Exception:  # noqa: BLE001 - the operation may already have committed
-                return canonical_json(
-                    {
-                        "result": {
-                            "status": "OUTCOME_UNKNOWN",
-                            "code": "TOOL_OUTCOME_UNKNOWN",
-                        }
-                    }
-                )
+                return canonical_json(unknown_outcome())
 
         return FunctionTool(
             name=label,

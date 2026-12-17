@@ -15,6 +15,20 @@ package and pass the instance to `build_graph(adapter)` or
 | invoke | Validate the original operation and current authority at the writer. Return result and obligations. |
 | lookup | Authenticate and query the original operation after a lost response. |
 
+Pass only a host-bound choice to the graph, for example
+`graph.invoke({"choice": "small"})`. The graph rejects caller-supplied
+results and duty lists. It passes the full inspection dictionary to
+`invoke` and returns the standard governance fields to the caller. Keep
+credentials and grants out of inspections, graph traces and tool results.
+Both helpers recheck the registered parameters after inspection. The
+provider still owns the final admission decision at the writer.
+
+If a provider raises after dispatch, both helpers return `OUTCOME_UNKNOWN`.
+Use `adapter.lookup(label)` with the original host-held operation. Retain
+liability if the query is inconclusive. The allocation exercise drops the
+first successful response in each framework, queries its original receipt,
+then checks that replay returns the same duty and leaves one allocation.
+
 The [allocation adapter](../../examples/independent-provider-trial/allocation_trial/adapter.py)
 uses an existing registered action and passes only units to the SDK. New
 framework tools can start with this shape. The restart adapter keeps the
@@ -34,7 +48,7 @@ supplies a prebuilt wheel, place it alone in a fresh mirror and skip the build.
 export KEDGESPEC_MIRROR="$(mktemp -d)"
 python -m pip wheel --no-index --no-deps --no-build-isolation \
   -w "$KEDGESPEC_MIRROR" examples/independent-provider-trial
-wheel="$KEDGESPEC_MIRROR/kedgespec_capacity_allocation_trial-1.1.0-py3-none-any.whl"
+wheel="$KEDGESPEC_MIRROR/kedgespec_capacity_allocation_trial-1.1.1-py3-none-any.whl"
 shasum -a 256 "$wheel"
 ```
 
@@ -60,6 +74,9 @@ its statements. This is maintainer evidence. Independent qualification requires
 another author and their results. Missing required scenarios exit 3 and cannot
 be locked. The catalog covers parameter checks, denial, commit, original
 receipt, one duty, refusal of an unsupported composition and both frameworks.
+The allocation package also reports `lost_reply`. Check this case explicitly
+when reviewing its recovery behavior. Older eight-case reports do not
+establish response-loss recovery through the two framework helpers.
 
 Compare `report.pin` in provider-report.json with `pin` in registration.json.
 Use the reviewed report's top-level `id` as PACKAGE_PIN. In this example

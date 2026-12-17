@@ -11,7 +11,7 @@ from ..execution.admission import LocalRestart
 from ..execution.operations import Operation
 from ..provider_kit import Manifest
 from ..serialization import ValidationError
-from .governed import GovernedOperations, bind, exact_schema
+from .governed import GovernedOperations, bind, exact_schema, unknown_outcome
 
 VERSION = "1.2.24"
 MANIFEST = Manifest(
@@ -52,6 +52,20 @@ class State(TypedDict):
     reporting: NotRequired[dict]
 
 
+class _InternalState(State):
+    inspection: NotRequired[dict]
+
+
+def _public_fields(data):
+    # Only the host selects a candidate. Provider-specific preflight fields
+    # travel together between nodes without becoming public output channels.
+    return {
+        key: value
+        for key, value in data.items()
+        if key in State.__annotations__ and key != "choice"
+    }
+
+
 def build_graph(
     provider: LocalRestart | GovernedOperations,
     candidates: Mapping[str, tuple[Operation, Snapshot]] | None = None,
@@ -79,27 +93,36 @@ def build_graph(
     }
 
     def choice(state):
-        label = state["choice"]
-        if label not in choices or choices[label] != exact_schema(
-            operations.parameters(label)
+        label = state.get("choice")
+        if (
+            not isinstance(label, str)
+            or label not in choices
+            or choices[label] != exact_schema(operations.parameters(label))
         ):
             raise ValidationError("graph choice must be one of the supplied candidates")
         return label
 
     def discover(state: State) -> dict:
-        return operations.inspect(choice(state))
+        if set(state) != {"choice"}:
+            raise ValidationError("graph input accepts only a host-bound choice")
+        inspection = operations.inspect(choice(state))
+        return {**_public_fields(inspection), "inspection": inspection}
 
-    def invoke(state: State) -> dict:
-        return operations.invoke(choice(state), state)
+    def invoke(state: _InternalState) -> dict:
+        label = choice(state)
+        try:
+            return _public_fields(operations.invoke(label, state["inspection"]))
+        except Exception:  # noqa: BLE001 - the provider may have committed
+            return unknown_outcome()
 
     return (
-        StateGraph(State)
+        StateGraph(_InternalState, input_schema=State, output_schema=State)
         .add_node("discover_governance", discover)
         .add_node("invoke_governed_tool", invoke)
         .add_edge(START, "discover_governance")
         .add_conditional_edges(
             "discover_governance",
-            lambda state: "refused" if state.get("result") else "invoke",
+            lambda state: "refused" if "result" in state else "invoke",
             {"refused": END, "invoke": "invoke_governed_tool"},
         )
         .add_edge("invoke_governed_tool", END)

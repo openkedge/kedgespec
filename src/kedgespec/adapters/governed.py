@@ -289,6 +289,11 @@ class GovernedOperations(Protocol):
     def lookup(self, label: str) -> dict: ...
 
 
+def unknown_outcome():
+    """A failed provider response cannot establish whether the write committed."""
+    return {"result": {"status": "OUTCOME_UNKNOWN", "code": "TOOL_OUTCOME_UNKNOWN"}}
+
+
 class RestartOperations:
     def __init__(self, provider, candidates, credential, evidence_for, publish):
         from ..execution.operations import load_operation

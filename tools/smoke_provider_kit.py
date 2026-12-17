@@ -52,6 +52,7 @@ def check_lock(root: Path, work: Path, wheel: Path) -> dict:
     )
     require(
         evidence["status"] == "PASSED_INSTALLED_SCENARIOS"
+        and "lost_reply" in evidence["report"]["passed"]
         and evidence["report"]["pin"] == registration["pin"],
         "Installed provider did not qualify its reviewed registration",
     )
