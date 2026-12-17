@@ -152,14 +152,15 @@ def arguments(commands, explain) -> None:
         "external-duty", help="manage receipt-bound KedgeFlow duties"
     )
     verbs = external.add_subparsers(dest="operation", required=True)
-    for name in ("terms", "sweep", "fulfill", "outbox", "ack"):
+    for name in ("enroll", "terms", "sweep", "fulfill", "outbox", "ack"):
         query = verbs.add_parser(name)
         query.add_argument("--consumer", required=True, type=Path)
         if name in ("terms", "fulfill", "ack"):
             query.add_argument("identifier")
-        if name == "fulfill":
+        if name in ("enroll", "fulfill"):
             query.add_argument("--environment", required=True)
             query.add_argument("--trust", required=True, type=Path)
+        if name == "fulfill":
             query.add_argument("--proof", required=True, type=Path)
     opa = commands.add_parser(
         "opa", help="compile or evaluate the pinned native OPA snapshot profile"
@@ -497,6 +498,9 @@ def dispatch(args) -> tuple[dict | str, int]:
             getattr(args, "trust", None),
             getattr(args, "environment", None),
         )
+        if args.operation == "enroll":
+            service.enroll()
+            return {"status": "ENROLLED", "environment": args.environment}, 0
         if args.operation == "terms":
             terms = service.terms(args.identifier)
             return {"subject": subject_digest(terms), "terms": terms}, 0

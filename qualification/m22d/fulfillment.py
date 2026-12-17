@@ -7,6 +7,12 @@ from kedgespec.lifecycle.workspace import write_json
 from kedgespec.serialization import ValidationError, digest
 
 
+def enroll(directory, journal):
+    trust = directory / "trusted-fulfillers.json"
+    write_json(trust, {"revoked": [], "keys": {}})
+    ExternalDuties(journal, trust, "test").enroll()
+
+
 def campaign(directory, duty):
     private = crypto()[0].generate()
     trust = directory / "trusted-fulfillers.json"
@@ -18,7 +24,7 @@ def campaign(directory, duty):
             "keys": {
                 "auditor": {
                     "role": "fulfiller",
-                    "environments": ["test"],
+                    "environments": ["test", "other"],
                     "public": private.public_key().public_bytes_raw().hex(),
                     "scopes": [{**scope, "tenant": "sandbox"}],
                 }
@@ -27,11 +33,11 @@ def campaign(directory, duty):
     )
     clock = duty["occurred_at_ms"]
 
-    def reopen():
+    def reopen(environment="test"):
         return ExternalDuties(
             EffectJournal(directory / "consumer.sqlite"),
             trust,
-            "test",
+            environment,
             clock=lambda: clock,
         )
 
@@ -40,23 +46,24 @@ def campaign(directory, duty):
     assert service.sweep()[0]["state"] == "PENDING"
     terms = service.terms(identifier)
 
-    def attestation(value):
+    def attestation(value, environment="test"):
         return sign(
             private.private_bytes_raw(),
             "auditor",
             "fulfiller",
-            "test",
+            environment,
             digest(value),
             issued=clock,
             expires=clock + 10000,
         )
 
-    for wrong, data in (
-        ("unknown", terms),
-        (identifier, {**terms, "receipt": "another"}),
+    for wrong, data, environment in (
+        ("unknown", terms, "test"),
+        (identifier, {**terms, "receipt": "another"}, "test"),
+        (identifier, terms, "other"),
     ):
         try:
-            service.fulfill(wrong, attestation(data))
+            reopen(environment).fulfill(wrong, attestation(data, environment))
         except ValidationError:
             pass
         else:

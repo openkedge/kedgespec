@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+python "$(dirname "$0")/test_external_duties.py"
 KS_TEAM_TEMP=$(mktemp -d /tmp/ks-team.XXXXXX)
 export KS_TEAM_TEMP PGHOST="$KS_TEAM_TEMP" PGPORT=5432
 initdb -A trust --no-locale -E UTF8 -D "$KS_TEAM_TEMP/pg" >/dev/null

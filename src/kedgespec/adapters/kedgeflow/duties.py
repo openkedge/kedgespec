@@ -3,6 +3,7 @@
 import json
 import sqlite3
 from contextlib import closing, contextmanager
+from pathlib import Path
 
 from ...execution.profiles import identity
 from ...lifecycle.team import now_ms, verify
@@ -19,6 +20,9 @@ class ExternalDuties:
         self.clock = clock
         with closing(sqlite3.connect(self.path)) as db, db:
             db.executescript("""
+                CREATE TABLE IF NOT EXISTS external_duty_authority(
+                    singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+                    environment TEXT NOT NULL, trust_path TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS external_fulfillment(
                     duty TEXT PRIMARY KEY, proof TEXT NOT NULL, accepted_ms INTEGER NOT NULL);
                 CREATE TABLE IF NOT EXISTS external_escalation(
@@ -32,6 +36,43 @@ class ExternalDuties:
             db.execute("PRAGMA synchronous=FULL")
             db.execute("BEGIN IMMEDIATE")
             yield db
+
+    def _authority(self, db):
+        if (
+            not isinstance(self.environment, str)
+            or not self.environment.strip()
+            or not self.trust
+        ):
+            raise ValidationError("expected consumer environment and trust file")
+        requested = (self.environment, str(Path(self.trust).resolve()))
+        enrolled = db.execute(
+            "SELECT environment,trust_path FROM external_duty_authority WHERE singleton=1"
+        ).fetchone()
+        if enrolled and enrolled != requested:
+            raise ValidationError(
+                "consumer environment or trust file differs from enrollment"
+            )
+        return requested, enrolled
+
+    def enroll(self):
+        """Operator bootstrap. Key rotation and revocation use the same protected path."""
+        with self._transaction() as db:
+            requested, enrolled = self._authority(db)
+            trust = read_document(Path(requested[1]))
+            if (
+                not isinstance(trust, dict)
+                or not isinstance(trust.get("keys"), dict)
+                or not isinstance(trust.get("revoked"), list)
+            ):
+                raise ValidationError("invalid fulfiller trust file")
+            if enrolled:
+                return
+            # A legacy consumer may already hold accepted proofs. Do not
+            # silently assign them to a different environment on upgrade.
+            for (raw,) in db.execute("SELECT proof FROM external_fulfillment"):
+                if json.loads(raw)["claims"]["environment"] != self.environment:
+                    raise ValidationError("historical fulfillment environment differs")
+            db.execute("INSERT INTO external_duty_authority VALUES (1,?,?)", requested)
 
     def _terms(self, db, identifier):
         row = db.execute(
@@ -102,21 +143,29 @@ class ExternalDuties:
     def fulfill(self, identifier, proof):
         with self._transaction() as db:
             duty, terms = self._terms(db, identifier)
+            _, enrolled = self._authority(db)
+            if not enrolled:
+                raise ValidationError("run external-duty enroll before fulfillment")
+            environment, trust_path = enrolled
             now = self.clock()
             previous = db.execute(
                 "SELECT proof FROM external_fulfillment WHERE duty=?", (identifier,)
             ).fetchone()
             if previous:
-                if json.loads(previous[0]) != proof:
+                if previous[0] != canonical_json(proof):
                     raise ValidationError("conflicting fulfillment proof")
                 return self._advance(db, duty, terms, now)
-            trust = read_document(self.trust)
+            trust = read_document(Path(trust_path))
             actor = verify(
-                trust, [proof], ("fulfiller",), self.environment, digest(terms), now
+                trust, [proof], ("fulfiller",), environment, digest(terms), now
             )["fulfiller"]
-            if proof["claims"]["issued_ms"] < duty["occurred_at_ms"] or {
-                k: terms[k] for k in ("tenant", "outcome", "responsible", "rule")
-            } not in trust["keys"][actor].get("scopes", []):
+            scopes = trust["keys"][actor].get("scopes")
+            scope = {k: terms[k] for k in ("tenant", "outcome", "responsible", "rule")}
+            if (
+                proof["claims"]["issued_ms"] < duty["occurred_at_ms"]
+                or not isinstance(scopes, list)
+                or scope not in scopes
+            ):
                 raise ValidationError(
                     "fulfillment issuer lacks this historical duty scope"
                 )

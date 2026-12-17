@@ -67,8 +67,9 @@ recover by query. The writer authority table and peer observer are native. The
 gateway double does not qualify the native control transport or its signatures.
 The replay compares business rows before and after the lifecycle campaign.
 
-The fulfillment campaign replays the original event, rejects an unknown
-duty and a substituted receipt, advances a controlled clock to the deadline,
+The fulfillment campaign enrolls the consumer before dispatch, replays the
+original event, rejects an unknown duty, a substituted receipt and a signature
+for a different environment, advances a controlled clock to the deadline,
 reopens the outbox across acknowledgements and submits the same signed late
 fulfillment twice. The report retains one escalation ID and one late outcome.
 The trust key is an ephemeral fixture key. No operator is contacted.

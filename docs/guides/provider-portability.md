@@ -94,7 +94,16 @@ The scope authority owns the trust file. Each fulfiller has a distinct
 Ed25519 key, role fulfiller, allowed environments and a scopes array of
 objects with tenant, rule, responsible and outcome.
 
+Before handing a new consumer to the delivery service, the operator creates
+the journal with `EffectJournal(path)` and enrolls it once. Protect both the
+journal and the trust file's directory from untrusted writes. The bootstrap
+operator chooses the environment and the resolved absolute trust path.
+Repeating the same enrollment is safe. Keep that path stable on restore and
+replace the file there to rotate keys or revoke actors. Each new proof checks
+the live file. The proof sender must have no access to change either store.
+
 ```bash
+kedgespec external-duty enroll --consumer "$DB" --environment "$ENV" --trust "$TRUST"
 kedgespec external-duty terms "$DUTY" --consumer "$DB"
 # The authorized fulfiller verifies the real outcome and signs the returned subject.
 kedgespec team sign --actor "$ACTOR" --role fulfiller --key "$KEY" \
@@ -107,7 +116,13 @@ kedgespec external-duty outbox --consumer "$DB"
 kedgespec external-duty ack "$EVENT" --consumer "$DB"
 ```
 
-The consumer must be scoped to the enrolled environment. Use sweep on startup
+When upgrading an existing journal, check its provenance and retained receipts
+before enrollment. A prior proof from another environment blocks enrollment.
+Isolate mixed histories for operator review. Until enrollment, inspection,
+deadlines and escalation continue to work, and fulfillment is disabled.
+An exact retry returns the original decision even after key revocation.
+
+Use sweep on startup
 and periodically to record missed deadlines. The outbox preserves an event
 until delivery is acknowledged. Deduplicate at the sink by event ID. An
 acknowledgement leaves the duty open. Late proof retains the missed deadline.

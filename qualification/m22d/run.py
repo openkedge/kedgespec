@@ -428,6 +428,8 @@ def physical(resource):
 
 
 def campaign(upstream, directory):
+    import fulfillment
+
     assert os.environ["KF_POSTGRES_TEST_PEER"] == "1"
     names = ("m22d-alpha", "m22d-beta")
     profiles = [compiled(name) for name in names]
@@ -439,6 +441,7 @@ def campaign(upstream, directory):
     )
     subscriber = endpoint("subscriber")
     journal = EffectJournal(directory / "consumer.sqlite")
+    fulfillment.enroll(directory, journal)
     candidates = [
         enrolled_operation(profile, name, 11, "booking:pilot")
         for name, profile in zip(names, profiles, strict=True)
@@ -546,9 +549,8 @@ def campaign(upstream, directory):
     )
     assert len(duties) == 1 and subscriber.next_effect(SUBSCRIBER) is None
     assert EffectJournal(directory / "consumer.sqlite").duties(op["digest"]) == duties
-    # Replay a delayed delivery from the retained historical receipt.
-    from fulfillment import campaign as fulfill
 
+    # Replay a delayed delivery from the retained historical receipt.
     def redeliver():
         return journal.consume(
             profile, op, delivery, chain, original_reader.lookup, lambda *_: None
@@ -642,7 +644,7 @@ def campaign(upstream, directory):
     retained = restore_liabilities(
         directory, inputs, floor, expired, duties[0], committed_receipt, physical
     )
-    settled = fulfill(directory, duties[0])
+    settled = fulfillment.campaign(directory, duties[0])
     assert redeliver() == duties
     assert (
         native.outcome(expired, reader, original_reader, resolver=resolver)[
