@@ -5,6 +5,9 @@ include examples/independent-provider-trial/pyproject.toml
 recursive-include qualification/m22d *.py *.rs *.md
 include qualification/m22d/results/agent-control-local.json
 include qualification/m22d/results/local-handoff.json
+include qualification/m22d/results/settlement-handoff.json
+include qualification/remote/README.md qualification/remote/m22-environment.example.json
+include qualification/remote/check_m22.py qualification/remote/test_check_m22.py
 include tools/restore_m22.py
 recursive-include qualification/team *.py *.sh
 recursive-include examples *.py *.yaml *.json *.rs *.md *.mjs *.rego *.cedar *.sha256 *.example

@@ -1,0 +1,113 @@
+{
+  "scope": "Local source recovery and disposable single-host execution on macOS",
+  "kedgespec": "9995092f9c2961934cfe45f6c69f9899f65bb076",
+  "kedgeflow": {
+    "public_base": "abfe6a403f6bad56c49637b71c64d4ef64d6b69c",
+    "delivery": "9d43ef3cff1c6ed3b39d1a27e1d142874dd9f307",
+    "implementation": "80be19d12e60b9727db367807d460f9d7495894d",
+    "implementation_tree": "53082433e0b71c71a7acb7d18c11596d9b57aa4e"
+  },
+  "distribution": {
+    "wheel": "kedgespec-0.9.0a6.dev0-py3-none-any.whl",
+    "sha256": "0fb121ed9356483def3d5ce1edced501cd2f73cb76f6a8652f83ef6f2088fd61",
+    "reproduced": true
+  },
+  "source_bundles": {
+    "kedgeflow.bundle": "035845768a0396497c4a9f1e014f4c3a9c50216d9154de099f01c4a42fd115f4",
+    "kedgespec.bundle": "070098c75a039177a72c45e23ed8da9732badc1c34af9100fbce02ff10516124"
+  },
+  "installed_tests": {
+    "passed": 272,
+    "skips": 0,
+    "additional_team_settlement": 4
+  },
+  "sql": {
+    "status": "PASSED_DISPOSABLE_CONSUMER",
+    "legacy_regressions": 23,
+    "liability_restore": "PASSED",
+    "settlement": "FULFILLED_LATE",
+    "escalation_acknowledged": true
+  },
+  "bounded_model": {
+    "model": {
+      "states": 9,
+      "status": "PASSED"
+    },
+    "mutants": {
+      "trust_absence": {
+        "trace": [
+          "collapse absence to terminal"
+        ],
+        "violation": "unresolved liability released"
+      },
+      "unqualified_issuance": {
+        "trace": [
+          "issue without exact terminal evidence"
+        ],
+        "violation": "successor issued without authoritative evidence"
+      }
+    }
+  },
+  "native": {
+    "issuer": "ISSUED",
+    "gateway": {
+      "status": "RECOVERED",
+      "generation": 2,
+      "frames": [
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "apply",
+        "apply",
+        "query",
+        "apply",
+        "query",
+        "query"
+      ],
+      "native_writer_version": 241
+    },
+    "team": {
+      "status": "RECOVERED",
+      "generation": 2,
+      "frames": [
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "query",
+        "apply",
+        "apply",
+        "query",
+        "apply",
+        "query",
+        "query",
+        "query"
+      ],
+      "native_writer_version": 241,
+      "team": {
+        "process_exit": [
+          -9,
+          0
+        ],
+        "recovery_queries": 1,
+        "native_installs": 1,
+        "restored_events": 4,
+        "prior_writer_fenced": true
+      }
+    }
+  },
+  "hosted_m22": "NOT_RUN",
+  "cross_host": "BLOCKED_REMOTE_ENVIRONMENT",
+  "independent_participants": 0
+}

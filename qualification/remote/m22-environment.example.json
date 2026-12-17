@@ -1,15 +1,23 @@
 {
   "status": "BLOCKED_REMOTE_ENVIRONMENT",
   "profile": "m22-terminal-recovery-cross-host",
+  "source_commits": {
+    "kedgeflow": "9d43ef3cff1c6ed3b39d1a27e1d142874dd9f307",
+    "kedgespec": "9995092f9c2961934cfe45f6c69f9899f65bb076"
+  },
+  "wheel_sha256": "0fb121ed9356483def3d5ce1edced501cd2f73cb76f6a8652f83ef6f2088fd61",
   "authorized_hosts": [],
   "provider_instances": [],
-  "source_commits": {"kedgeflow": null, "kedgespec": null},
   "trust_roots": [],
   "identity_owners": [],
   "database_owners": [],
   "effect_writers": [],
   "measured_clock_bounds": [],
-  "authorized_fault_boundaries": {"network": [], "storage": []},
+  "authorized_fault_boundaries": {
+    "network": [],
+    "storage": [],
+    "revocation": []
+  },
   "recovery_owners": [],
   "independent_target_observers": [],
   "acceptance_authorities": []

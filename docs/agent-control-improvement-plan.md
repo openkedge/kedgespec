@@ -79,8 +79,20 @@ Maintainer checks verified a witnessed expansion, a preference-only edit
 and an unsupported approval against the same baseline. The archive omits
 the private Git bundles. No participant results have been collected.
 
+At `9995092`, [consumer enrollment](guides/provider-portability.md#settle-a-historical-external-duty)
+binds each journal to its environment and protected trust file. The
+[installed replay](../qualification/m22d/results/settlement-handoff.json)
+passed 272 tests without skips, four additional settlement tests and 23 SQL
+regressions. A valid proof for a different environment left the duty open.
+The signed race again recovered generation 2 with one native installation
+and one recovery query. The new private source archive has SHA-256
+`cd069860b4465217990e0a6feef44183182e5c269dd8a4802f585d664fe73614`.
+The separate participant packet reproduced twice with SHA-256
+`ec766eb5de3b0fa2a09efd7184aa715d3651be6e73335de17c035fcaa183ace5`.
+The push workflow results above apply only to `b5f72e6`.
+
 The next external evidence is a consented [three-persona evaluation](milestones/23-independent-adoption.md)
-and a completed [M22 operator handoff](../qualification/remote/m22-environment.example.json).
+and a completed [M22 operator handoff](../qualification/remote/README.md#m22-operator-handoff).
 Use separate control, consumer and protected target hosts. Keep the peer service
 and PostgreSQL co-located. Record the exact binaries, authorized interruptions,
 revocation, delayed delivery, restore, observer results and operator acceptance.

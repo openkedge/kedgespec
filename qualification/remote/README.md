@@ -1,4 +1,50 @@
-# M10 remote qualification kit
+# Remote qualification
+
+## M22 operator handoff
+
+Use the [pending template](m22-environment.example.json) in a private
+directory. Its source and wheel pins come from the [local replay](../m22d/results/settlement-handoff.json).
+Keep the status pending. Enter stable account IDs and references to private
+evidence. Keep credentials, access tokens, keys and raw logs out of this file.
+
+```sh
+python qualification/remote/check_m22.py "$PRIVATE_DIR/m22-environment.json"
+```
+
+The offline check reads JSON and prints the file digest and missing inputs.
+Exit 3 means incomplete, 1 means invalid, and 0 means ready for manual
+review. The tool never contacts hosts, injects faults or grants permission.
+It cannot verify who controls an account, whether the writer inventory is
+exhaustive or whether a referenced approval is genuine.
+
+Each list contains objects with the fields below. Use nonempty strings
+except for the clock bound. SHA-256 values use lowercase hex without a prefix.
+
+| List | Required fields and scope |
+| --- | --- |
+| `authorized_hosts` | `host`, failure `domain` and `authorization` reference per host. |
+| `provider_instances` | `role`, `host`, authenticated `identity` and `binary_sha256` for each of `control`, `consumer`, `peer` and `postgres`. Separate the first two and the protected target into three failure domains. Run the peer service on the PostgreSQL host. |
+| `trust_roots`, `identity_owners` | For each instance `identity`, supply `root_sha256` in the first list and `owner` in the second. |
+| `database_owners`, `effect_writers` | List each `database` and its accountable `owner`. For every effect writer list its `identity`, `database` and `owner`. Include administrative writers. |
+| `measured_clock_bounds` | `host`, nonnegative integer `max_error_ms` and `evidence` reference to the measurement and its validity window for each host. |
+| `recovery_owners` | Accountable `owner` for recovery. |
+| `independent_target_observers`, `acceptance_authorities` | `owner` and `read_only_evidence` for target access. Keep both roles independent of operational owners. |
+
+Under `authorized_fault_boundaries` each entry names the `case`, authorized
+`host`, exact `boundary` and `authorization` reference. Record `partition`
+and `delayed_delivery` under `network`, `interruption` and `restore` under
+`storage`, and `revoke` under `revocation`. Leave any unapproved case
+missing. Do not run a fault based on a successful structural check.
+
+Before execution, the accepting operator must review the file digest, actual
+binary hashes, access grants, fault limits and recovery arrangements.
+For each approved case retain the original operation, before and after
+target observations, receipt or terminal proof, remaining liabilities and
+duties, recovery actions and the independent observer's verdict. Preserve
+failed or unresolved outcomes. A cross-host result requires separate
+acceptance against that evidence.
+
+## M10 remote qualification kit
 
 The selected profile is one KedgeFlow PostgreSQL reservation leaf, `postgres.reservation.set.v1@1.0`, at upstream commit `abfe6a403f6bad56c49637b71c64d4ef64d6b69c`. KedgeSpec supplies the governance declaration, compiled policy, provider binding, plan and observations. KedgeFlow and PostgreSQL retain authority over native admission and execution. [Profile](profile.json), [Qualification report](../../docs/milestones/10-distributed-operational-qualification.md)
 

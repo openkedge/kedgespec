@@ -1,5 +1,12 @@
 # Disposable external composition qualification
 
+The [latest private replay](results/settlement-handoff.json) covers
+`9995092` and includes consumer enrollment. Verify archive SHA-256
+`cd069860b4465217990e0a6feef44183182e5c269dd8a4802f585d664fe73614`
+before extracting `kedgespec-m22-9995092.tar.gz`. Follow the enclosed
+`kit/README.md` for its exact source and wheel pins. See the separate
+[cross-host checklist](../remote/README.md#m22-operator-handoff) for operator inputs.
+
 For the private `b5f72e6` replay, start with the [offline source handoff](local-handoff.md).
 The archive is kept outside version control. Verify the external SHA-256
 `be9a2169f47dda7dc089b4f836dfd1e7af3b7c27fefed9263d1a52ee49d22649`
